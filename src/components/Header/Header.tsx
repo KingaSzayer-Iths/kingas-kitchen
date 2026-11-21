@@ -1,13 +1,15 @@
 // src/components/Header/Header.tsx
-// Huvudnavigation med integrerat sökfält, hamburgermeny och aktiv-länkmarkering
+// Huvudnavigation med integrerat sökfält, favoritbadge och hamburgermeny
 import { useState, useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
+import { useRecipeInteractions } from '../../context/RecipeInteractionContext';
 import SearchBar from '../SearchBar/SearchBar';
 import styles from './Header.module.css';
 
 export default function Header() {
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
+  const { favorites } = useRecipeInteractions();
 
   // Stäng mobilmenyn automatiskt vid sidbyte
   useEffect(() => {
@@ -99,6 +101,14 @@ export default function Header() {
             <li>
               <NavLink to="/favoriter" className={getNavLinkClass} onClick={closeMenu}>
                 <span aria-hidden="true">♥</span> Favoriter
+                {favorites.length > 0 && (
+                  <span
+                    className={styles.favoritesBadge}
+                    aria-label={`${favorites.length} sparade favoriter`}
+                  >
+                    {favorites.length}
+                  </span>
+                )}
               </NavLink>
             </li>
             <li>

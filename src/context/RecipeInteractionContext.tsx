@@ -9,13 +9,13 @@ interface RecipeInteractionContextType {
   favorites: string[];
   isFavorite: (recipeId: string) => boolean;
   toggleFavorite: (recipeId: string) => void;
+  clearFavorites: () => void;
   getRating: (recipeId: string, defaultRating?: number) => number;
   setRating: (recipeId: string, rating: number) => void;
 }
 
 const RecipeInteractionContext = createContext<RecipeInteractionContextType | undefined>(undefined);
 
-// Säker hämtning från localStorage
 function getStoredJson<T>(key: string, defaultValue: T): T {
   try {
     const item = localStorage.getItem(key);
@@ -55,24 +55,24 @@ export function RecipeInteractionProvider({ children }: { children: ReactNode })
     }
   }, [ratings]);
 
-  // Kontrollera om ett recept är favoritmarkerat
   const isFavorite = (recipeId: string): boolean => {
     return favorites.includes(recipeId);
   };
 
-  // Växla favoritstatus (lägg till eller ta bort)
   const toggleFavorite = (recipeId: string) => {
     setFavorites((prev) =>
       prev.includes(recipeId) ? prev.filter((id) => id !== recipeId) : [...prev, recipeId]
     );
   };
 
-  // Hämta betyg för ett recept (använder defaultRating om användaren inte satt ett eget)
+  const clearFavorites = () => {
+    setFavorites([]);
+  };
+
   const getRating = (recipeId: string, defaultRating: number = 0): number => {
     return ratings[recipeId] !== undefined ? ratings[recipeId] : defaultRating;
   };
 
-  // Sätt ett personligt betyg (1–5)
   const setRating = (recipeId: string, rating: number) => {
     setRatings((prev) => ({
       ...prev,
@@ -86,6 +86,7 @@ export function RecipeInteractionProvider({ children }: { children: ReactNode })
         favorites,
         isFavorite,
         toggleFavorite,
+        clearFavorites,
         getRating,
         setRating,
       }}
@@ -95,7 +96,6 @@ export function RecipeInteractionProvider({ children }: { children: ReactNode })
   );
 }
 
-// Anpassad hook för enkel åtkomst
 export function useRecipeInteractions(): RecipeInteractionContextType {
   const context = useContext(RecipeInteractionContext);
   if (!context) {

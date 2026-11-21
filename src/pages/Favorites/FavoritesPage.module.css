@@ -1,0 +1,126 @@
+/* src/pages/Favorites/FavoritesPage.module.css */
+/* Favoritsida */
+
+.header {
+  margin-block-end: var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.topRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+
+.title {
+  margin-block-end: 0;
+}
+
+.clearButton {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  background: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-xs) var(--space-sm);
+  cursor: pointer;
+  transition: color var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.clearButton:hover {
+  color: var(--color-favorite);
+  border-color: var(--color-favorite);
+  background-color: rgba(217, 75, 104, 0.05);
+}
+
+.intro {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-base);
+  margin-block-end: 0;
+}
+
+/* Rutnät för favoriter */
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-lg);
+}
+
+@media (min-width: 600px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 960px) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Tomt tillstånd */
+.emptyState {
+  padding-block: var(--space-3xl);
+  padding-inline: var(--space-md);
+  text-align: center;
+  background-color: var(--color-surface);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  max-width: 540px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.emptyIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-accent-pink);
+  color: var(--color-favorite);
+  font-size: 2rem;
+}
+
+.emptyTitle {
+  font-size: var(--font-size-xl);
+  color: var(--color-primary);
+  margin-block-end: 0;
+}
+
+.emptyText {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-relaxed);
+  margin-block-end: 0;
+}
+
+.exploreButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-lg);
+  background-color: var(--color-primary);
+  color: var(--color-primary-contrast);
+  font-weight: var(--font-weight-semibold);
+  border-radius: var(--radius-full);
+  text-decoration: none;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition-fast), background-color var(--transition-fast);
+}
+
+.exploreButton:hover {
+  background-color: var(--color-primary-hover);
+  transform: translateY(-2px);
+  color: var(--color-primary-contrast);
+}

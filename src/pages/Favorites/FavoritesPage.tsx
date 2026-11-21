@@ -1,15 +1,75 @@
 // src/pages/Favorites/FavoritesPage.tsx
-// Sida för sparade favoritrecept
+// Sida som visar alla sparade favoritrecept från localStorage
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { INITIAL_RECIPES } from '../../data/recipes';
+import { useRecipeInteractions } from '../../context/RecipeInteractionContext';
+import { sortRecipesAlphabetically } from '../../utils/sorting';
+import RecipeCard from '../../components/RecipeCard/RecipeCard';
+import styles from './FavoritesPage.module.css';
 
 export default function FavoritesPage() {
+  const { favorites, clearFavorites } = useRecipeInteractions();
+
+  // Hämta alla recept vars id finns i favorites-listan
+  const favoriteRecipes = useMemo(() => {
+    const matched = INITIAL_RECIPES.filter((r) => favorites.includes(r.id));
+    return sortRecipesAlphabetically(matched);
+  }, [favorites]);
+
+  const handleClearAll = () => {
+    if (window.confirm('Är du säker på att du vill ta bort alla dina sparade favoriter?')) {
+      clearFavorites();
+    }
+  };
+
   return (
-    <div className="container" style={{ paddingBlock: 'var(--space-xl)' }}>
-      <h1>Mina favoriter</h1>
-      <p>Här samlas alla recept du har hjärtmarkerat.</p>
-      <Link to="/recept" style={{ display: 'inline-block', marginBlockStart: 'var(--space-md)' }}>
-        Hitta recept att spara som favoriter →
-      </Link>
+    <div className="container" style={{ paddingBlock: 'var(--space-2xl)' }}>
+      <header className={styles.header}>
+        <div className={styles.topRow}>
+          <h1 className={styles.title}>Mina favoriter</h1>
+
+          {favoriteRecipes.length > 0 && (
+            <button
+              type="button"
+              className={styles.clearButton}
+              onClick={handleClearAll}
+              aria-label="Ta bort alla favoriter"
+            >
+              Rensa alla favoriter
+            </button>
+          )}
+        </div>
+
+        <p className={styles.intro}>
+          {favoriteRecipes.length > 0
+            ? `Här är dina ${favoriteRecipes.length} sparade favoritrecept, sorterade från A till Ö.`
+            : 'Spara dina mest älskade recept här för att snabbt hitta tillbaka till dem.'}
+        </p>
+      </header>
+
+      {/* Receptlista eller tomt läge */}
+      {favoriteRecipes.length > 0 ? (
+        <div className={styles.grid}>
+          {favoriteRecipes.map((recipe) => (
+            <RecipeCard key={recipe.id} recipe={recipe} />
+          ))}
+        </div>
+      ) : (
+        <div className={styles.emptyState}>
+          <div className={styles.emptyIcon} aria-hidden="true">
+            ♥
+          </div>
+          <h2 className={styles.emptyTitle}>Inga sparade favoriter än</h2>
+          <p className={styles.emptyText}>
+            När du bläddrar bland recepten kan du klicka på hjärtat på de recept du gillar bäst. Då
+            sparas de automatiskt här i din webbläsare!
+          </p>
+          <Link to="/recept" className={styles.exploreButton}>
+            Utforska recept <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+      )}
     </div>
   );
 }
