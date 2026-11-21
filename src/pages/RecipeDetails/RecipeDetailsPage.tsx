@@ -1,31 +1,180 @@
 // src/pages/RecipeDetails/RecipeDetailsPage.tsx
-// Detaljsida för ett enskilt recept
+// Detaljsida för enskilt recept med portionsomräkning, checklista och utskriftsfunktion
 import { useParams, Link } from 'react-router-dom';
 import { INITIAL_RECIPES } from '../../data/recipes';
+import IngredientList from '../../components/IngredientList/IngredientList';
+import FavoriteButton from '../../components/FavoriteButton/FavoriteButton';
+import Rating from '../../components/Rating/Rating';
+import styles from './RecipeDetailsPage.module.css';
 
 export default function RecipeDetailsPage() {
   const { slug } = useParams<{ slug: string }>();
+
+  // Leta upp receptet baserat på url:ens slug
   const recipe = INITIAL_RECIPES.find((r) => r.slug === slug);
 
   if (!recipe) {
     return (
-      <div className="container" style={{ paddingBlock: 'var(--space-2xl)', textAlign: 'center' }}>
+      <div className="container" style={{ paddingBlock: 'var(--space-3xl)', textAlign: 'center' }}>
         <h2>Receptet kunde inte hittas</h2>
         <p>Vi hittade tyvärr inget recept med adressen "{slug}".</p>
-        <Link to="/recept" style={{ fontWeight: 'var(--font-weight-semibold)' }}>
+        <Link
+          to="/recept"
+          style={{
+            display: 'inline-block',
+            marginBlockStart: 'var(--space-md)',
+            color: 'var(--color-primary)',
+            fontWeight: 'var(--font-weight-semibold)',
+          }}
+        >
           ← Tillbaka till alla recept
         </Link>
       </div>
     );
   }
 
+  const handlePrint = () => {
+    window.print();
+  };
+
   return (
-    <div className="container" style={{ paddingBlock: 'var(--space-xl)' }}>
-      <nav aria-label="Brödsmulor" style={{ marginBlockEnd: 'var(--space-md)' }}>
-        <Link to="/recept">Alla recept</Link> / <span>{recipe.title}</span>
+    <article className={`container ${styles.page}`}>
+      {/* Brödsmulor (Breadcrumbs) */}
+      <nav aria-label="Brödsmulor" className={styles.breadcrumbs}>
+        <Link to="/" className={styles.breadcrumbLink}>
+          Hem
+        </Link>
+        <span aria-hidden="true">/</span>
+        <Link to="/recept" className={styles.breadcrumbLink}>
+          Alla recept
+        </Link>
+        <span aria-hidden="true">/</span>
+        <Link
+          to={`/recept?kategori=${encodeURIComponent(recipe.category)}`}
+          className={styles.breadcrumbLink}
+        >
+          {recipe.category}
+        </Link>
+        <span aria-hidden="true">/</span>
+        <span className={styles.breadcrumbCurrent} aria-current="page">
+          {recipe.title}
+        </span>
       </nav>
-      <h1>{recipe.title}</h1>
-      <p>{recipe.description}</p>
-    </div>
+
+      {/* Receptrubrik & åtgärder */}
+      <header className={styles.recipeHeader}>
+        <div className={styles.titleRow}>
+          <h1 className={styles.title}>{recipe.title}</h1>
+
+          <div className={styles.headerActions}>
+            <button
+              type="button"
+              className={styles.printButton}
+              onClick={handlePrint}
+              aria-label="Skriv ut recept"
+              title="Skriv ut detta recept"
+            >
+              <span aria-hidden="true">🖨</span> Skriv ut
+            </button>
+
+            <FavoriteButton recipeId={recipe.id} recipeTitle={recipe.title} size="md" />
+          </div>
+        </div>
+
+        <p className={styles.description}>{recipe.description}</p>
+
+        {/* Metabar: Kategori, tider, svårighetsgrad och betyg */}
+        <div className={styles.metaBar}>
+          <div className={styles.metaItem}>
+            <span className={styles.metaLabel}>Kategori</span>
+            <span className={styles.metaValue}>
+              {recipe.category} ({recipe.subcategory})
+            </span>
+          </div>
+
+          <div className={styles.metaItem}>
+            <span className={styles.metaLabel}>Förberedelse</span>
+            <span className={styles.metaValue}>{recipe.prepTimeMinutes} min</span>
+          </div>
+
+          <div className={styles.metaItem}>
+            <span className={styles.metaLabel}>Tillagning</span>
+            <span className={styles.metaValue}>{recipe.cookTimeMinutes} min</span>
+          </div>
+
+          <div className={styles.metaItem}>
+            <span className={styles.metaLabel}>Totaltid</span>
+            <span className={styles.metaValue}>{recipe.totalTimeMinutes} min</span>
+          </div>
+
+          <div className={styles.metaItem}>
+            <span className={styles.metaLabel}>Svårighet</span>
+            <span className={styles.metaValue}>{recipe.difficulty}</span>
+          </div>
+
+          <div className={styles.metaItem}>
+            <span className={styles.metaLabel}>Ditt betyg</span>
+            <Rating recipeId={recipe.id} defaultRating={recipe.defaultRating} size="md" />
+          </div>
+        </div>
+
+        {/* Tillfällen */}
+        {recipe.occasions.length > 0 && (
+          <div className={styles.occasionsList}>
+            <span className={styles.metaLabel} style={{ marginInlineEnd: '4px' }}>
+              Passar till:
+            </span>
+            {recipe.occasions.map((occ) => (
+              <Link
+                key={occ}
+                to={`/recept?tillfalle=${encodeURIComponent(occ)}`}
+                className={styles.occasionBadge}
+              >
+                {occ}
+              </Link>
+            ))}
+          </div>
+        )}
+      </header>
+
+      {/* Stor receptbild */}
+      <div className={styles.heroImageWrapper}>
+        <img
+          src={recipe.imageUrl}
+          alt={recipe.imageAlt}
+          className={styles.heroImage}
+          loading="eager"
+          width="1000"
+          height="560"
+        />
+      </div>
+
+      {/* Tvåkolumnslayout: Ingredienser & Gör så här */}
+      <div className={styles.contentGrid}>
+        {/* Vänster kolumn: Ingredienser med portionsomräkning */}
+        <IngredientList
+          ingredients={recipe.ingredients}
+          baseServings={recipe.servings}
+        />
+
+        {/* Höger kolumn: Gör så här (numrerade steg) */}
+        <section className={styles.instructionsSection} aria-labelledby="instructions-heading">
+          <h2 id="instructions-heading" className={styles.instructionsTitle}>
+            Gör så här
+          </h2>
+
+          <ol className={styles.stepsList}>
+            {recipe.instructions.map((step, index) => (
+              <li key={index} className={styles.stepItem}>
+                <span className={styles.stepNumber} aria-hidden="true">
+                  {index + 1}
+                </span>
+                <p className={styles.stepText}>{step}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
+    </article>
   );
 }

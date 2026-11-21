@@ -1,0 +1,277 @@
+/* src/pages/RecipeDetails/RecipeDetailsPage.module.css */
+/* Receptdetaljsida med 2-kolumns layout och responsivitet */
+
+.page {
+  padding-block: var(--space-xl) var(--space-3xl);
+}
+
+/* Brödsmulor */
+.breadcrumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  margin-block-end: var(--space-md);
+}
+
+.breadcrumbLink {
+  color: var(--color-text-muted);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.breadcrumbLink:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.breadcrumbCurrent {
+  color: var(--color-text);
+  font-weight: var(--font-weight-medium);
+}
+
+/* Header-sektion med titel, metadata och knappar */
+.recipeHeader {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  margin-block-end: var(--space-xl);
+}
+
+.titleRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.title {
+  font-size: var(--font-size-2xl);
+  color: var(--color-primary);
+  line-height: 1.15;
+  margin-block-end: 0;
+  flex: 1;
+  min-width: 280px;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.printButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  padding-block: var(--space-xs);
+  padding-inline: var(--space-md);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.printButton:hover {
+  background-color: var(--color-accent-pink);
+  border-color: var(--color-border-hover);
+}
+
+.description {
+  font-size: var(--font-size-md);
+  color: var(--color-text-muted);
+  line-height: var(--line-height-relaxed);
+  margin-block-end: 0;
+  max-width: 65ch;
+}
+
+/* Metadata-kort */
+.metaBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.metaItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.metaLabel {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-light);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.metaValue {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+/* Taggar för tillfällen */
+.occasionsList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+  align-items: center;
+}
+
+.occasionBadge {
+  display: inline-flex;
+  padding-block: 3px;
+  padding-inline: var(--space-xs);
+  background-color: var(--color-accent-lavender);
+  color: #3b3252;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  border-radius: var(--radius-full);
+  text-decoration: none;
+  transition: background-color var(--transition-fast);
+}
+
+.occasionBadge:hover {
+  background-color: var(--color-accent-pink);
+}
+
+/* Receptbild */
+.heroImageWrapper {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 480px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+  margin-block-end: var(--space-2xl);
+  background-color: var(--color-accent-lavender);
+}
+
+.heroImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Tvåkolumnslayout för ingredienser och instruktioner */
+.contentGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-xl);
+  align-items: start;
+}
+
+@media (min-width: 860px) {
+  .contentGrid {
+    grid-template-columns: 1fr 1.35fr;
+  }
+}
+
+/* Instruktioner: Gör så här */
+.instructionsSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.instructionsTitle {
+  font-size: var(--font-size-lg);
+  color: var(--color-primary);
+  margin-block-end: 0;
+  padding-block-end: var(--space-sm);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.stepsList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  list-style: none;
+  counter-reset: recipe-step;
+}
+
+.stepItem {
+  position: relative;
+  display: flex;
+  gap: var(--space-md);
+  align-items: flex-start;
+}
+
+.stepNumber {
+  counter-increment: recipe-step;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-accent-pink);
+  color: var(--color-primary);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-sm);
+  flex-shrink: 0;
+  margin-block-start: 2px;
+}
+
+.stepText {
+  flex: 1;
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-relaxed);
+  color: var(--color-text);
+  margin-block-end: 0;
+}
+
+/* Utskriftsstilar (Print) */
+@media print {
+  .page {
+    padding-block: 0;
+  }
+
+  .breadcrumbs,
+  .headerActions,
+  .occasionsList,
+  :global(header),
+  :global(footer),
+  :global(.skip-link) {
+    display: none !important;
+  }
+
+  .heroImageWrapper {
+    max-height: 250px;
+    margin-block-end: var(--space-md);
+  }
+
+  .contentGrid {
+    display: block;
+  }
+
+  .instructionsSection {
+    margin-block-start: var(--space-lg);
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}
