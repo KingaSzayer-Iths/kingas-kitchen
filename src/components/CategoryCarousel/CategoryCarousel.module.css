@@ -1,0 +1,103 @@
+/* src/components/CategoryCarousel/CategoryCarousel.module.css */
+/* Responsiv kategorikarusell med kontroller och mjuk övergång */
+
+.section {
+  padding-block: var(--space-2xl);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-block-end: var(--space-lg);
+  gap: var(--space-md);
+}
+
+.titleGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.sectionBadge {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.title {
+  font-size: var(--font-size-xl);
+  margin-block-end: 0;
+}
+
+/* Navigationspilar */
+.controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.arrowButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), transform var(--transition-fast), border-color var(--transition-fast);
+}
+
+.arrowButton:hover:not(:disabled) {
+  background-color: var(--color-accent-pink);
+  transform: scale(1.08);
+}
+
+.arrowButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Karusellvy */
+.viewport {
+  overflow: hidden;
+  position: relative;
+  padding-block: 4px;
+}
+
+.track {
+  display: flex;
+  gap: var(--space-md);
+  transition: transform 450ms cubic-bezier(0.25, 1, 0.5, 1);
+  will-change: transform;
+}
+
+/* Responsiv bredd per kort i karusellen */
+.slide {
+  flex: 0 0 100%;
+}
+
+@media (min-width: 520px) {
+  .slide {
+    flex: 0 0 calc((100% - var(--space-md)) / 2);
+  }
+}
+
+@media (min-width: 768px) {
+  .slide {
+    flex: 0 0 calc((100% - 2 * var(--space-md)) / 3);
+  }
+}
+
+@media (min-width: 1024px) {
+  .slide {
+    flex: 0 0 calc((100% - 3 * var(--space-md)) / 4);
+  }
+}

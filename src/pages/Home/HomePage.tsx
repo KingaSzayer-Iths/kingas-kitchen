@@ -1,13 +1,76 @@
 // src/pages/Home/HomePage.tsx
-// Startsidan för Kingas Kitchen
+// Startsida med Hero, Kategorikarusell, Utvalda recept och Inspiration efter tillfälle
+import { Link } from 'react-router-dom';
+import Hero from '../../components/Hero/Hero';
+import CategoryCarousel from '../../components/CategoryCarousel/CategoryCarousel';
+import FeaturedCarousel from '../../components/FeaturedCarousel/FeaturedCarousel';
+import { OCCASIONS } from '../../data/occasions';
+import styles from './HomePage.module.css';
 
 export default function HomePage() {
+  // Visa ett urval av 4 populära tillfällen på startsidan för en luftig layout
+  const highlightedOccasions = OCCASIONS.slice(0, 4);
+
   return (
-    <div className="container" style={{ paddingBlock: 'var(--space-xl)' }}>
-      <h1>Välkommen till Kingas Kitchen</h1>
-      <p>
-        Upptäck härliga recept, doftande bakverk och festliga menyer samlade i din personliga digitala receptbok.
-      </p>
-    </div>
+    <>
+      {/* 1. Hero-sektion */}
+      <Hero />
+
+      {/* 2. Horisontell kategorikarusell med auto-växling */}
+      <CategoryCarousel />
+
+      {/* 3. Utvalda recept med manuell bläddring */}
+      <FeaturedCarousel />
+
+      {/* 4. Inspiration efter tillfälle */}
+      <section className={styles.occasionsSection} aria-labelledby="occasions-heading">
+        <div className="container">
+          <div className={styles.occasionsHeader}>
+            <span className={styles.sectionBadge}>Inspiration</span>
+            <h2 id="occasions-heading" className={styles.occasionsTitle}>
+              Recept för livets alla stunder
+            </h2>
+            <p className={styles.occasionsIntro}>
+              Oavsett om du söker en snabb vardagsmiddag, en lång helgfrukost eller en storslagen festmåltid.
+            </p>
+          </div>
+
+          <div className={styles.occasionsGrid}>
+            {highlightedOccasions.map((occ) => (
+              <Link key={occ.id} to="/tillfallen" className={styles.occasionCard}>
+                <img
+                  src={occ.imageUrl}
+                  alt={occ.name}
+                  className={styles.occasionImage}
+                  loading="lazy"
+                  width="300"
+                  height="160"
+                />
+                <div className={styles.occasionOverlay} aria-hidden="true" />
+                <div className={styles.occasionContent}>
+                  <h3 className={styles.occasionName}>{occ.name}</h3>
+                  <p className={styles.occasionDesc}>{occ.description}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+
+          <div style={{ textAlign: 'center', marginBlockStart: 'var(--space-xl)' }}>
+            <Link
+              to="/tillfallen"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 'var(--space-2xs)',
+                fontWeight: 'var(--font-weight-semibold)',
+                color: 'var(--color-primary)',
+              }}
+            >
+              Se alla tillfällen och högtider <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+        </div>
+      </section>
+    </>
   );
 }
