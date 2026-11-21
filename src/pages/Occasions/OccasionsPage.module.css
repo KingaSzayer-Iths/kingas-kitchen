@@ -1,0 +1,94 @@
+/* src/pages/Occasions/OccasionsPage.module.css */
+/* Sida för alla tillfällen */
+
+.header {
+  margin-block-end: var(--space-xl);
+}
+
+.title {
+  margin-block-end: var(--space-xs);
+}
+
+.intro {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-base);
+  margin-block-end: 0;
+  max-width: 60ch;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-lg);
+}
+
+@media (min-width: 600px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 960px) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 220px;
+  padding: var(--space-lg);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  text-decoration: none;
+  color: #ffffff;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition-normal), box-shadow var(--transition-normal);
+}
+
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+}
+
+.image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 400ms ease;
+  z-index: 1;
+}
+
+.card:hover .image {
+  transform: scale(1.06);
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(30, 25, 45, 0.9) 0%, rgba(30, 25, 45, 0.25) 100%);
+  z-index: 2;
+}
+
+.content {
+  position: relative;
+  z-index: 3;
+}
+
+.cardTitle {
+  font-size: var(--font-size-lg);
+  font-family: var(--font-heading);
+  color: #ffffff;
+  margin-block-end: 4px;
+}
+
+.description {
+  font-size: var(--font-size-sm);
+  color: #f2edf7;
+  margin-block-end: 0;
+}

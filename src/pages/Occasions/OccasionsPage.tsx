@@ -1,12 +1,43 @@
 // src/pages/Occasions/OccasionsPage.tsx
-// Sida för tillfällen och högtider
+// Sida som visar alla 11 tillfällen med direktlänkar till filtrerade recept
+import { Link } from 'react-router-dom';
 import { OCCASIONS } from '../../data/occasions';
+import styles from './OccasionsPage.module.css';
 
 export default function OccasionsPage() {
   return (
-    <div className="container" style={{ paddingBlock: 'var(--space-xl)' }}>
-      <h1>Recept efter tillfälle</h1>
-      <p>Hitta inspiration till vardagsmiddagar, bruncher och årets alla {OCCASIONS.length} högtider och tillfällen.</p>
+    <div className="container" style={{ paddingBlock: 'var(--space-2xl)' }}>
+      <header className={styles.header}>
+        <h1 className={styles.title}>Recept efter tillfälle</h1>
+        <p className={styles.intro}>
+          Hitta inspiration för alla stunder – från snabba vardagsmiddagar och helgfrukostar till midsommar, påsk och nyår.
+        </p>
+      </header>
+
+      <div className={styles.grid}>
+        {OCCASIONS.map((occ) => (
+          <Link
+            key={occ.id}
+            to={`/recept?tillfalle=${encodeURIComponent(occ.name)}`}
+            className={styles.card}
+            aria-label={`Visa recept för ${occ.name}`}
+          >
+            <img
+              src={occ.imageUrl}
+              alt={occ.name}
+              className={styles.image}
+              loading="lazy"
+              width="400"
+              height="250"
+            />
+            <div className={styles.overlay} aria-hidden="true" />
+            <div className={styles.content}>
+              <h2 className={styles.cardTitle}>{occ.name}</h2>
+              <p className={styles.description}>{occ.description}</p>
+            </div>
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }

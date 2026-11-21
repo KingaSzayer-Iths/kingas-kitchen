@@ -1,5 +1,5 @@
 /* src/components/Header/Header.module.css */
-/* Responsiv header med mobile first och logiska CSS-egenskaper */
+/* Responsiv header med sökfält, navigering och mobile-first design */
 
 .header {
   position: sticky;
@@ -15,8 +15,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 4.25rem;
+  min-height: 4.5rem;
   padding-block: var(--space-xs);
+  gap: var(--space-md);
 }
 
 /* Logotyp */
@@ -30,6 +31,7 @@
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-bold);
   letter-spacing: -0.02em;
+  flex-shrink: 0;
 }
 
 .logoIcon {
@@ -62,6 +64,19 @@
   text-transform: uppercase;
 }
 
+/* Sökfält i header på desktop */
+.headerSearch {
+  display: none;
+  max-width: 320px;
+  flex: 1;
+}
+
+@media (min-width: 1024px) {
+  .headerSearch {
+    display: block;
+  }
+}
+
 /* Hamburgarknapp för mobila enheter */
 .hamburger {
   display: flex;
@@ -87,7 +102,7 @@
   transition: transform var(--transition-normal), opacity var(--transition-fast);
 }
 
-/* Animering till X när menyn är öppen */
+/* Animering till X */
 .hamburgerOpen .hamburgerLine:nth-child(1) {
   transform: translateY(7px) rotate(45deg);
 }
@@ -100,7 +115,7 @@
   transform: translateY(-7px) rotate(-45deg);
 }
 
-/* Navigeringsmeny – Mobil vy (dold som standard) */
+/* Navigeringsmeny – Mobil vy */
 .nav {
   position: absolute;
   inset-block-start: 100%;
@@ -113,10 +128,21 @@
   flex-direction: column;
   padding-block: var(--space-md);
   padding-inline: var(--space-md);
+  gap: var(--space-md);
 }
 
 .navOpen {
   display: flex;
+}
+
+.mobileSearch {
+  width: 100%;
+}
+
+@media (min-width: 1024px) {
+  .mobileSearch {
+    display: none;
+  }
 }
 
 .navList {
@@ -143,7 +169,7 @@
   color: var(--color-primary);
 }
 
-/* Tydlig aktiv markering */
+/* Aktiv länk */
 .navLinkActive {
   background-color: var(--color-accent-lavender);
   color: var(--color-primary);
@@ -172,6 +198,7 @@
     border: none;
     box-shadow: none;
     padding: 0;
+    gap: var(--space-sm);
   }
 
   .navList {

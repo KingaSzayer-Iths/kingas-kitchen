@@ -1,19 +1,20 @@
 // src/components/Header/Header.tsx
-// Huvudnavigation med responsiv hamburgermeny, aktiv-länkmarkering och tillgänglighet
+// Huvudnavigation med integrerat sökfält, hamburgermeny och aktiv-länkmarkering
 import { useState, useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
+import SearchBar from '../SearchBar/SearchBar';
 import styles from './Header.module.css';
 
 export default function Header() {
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
 
-  // Stäng mobilmenyn automatiskt när användaren byter sida
+  // Stäng mobilmenyn automatiskt vid sidbyte
   useEffect(() => {
     setIsOpen(false);
   }, [location.pathname]);
 
-  // Stäng mobilmenyn om användaren trycker på Escape-tangenten
+  // Stäng mobilmenyn vid Escape-tryck
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && isOpen) {
@@ -27,7 +28,6 @@ export default function Header() {
   const toggleMenu = () => setIsOpen((prev) => !prev);
   const closeMenu = () => setIsOpen(false);
 
-  // Hjälpfunktion för att sätta aktiv CSS-klass på NavLink
   const getNavLinkClass = ({ isActive }: { isActive: boolean }) =>
     `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`;
 
@@ -45,7 +45,12 @@ export default function Header() {
           </span>
         </NavLink>
 
-        {/* Hamburgarknapp för mobila skärmar */}
+        {/* Direkt sökfält på desktop */}
+        <div className={styles.headerSearch}>
+          <SearchBar placeholder="Sök recept eller ingrediens..." />
+        </div>
+
+        {/* Hamburgarknapp för mobil */}
         <button
           type="button"
           className={`${styles.hamburger} ${isOpen ? styles.hamburgerOpen : ''}`}
@@ -65,6 +70,11 @@ export default function Header() {
           className={`${styles.nav} ${isOpen ? styles.navOpen : ''}`}
           aria-label="Huvudmeny"
         >
+          {/* Sökfält inuti mobilmenyn för mobila besökare */}
+          <div className={styles.mobileSearch}>
+            <SearchBar placeholder="Sök recept..." />
+          </div>
+
           <ul className={styles.navList}>
             <li>
               <NavLink to="/" end className={getNavLinkClass} onClick={closeMenu}>
