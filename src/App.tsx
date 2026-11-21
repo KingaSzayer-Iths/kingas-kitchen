@@ -1,25 +1,46 @@
 // src/App.tsx
-// Huvudkomponent för Kingas Kitchen
+// Huvudkomponent med routing och gemensam layout
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import Header from './components/Header/Header';
+import Footer from './components/Footer/Footer';
+
+// Sidvyer
+import HomePage from './pages/Home/HomePage';
+import RecipesPage from './pages/Recipes/RecipesPage';
+import RecipeDetailsPage from './pages/RecipeDetails/RecipeDetailsPage';
+import CategoriesPage from './pages/Categories/CategoriesPage';
+import OccasionsPage from './pages/Occasions/OccasionsPage';
+import FavoritesPage from './pages/Favorites/FavoritesPage';
+import AdminPage from './pages/Admin/AdminPage';
+import NotFoundPage from './pages/NotFound/NotFoundPage';
 
 export default function App() {
   return (
-    <>
-      {/* Tillgänglighetslänk för tangentbordsanvändare */}
+    <BrowserRouter>
+      {/* Tillgänglighetslänk för skärmläsare och tangentbordsnavigering */}
       <a href="#main-content" className="skip-link">
         Hoppa till huvudinnehåll
       </a>
 
-      <main
-        id="main-content"
-        className="container"
-        style={{ paddingBlock: 'var(--space-2xl)' }}
-      >
-        <h1>Välkommen till Kingas Kitchen</h1>
-        <p>
-          En personlig digital receptbok med inspiration till förrätter, huvudrätter,
-          efterrätter, bakning och festliga tillfällen.
-        </p>
+      {/* Global sidheader med navigation */}
+      <Header />
+
+      {/* Huvudinnehåll – tabIndex={-1} gör att skip-link kan fokusera elementet */}
+      <main id="main-content" tabIndex={-1} style={{ outline: 'none' }}>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/recept" element={<RecipesPage />} />
+          <Route path="/recept/:slug" element={<RecipeDetailsPage />} />
+          <Route path="/kategorier" element={<CategoriesPage />} />
+          <Route path="/tillfallen" element={<OccasionsPage />} />
+          <Route path="/favoriter" element={<FavoritesPage />} />
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
       </main>
-    </>
+
+      {/* Global sidfot */}
+      <Footer />
+    </BrowserRouter>
   );
 }

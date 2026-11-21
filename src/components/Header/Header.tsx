@@ -1,0 +1,110 @@
+// src/components/Header/Header.tsx
+// Huvudnavigation med responsiv hamburgermeny, aktiv-länkmarkering och tillgänglighet
+import { useState, useEffect } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
+import styles from './Header.module.css';
+
+export default function Header() {
+  const [isOpen, setIsOpen] = useState(false);
+  const location = useLocation();
+
+  // Stäng mobilmenyn automatiskt när användaren byter sida
+  useEffect(() => {
+    setIsOpen(false);
+  }, [location.pathname]);
+
+  // Stäng mobilmenyn om användaren trycker på Escape-tangenten
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && isOpen) {
+        setIsOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen]);
+
+  const toggleMenu = () => setIsOpen((prev) => !prev);
+  const closeMenu = () => setIsOpen(false);
+
+  // Hjälpfunktion för att sätta aktiv CSS-klass på NavLink
+  const getNavLinkClass = ({ isActive }: { isActive: boolean }) =>
+    `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`;
+
+  return (
+    <header className={styles.header}>
+      <div className={`container ${styles.inner}`}>
+        {/* Logotyp */}
+        <NavLink to="/" className={styles.logo} onClick={closeMenu} aria-label="Kingas Kitchen – Hem">
+          <span className={styles.logoIcon} aria-hidden="true">
+            👩‍🍳
+          </span>
+          <span className={styles.logoText}>
+            <span className={styles.logoTitle}>Kingas Kitchen</span>
+            <span className={styles.logoSubtitle}>Digital receptbok</span>
+          </span>
+        </NavLink>
+
+        {/* Hamburgarknapp för mobila skärmar */}
+        <button
+          type="button"
+          className={`${styles.hamburger} ${isOpen ? styles.hamburgerOpen : ''}`}
+          onClick={toggleMenu}
+          aria-expanded={isOpen}
+          aria-controls="primary-navigation"
+          aria-label={isOpen ? 'Stäng meny' : 'Öppna meny'}
+        >
+          <span className={styles.hamburgerLine} aria-hidden="true"></span>
+          <span className={styles.hamburgerLine} aria-hidden="true"></span>
+          <span className={styles.hamburgerLine} aria-hidden="true"></span>
+        </button>
+
+        {/* Navigationsmeny */}
+        <nav
+          id="primary-navigation"
+          className={`${styles.nav} ${isOpen ? styles.navOpen : ''}`}
+          aria-label="Huvudmeny"
+        >
+          <ul className={styles.navList}>
+            <li>
+              <NavLink to="/" end className={getNavLinkClass} onClick={closeMenu}>
+                Hem
+              </NavLink>
+            </li>
+            <li>
+              <NavLink to="/recept" className={getNavLinkClass} onClick={closeMenu}>
+                Alla recept
+              </NavLink>
+            </li>
+            <li>
+              <NavLink to="/kategorier" className={getNavLinkClass} onClick={closeMenu}>
+                Kategorier
+              </NavLink>
+            </li>
+            <li>
+              <NavLink to="/tillfallen" className={getNavLinkClass} onClick={closeMenu}>
+                Tillfällen
+              </NavLink>
+            </li>
+            <li>
+              <NavLink to="/favoriter" className={getNavLinkClass} onClick={closeMenu}>
+                <span aria-hidden="true">♥</span> Favoriter
+              </NavLink>
+            </li>
+            <li>
+              <NavLink
+                to="/admin"
+                className={({ isActive }) =>
+                  `${styles.navLink} ${styles.adminLink} ${isActive ? styles.navLinkActive : ''}`
+                }
+                onClick={closeMenu}
+              >
+                ⚙ Admin
+              </NavLink>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+  );
+}

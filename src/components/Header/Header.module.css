@@ -1,0 +1,194 @@
+/* src/components/Header/Header.module.css */
+/* Responsiv header med mobile first och logiska CSS-egenskaper */
+
+.header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 100;
+  background-color: var(--color-surface);
+  border-block-end: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
+  transition: background-color var(--transition-normal), border-color var(--transition-normal);
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 4.25rem;
+  padding-block: var(--space-xs);
+}
+
+/* Logotyp */
+.logo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  text-decoration: none;
+  color: var(--color-primary);
+  font-family: var(--font-heading);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.02em;
+}
+
+.logoIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  background-color: var(--color-accent-pink);
+  color: var(--color-primary);
+  border-radius: var(--radius-full);
+  font-size: 1.15rem;
+}
+
+.logoText {
+  display: flex;
+  flex-direction: column;
+}
+
+.logoTitle {
+  line-height: 1.1;
+}
+
+.logoSubtitle {
+  font-family: var(--font-body);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-regular);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* Hamburgarknapp för mobila enheter */
+.hamburger {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  z-index: 110;
+}
+
+.hamburgerLine {
+  display: block;
+  width: 1.5rem;
+  height: 2px;
+  background-color: var(--color-primary);
+  border-radius: 2px;
+  transition: transform var(--transition-normal), opacity var(--transition-fast);
+}
+
+/* Animering till X när menyn är öppen */
+.hamburgerOpen .hamburgerLine:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+
+.hamburgerOpen .hamburgerLine:nth-child(2) {
+  opacity: 0;
+}
+
+.hamburgerOpen .hamburgerLine:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
+}
+
+/* Navigeringsmeny – Mobil vy (dold som standard) */
+.nav {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  width: 100%;
+  background-color: var(--color-surface);
+  border-block-end: 1px solid var(--color-border);
+  box-shadow: var(--shadow-md);
+  display: none;
+  flex-direction: column;
+  padding-block: var(--space-md);
+  padding-inline: var(--space-md);
+}
+
+.navOpen {
+  display: flex;
+}
+
+.navList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.navLink {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding-block: var(--space-xs);
+  padding-inline: var(--space-sm);
+  color: var(--color-text);
+  font-weight: var(--font-weight-medium);
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.navLink:hover {
+  background-color: var(--color-accent-pink);
+  color: var(--color-primary);
+}
+
+/* Tydlig aktiv markering */
+.navLinkActive {
+  background-color: var(--color-accent-lavender);
+  color: var(--color-primary);
+  font-weight: var(--font-weight-bold);
+}
+
+.adminLink {
+  margin-block-start: var(--space-xs);
+  background-color: var(--color-accent-green);
+  color: #2b3d2b;
+}
+
+/* Desktop-vy: från 860px och uppåt */
+@media (min-width: 860px) {
+  .hamburger {
+    display: none;
+  }
+
+  .nav {
+    position: static;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    width: auto;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  .navList {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-xs);
+  }
+
+  .navLink {
+    padding-block: var(--space-xs);
+    padding-inline: var(--space-sm);
+    font-size: var(--font-size-sm);
+  }
+
+  .adminLink {
+    margin-block-start: 0;
+    margin-inline-start: var(--space-xs);
+    padding-inline: var(--space-md);
+  }
+}
