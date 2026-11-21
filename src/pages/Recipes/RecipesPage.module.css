@@ -1,0 +1,40 @@
+/* src/pages/Recipes/RecipesPage.module.css */
+/* Responsiv receptgrid med mobile first */
+
+.header {
+  margin-block-end: var(--space-lg);
+}
+
+.title {
+  margin-block-end: var(--space-xs);
+}
+
+.intro {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-md);
+  margin-block-end: var(--space-xs);
+}
+
+.count {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-light);
+  margin-block-end: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-lg);
+}
+
+@media (min-width: 600px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 960px) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
