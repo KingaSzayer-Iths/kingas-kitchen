@@ -1,7 +1,7 @@
 // src/pages/RecipeDetails/RecipeDetailsPage.tsx
 // Detaljsida för enskilt recept med portionsomräkning, checklista och utskriftsfunktion
 import { useParams, Link } from 'react-router-dom';
-import { INITIAL_RECIPES } from '../../data/recipes';
+import { useRecipes } from '../../context/RecipeContext';
 import IngredientList from '../../components/IngredientList/IngredientList';
 import FavoriteButton from '../../components/FavoriteButton/FavoriteButton';
 import Rating from '../../components/Rating/Rating';
@@ -9,9 +9,10 @@ import styles from './RecipeDetailsPage.module.css';
 
 export default function RecipeDetailsPage() {
   const { slug } = useParams<{ slug: string }>();
+  const { getRecipeBySlug } = useRecipes();
 
   // Leta upp receptet baserat på url:ens slug
-  const recipe = INITIAL_RECIPES.find((r) => r.slug === slug);
+  const recipe = getRecipeBySlug(slug || '');
 
   if (!recipe) {
     return (

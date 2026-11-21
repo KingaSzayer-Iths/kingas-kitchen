@@ -2,7 +2,7 @@
 // Receptsida med sökning, kategorifiltrering, tillfällesfiltrering och svensk alfabetisk sortering
 import { useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { INITIAL_RECIPES } from '../../data/recipes';
+import { useRecipes } from '../../context/RecipeContext';
 import { CATEGORIES } from '../../data/categories';
 import { OCCASIONS } from '../../data/occasions';
 import { sortRecipesAlphabetically, sortRecipesByNewest } from '../../utils/sorting';
@@ -11,6 +11,7 @@ import SearchBar from '../../components/SearchBar/SearchBar';
 import styles from './RecipesPage.module.css';
 
 export default function RecipesPage() {
+  const { recipes } = useRecipes();
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Synka initialt filter från URL (t.ex. /recept?kategori=Soppor)
@@ -56,7 +57,7 @@ export default function RecipesPage() {
 
   // Filtrera recepten i realtid
   const filteredRecipes = useMemo(() => {
-    return INITIAL_RECIPES.filter((recipe) => {
+    return recipes.filter((recipe) => {
       // Söksträng matchar titel, kategori, underkategori eller ingrediens
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -203,7 +204,7 @@ export default function RecipesPage() {
         {/* Statusrad */}
         <div className={styles.statusBar}>
           <span className={styles.count} aria-live="polite">
-            Visar <strong>{sortedRecipes.length}</strong> av {INITIAL_RECIPES.length} recept
+            Visar <strong>{sortedRecipes.length}</strong> av {recipes.length} recept
           </span>
 
           {hasActiveFilters && (

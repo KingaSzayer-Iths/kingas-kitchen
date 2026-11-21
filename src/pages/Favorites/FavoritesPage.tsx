@@ -2,20 +2,21 @@
 // Sida som visar alla sparade favoritrecept från localStorage
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { INITIAL_RECIPES } from '../../data/recipes';
+import { useRecipes } from '../../context/RecipeContext';
 import { useRecipeInteractions } from '../../context/RecipeInteractionContext';
 import { sortRecipesAlphabetically } from '../../utils/sorting';
 import RecipeCard from '../../components/RecipeCard/RecipeCard';
 import styles from './FavoritesPage.module.css';
 
 export default function FavoritesPage() {
+  const { recipes } = useRecipes();
   const { favorites, clearFavorites } = useRecipeInteractions();
 
   // Hämta alla recept vars id finns i favorites-listan
   const favoriteRecipes = useMemo(() => {
-    const matched = INITIAL_RECIPES.filter((r) => favorites.includes(r.id));
+    const matched = recipes.filter((r) => favorites.includes(r.id));
     return sortRecipesAlphabetically(matched);
-  }, [favorites]);
+  }, [recipes, favorites]);
 
   const handleClearAll = () => {
     if (window.confirm('Är du säker på att du vill ta bort alla dina sparade favoriter?')) {

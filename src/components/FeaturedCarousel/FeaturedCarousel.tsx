@@ -1,18 +1,19 @@
 // src/components/FeaturedCarousel/FeaturedCarousel.tsx
 // Karusell för utvalda recept – endast manuell bläddring med pilar (2 kort på desktop, 1 på mobil)
 import { useState, useEffect, useMemo } from 'react';
-import { INITIAL_RECIPES } from '../../data/recipes';
+import { useRecipes } from '../../context/RecipeContext';
 import RecipeCard from '../RecipeCard/RecipeCard';
 import styles from './FeaturedCarousel.module.css';
 
 export default function FeaturedCarousel() {
+  const { recipes } = useRecipes();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [visibleCount, setVisibleCount] = useState(2);
 
   // Filtrera fram utvalda recept
   const featuredRecipes = useMemo(() => {
-    return INITIAL_RECIPES.filter((r) => r.isFeatured);
-  }, []);
+    return recipes.filter((r) => r.isFeatured);
+  }, [recipes]);
 
   // Responsiv beräkning: 2 kort på desktop (>= 768px), 1 kort på mobil
   useEffect(() => {

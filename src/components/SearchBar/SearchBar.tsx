@@ -2,7 +2,7 @@
 // Tillgänglig realtidssökning med ARIA combobox-mönster och tangentbordsstöd
 import { useState, useEffect, useRef, useId, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { INITIAL_RECIPES } from '../../data/recipes';
+import { useRecipes } from '../../context/RecipeContext';
 import type { Recipe } from '../../types/recipe';
 import styles from './SearchBar.module.css';
 
@@ -17,6 +17,7 @@ export default function SearchBar({
   onSearchChange,
   className = '',
 }: SearchBarProps) {
+  const { recipes } = useRecipes();
   const [query, setQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -27,7 +28,7 @@ export default function SearchBar({
 
   // Filtrera recept i realtid baserat på titel, kategori, underkategori eller ingrediens
   const filteredRecipes = query.trim()
-    ? INITIAL_RECIPES.filter((recipe) => {
+    ? recipes.filter((recipe) => {
         const q = query.toLowerCase();
         const matchesTitle = recipe.title.toLowerCase().includes(q);
         const matchesCategory = recipe.category.toLowerCase().includes(q);
