@@ -1,32 +1,255 @@
-# React + TypeScript + Vite
+# Kingas Kitchen 👩‍🍳
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+En personlig, modern och tillgänglig digital receptbok byggd med **React**, **TypeScript**, **Vite**, **React Router** och **CSS Modules**.
 
-Currently, two official plugins are available:
+Utvecklad av **Kinga Szayer**.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+---
 
-## React Compiler
+## Innehållsförteckning
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- [Om projektet](#om-projektet)
+- [Projektets syfte](#projektets-syfte)
+- [Teknikstack och arkitektur](#teknikstack-och-arkitektur)
+- [Funktioner](#funktioner)
+  - [För besökare](#för-besökare)
+  - [För administratör](#för-administratör)
+- [Design och visuell identitet](#design-och-visuell-identitet)
+- [Tillgänglighet (WCAG 2.2 AA)](#tillgänglighet-wcag-22-aa)
+- [Projektstruktur](#projektstruktur)
+- [Installation och användning](#installation-och-användning)
+- [Information om lagring och säkerhet](#information-om-lagring-och-säkerhet)
+- [Framtida förbättringar](#framtida-förbättringar)
+- [Författare](#författare)
 
-## Expanding the Oxlint configuration
+---
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+## Om projektet
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+**Kingas Kitchen** är en digital receptsamling med en varm, hemtrevlig och stilren känsla. Webbplatsen är skapad efter mobile first-principen och erbjuder en mjuk och luftig upplevelse med mjuka pastellfärger, aptitliga matbilder, rundade receptkort och omsorgsfullt utformade mikrointeraktioner.
+
+Applikationen är helt fri från externa CSS-ramverk som Tailwind eller Bootstrap. All styling är skriven från grunden med **CSS Modules**, globala CSS-variabler, CSS-reset och logiska CSS-egenskaper.
+
+---
+
+## Projektets syfte
+
+Syftet med Kingas Kitchen är att samla, organisera och dela mina egna recept på ett strukturerat, vackert och tillgängligt sätt.
+
+Webbplatsen ska inspirera både till snabba vardagsmiddagar och festliga högtider, samtidigt som den fungerar som ett praktiskt verktyg i köket med bockningsbara ingredienslistor, dynamisk portionsomräkning och personliga stjärnbetyg.
+
+---
+
+## Teknikstack och arkitektur
+
+- **React 19:** Funktionskomponenter och moderna React Hooks (`useState`, `useEffect`, `useMemo`, `useId`, `useContext`).
+- **TypeScript:** Strikt typade datamodeller (`Recipe`, `Ingredient`, `CategoryInfo`, `OccasionInfo`), props och interfaces.
+- **Vite:** Blixtsnabb bygg- och utvecklingsmiljö med HMR (Hot Module Replacement).
+- **React Router 7:** Single Page Application (SPA)-routing med dynamiska sökvägar (`/recept/:slug`), URL-synkade filter (`?kategori=...`) och 404-hantering.
+- **CSS Modules:** Isolerad, komponentspecifik styling utan namnkonflikter.
+- **Designsystem med CSS-variabler:** Central palett i `:root` med variabler för färger, typografi, spacing och logiska egenskaper.
+- **localStorage:** Klientbaserad datalagring för skapade recept, betyg och favoriter i denna första prototypversion.
+- **Semantisk HTML5:** `<header>`, `<nav>`, `<main>`, `<article>`, `<section>`, `<footer>` och dialoger för skärmläsartillgänglighet.
+
+---
+
+## Funktioner
+
+### För besökare
+
+- 📖 **Utforska recept:** Bläddra bland alla recept presenterade på rundade kort med bild, kategori, tillagningstid, svårighetsgrad och betyg.
+- 🔤 **Automatisk alfabetisk sortering:** Alla recept sorteras automatiskt från A till Ö med svensk bokstavsordning (A–Z, Å, Ä, Ö via `localeCompare(..., 'sv')`).
+- 🔍 **Realtidssökning (Combobox):** Sök efter recepttitel, huvudkategori, underkategori eller enskilda ingredienser. Förslag visas direkt och kan navigeras med piltangenterna.
+- 🎛 **Filtrering & Sortering:** Filtrera på kategori, tillfälle och svårighetsgrad samt sortera efter bokstavsordning, kortast tillagningstid eller nyast först.
+- ⭐️ **Stjärnbetyg (1–5 stjärnor):** Betygsätt varje recept med klickbara guldstjärnor och hover-effekt. Betyget sparas lokalt i webbläsaren.
+- ♥️ **Favoritmarkering:** Spara favoritrecept genom att klicka på hjärtat. Sparade favoriter visas på en separat favoritsida och räknas i en badge i navigationsmenyn.
+- 🍽 **Dynamisk portionsomräkning:** Ändra antal portioner med plus/minus-knappar. Ingrediensmängderna räknas automatiskt om matematiskt i realtid.
+- ☑️ **Interaktiv ingredienschecklista:** Bocka av ingredienser under matlagningen. Texten stryks över så du har full koll på vad som redan tillsatts.
+- 🖨 **Utskriftsvänligt läge:** Klicka på "Skriv ut recept" för en ren utskrift där webbläsarmenyer, knappar och sidfötter döljs automatiskt via `@media print`.
+- 🎠 **Tillgängliga karuseller:**
+  - *Kategorikarusell:* Automatisk mjuk växling som pausas vid hover och tangentbordsfokus.
+  - *Utvalda recept-karusell:* Visar handplockade favoritrecept med manuell bläddring.
+
+### För administratör
+
+- ➕ **Skapa nya recept:** Komplett formulär med titel, slug, beskrivning, bild-URL med live-förhandsgranskning, alt-text, kategori, underkategori, tillfällen, tider, portioner och svårighetsgrad.
+- ✏️ **Redigera befintliga recept:** Ändra ingredienser, instruktioner eller information och spara uppdateringen direkt.
+- 🗑 **Radera recept med bekräftelsedialog:** Säker radering skyddad av en modaldialog (`ConfirmDialog`) som förhindrar oavsiktliga borttagningar.
+- 📑 **Dynamiska fält:** Lägg till eller ta bort hur många ingrediensrader och instruktionssteg som helst.
+- 🔄 **Återställning:** Möjlighet att nollställa till standardrecepten via en återställningsknapp.
+
+---
+
+## Design och visuell identitet
+
+Kingas Kitchen bygger på en personlig färgpalett med mjuka pasteller och hög kontrast:
+
+| Färg | Hexkod | Användning |
+| :--- | :--- | :--- |
+| **Vanilj / Bakgrund** | `#F9F5F0` | Varm, mjuk bakgrundston |
+| **Yta / Vitt** | `#FFFFFF` | Kortytor, formulär och paneler |
+| **Mörk plommon** | `#625A80` | Primärfärg för rubriker, logotyp och knappar |
+| **Pastellrosa** | `#F4DDE4` | Accentfärg för märken, hover-effekter och ikoner |
+| **Salviagrön** | `#DCE8DC` | Accentfärg för svårighetsgrad och etiketter |
+| **Lavendel** | `#DCD5ED` | Accentfärg för tillfällen och aktiv sidmarkering |
+
+### Typografi och CSS
+
+- **Rubriker:** Klassiskt, mjukt serif-typsnitt (`Georgia`, `Playfair Display`).
+- **Brödtext:** Lättläst, modernt systemtypsnitt med generöst radavstånd.
+- **Fluid typografi:** Textstorlekar anpassas sömlöst via `clamp()` utan hackiga brytpunkter.
+- **Logiska egenskaper:** Genomgående användning av `padding-inline`, `margin-block` och `border-block`.
+- **Mörkt tema:** Förberett via `color-scheme: light dark` och anpassade färgvariabler för mörkt läge.
+
+---
+
+## Tillgänglighet (WCAG 2.2 AA)
+
+Tillgänglighet har varit en central del av utvecklingen från första raden kod:
+
+1. **Tangentbordsnavigering:**
+   - En synlig `.skip-link` låter tangentbordsanvändare hoppa direkt förbi menyn till huvudinnehållet via `Tab`.
+   - Hamburgermenyn och sökrutan kan stängas direkt med `Escape`.
+   - Tydlig, anpassad fokusindikering via `:focus-visible` med 3px offset.
+2. **Skärmläsarstöd & ARIA:**
+   - Korrekt rubrikhierarki (`h1` till `h3`).
+   - Sökfält med ARIA Combobox-mönster (`role="combobox"`, `aria-autocomplete="list"`).
+   - Favoritknappar med `aria-pressed` och dynamiska `aria-label`.
+   - Stjärnor med individuella och grupperade `aria-label`.
+   - Dekorativa ikoner har `aria-hidden="true"`.
+3. **Minskad rörelse (`prefers-reduced-motion`):**
+   - Karusellernas auto-växling och CSS-övergångar respekterar användarens inställning i operativsystemet och stängs av vid behov.
+4. **Färgkontrast:**
+   - Textfärgen `#2F2A38` och rubrikfärgen `#625A80` mot vaniljfärgad bakgrund `#F9F5F0` överstiger WCAG AA-kravet med god marginal.
+
+---
+
+## Projektstruktur
+
+```text
+kingas-kitchen/
+├── public/
+│   ├── images/
+│   │   ├── recipes/
+│   │   └── categories/
+│   └── favicon.svg
+├── src/
+│   ├── components/
+│   │   ├── CategoryCard/            # Enskilt kategorikort
+│   │   ├── CategoryCarousel/        # Horisontell karusell med auto-växling
+│   │   ├── ConfirmDialog/           # Modaldialog för bekräftelse vid radering
+│   │   ├── FavoriteButton/          # Klickbart hjärta med micro-interaction
+│   │   ├── FeaturedCarousel/        # Manuell karusell för utvalda recept
+│   │   ├── Footer/                  # Sidfot med länkar och dynamiskt copyright-år
+│   │   ├── Header/                  # Toppnavigation med sökfält och mobilmeny
+│   │   ├── Hero/                    # Välkomnande hero-sektion
+│   │   ├── IngredientList/          # Checklista med dynamisk portionsomräkning
+│   │   ├── Rating/                  # 1–5 stjärnbetyg
+│   │   ├── RecipeCard/              # Återanvändbart receptkort
+│   │   ├── RecipeForm/              # Formulär för att skapa/redigera recept
+│   │   └── SearchBar/               # Realtidssökning med ARIA combobox
+│   ├── context/
+│   │   ├── RecipeContext.tsx        # Centralt recepttillstånd (CRUD + localStorage)
+│   │   └── RecipeInteractionContext.tsx # Tillstånd för favoriter och stjärnbetyg
+│   ├── data/
+│   │   ├── categories.ts            # Central definition av 8 huvudkategorier
+│   │   ├── occasions.ts             # Central definition av 11 tillfällen
+│   │   └── recipes.ts               # Basreceptsamling på svenska
+│   ├── pages/
+│   │   ├── Admin/                   # Receptadministration
+│   │   ├── Categories/              # Kategorisida
+│   │   ├── Favorites/               # Sparade favoriter
+│   │   ├── Home/                    # Startsida
+│   │   ├── NotFound/                # 404-sida
+│   │   ├── Occasions/               # Tillfällessida
+│   │   ├── RecipeDetails/           # Detaljsida för enskilt recept
+│   │   └── Recipes/                 # Receptkatalog med filtrering och sortering
+│   ├── styles/
+│   │   ├── globals.css              # Globala elementstilar och fokusring
+│   │   ├── reset.css                # Modern CSS Reset
+│   │   ├── utilities.css            # Hjälpklasser (.container, .visually-hidden, .skip-link)
+│   │   └── variables.css            # Färgpalett, typografi, spacing och mörkt tema
+│   ├── types/
+│   │   └── recipe.ts                # TypeScript-definitioner
+│   ├── utils/
+│   │   └── sorting.ts               # Svensk alfabetisk sortering (A–Ö)
+│   ├── App.tsx                      # Routing och layoutstruktur
+│   └── main.tsx                     # React-applikationens startpunkt
+├── index.html                       # HTML-ingång med svenska SEO-taggar
+├── package.json                     # Beroenden och skript
+├── tsconfig.json                    # TypeScript-konfiguration
+├── vite.config.ts                   # Vite-konfiguration
+└── README.md                        # Denna dokumentation
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+---
+
+## Installation och användning
+
+### Förutsättningar
+
+- [Node.js](https://nodejs.org/) (version 18 eller senare rekommenderas).
+- npm (eller pnpm/yarn).
+
+### Kom igång
+
+1. **Klona repot eller navigera till projektmappen:**
+   ```bash
+   cd kingas-kitchen
+   ```
+
+2. **Installera projektets beroenden:**
+   ```bash
+   npm install
+   ```
+
+3. **Starta utvecklingsservern:**
+   ```bash
+   npm run dev
+   ```
+   Öppna den länk som visas i terminalen (vanligtvis `http://localhost:5173`) i din webbläsare.
+
+4. **Kompilera för produktion (TypeScript-kontroll och bygge):**
+   ```bash
+   npm run build
+   ```
+
+5. **Förhandsgranska produktionsbygget:**
+   ```bash
+   npm run preview
+   ```
+
+---
+
+## Information om lagring och säkerhet
+
+> [!IMPORTANT]
+> **Prototypinformation:**  
+> Denna version av Kingas Kitchen är en klientbaserad frontend-prototyp. Alla skapade, redigerade och raderade recept samt personliga betyg och favoriter sparas i webbläsarens lokala minne (`localStorage`).
+
+Eftersom applikationen i detta skede saknar backend är administratörsfunktionerna endast skyddade via gränssnittet. För en publicerad webbplats krävs:
+- Serverbaserad användarautentisering (t.ex. Supabase Auth eller liknande).
+- En databas med behörighetsstyrning (Row Level Security / RLS).
+- Säker fil- och bildlagring på servern.
+
+---
+
+## Framtida förbättringar
+
+Planerade funktioner för kommande versioner:
+
+- [ ] **Säker inloggning:** Skyddad administratörsinloggning med sessioner och tokens.
+- [ ] **Molndatabas:** Integrering mot Supabase eller PostgreSQL för synkade recept mellan besökare.
+- [ ] **Bildlagring i molnet:** Säker uppladdning av egna matbilder direkt från mobilen.
+- [ ] **Interaktiv inköpslista:** Lägg till valda ingredienser från recept till en sammanställd inköpslista.
+- [ ] **Personliga kockanteckningar:** Möjlighet att spara egna tips och anpassningar per recept.
+- [ ] **Flerspråkighet (i18n):** Växla mellan svenska, polska och engelska.
+- [ ] **Dela recept:** Enkel delning av recept via direktlänk eller sociala medier.
+
+---
+
+## Författare
+
+**Kinga Szayer**  
+E-post: [kingaszayer@gmail.com](mailto:kingaszayer@gmail.com)  
+GitHub: [KingaSzayer-Iths](https://github.com/KingaSzayer-Iths)
