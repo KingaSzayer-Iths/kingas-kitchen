@@ -1,0 +1,142 @@
+/* src/styles/variables.css */
+/* Designsystemets centrala variabler: färger, typografi, spacing och brytpunkter */
+
+:root {
+  /* Färgpalett – Grundläggande märkesfärger */
+  --color-raw-vanilla: #f9f5f0;
+  --color-raw-sage: #dce8dc;
+  --color-raw-pink: #f4dde4;
+  --color-raw-lavender: #dcd5ed;
+  --color-raw-plum: #625a80;
+  --color-raw-plum-dark: #4b4463;
+  --color-raw-white: #ffffff;
+
+  /* Semantiska färgvariabler – Ljust tema (standard) */
+  --color-bg: var(--color-raw-vanilla);
+  --color-surface: var(--color-raw-white);
+  --color-surface-hover: #ffffff;
+  --color-surface-tint: #faf6f2;
+
+  --color-text: #2f2a38;
+  --color-text-muted: #6b6477;
+  --color-text-light: #8e879a;
+
+  --color-primary: var(--color-raw-plum);
+  --color-primary-hover: var(--color-raw-plum-dark);
+  --color-primary-contrast: var(--color-raw-white);
+
+  --color-accent-green: var(--color-raw-sage);
+  --color-accent-pink: var(--color-raw-pink);
+  --color-accent-lavender: var(--color-raw-lavender);
+
+  --color-border: #e9e2d8;
+  --color-border-hover: #cfc6b8;
+
+  --color-favorite: #d94b68;
+  --color-rating: #e59b20;
+  --color-focus-ring: #625a80;
+
+  /* Skuggor */
+  --shadow-sm: 0 2px 6px rgba(98, 90, 128, 0.06);
+  --shadow-md: 0 8px 20px rgba(98, 90, 128, 0.08);
+  --shadow-lg: 0 14px 32px rgba(98, 90, 128, 0.12);
+
+  /* Typografi – typsnittsfamiljer */
+  --font-heading: 'Georgia', 'Playfair Display', 'Times New Roman', serif;
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+  /* Fluid typografi med clamp() för sömlös responsivitet */
+  --font-size-xs: clamp(0.75rem, 0.7rem + 0.25vw, 0.8125rem);
+  --font-size-sm: clamp(0.85rem, 0.8rem + 0.25vw, 0.9375rem);
+  --font-size-base: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  --font-size-md: clamp(1.15rem, 1.05rem + 0.5vw, 1.35rem);
+  --font-size-lg: clamp(1.35rem, 1.2rem + 0.75vw, 1.65rem);
+  --font-size-xl: clamp(1.65rem, 1.4rem + 1.25vw, 2.15rem);
+  --font-size-2xl: clamp(2rem, 1.6rem + 2vw, 2.85rem);
+
+  /* Typografiska vikter och radavstånd */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --line-height-tight: 1.2;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.7;
+
+  /* Spacing-system i rem */
+  --space-2xs: 0.25rem;
+  --space-xs: 0.5rem;
+  --space-sm: 0.75rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2rem;
+  --space-2xl: 3rem;
+  --space-3xl: 4.5rem;
+
+  /* Avrundade hörn */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1.25rem;
+  --radius-full: 9999px;
+
+  /* Mjuka övergångar (transitions) */
+  --transition-fast: 150ms ease;
+  --transition-normal: 250ms ease;
+
+  color-scheme: light dark;
+}
+
+/* Stöd för mörkt tema */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #1c1a24;
+    --color-surface: #272433;
+    --color-surface-hover: #312d40;
+    --color-surface-tint: #2a2738;
+
+    --color-text: #f5f2f7;
+    --color-text-muted: #b9b3c5;
+    --color-text-light: #8e879c;
+
+    --color-primary: #a39ac4;
+    --color-primary-hover: #bcb4dc;
+    --color-primary-contrast: #1c1a24;
+
+    --color-accent-green: #374637;
+    --color-accent-pink: #4d333e;
+    --color-accent-lavender: #3c3552;
+
+    --color-border: #3b364d;
+    --color-border-hover: #4e4866;
+
+    --color-focus-ring: #a39ac4;
+
+    --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 14px 32px rgba(0, 0, 0, 0.5);
+  }
+}
+
+/* Möjlighet att manuellt styra tema via data-attribut */
+[data-theme='light'] {
+  --color-bg: var(--color-raw-vanilla);
+  --color-surface: var(--color-raw-white);
+  --color-surface-hover: #ffffff;
+  --color-text: #2f2a38;
+  --color-text-muted: #6b6477;
+  --color-primary: var(--color-raw-plum);
+  --color-primary-contrast: var(--color-raw-white);
+  --color-border: #e9e2d8;
+}
+
+[data-theme='dark'] {
+  --color-bg: #1c1a24;
+  --color-surface: #272433;
+  --color-surface-hover: #312d40;
+  --color-text: #f5f2f7;
+  --color-text-muted: #b9b3c5;
+  --color-primary: #a39ac4;
+  --color-primary-contrast: #1c1a24;
+  --color-border: #3b364d;
+}

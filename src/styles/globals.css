@@ -1,0 +1,82 @@
+/* src/styles/globals.css */
+/* Globala basstilar och tillgänglighet */
+
+body {
+  font-family: var(--font-body);
+  font-size: var(--font-size-base);
+  color: var(--color-text);
+  background-color: var(--color-bg);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  transition: background-color var(--transition-normal), color var(--transition-normal);
+}
+
+/* Rubrikstilar med personligt serif-typsnitt */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-heading);
+  color: var(--color-primary);
+  line-height: var(--line-height-tight);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.01em;
+}
+
+h1 {
+  font-size: var(--font-size-2xl);
+  margin-block-end: var(--space-md);
+}
+
+h2 {
+  font-size: var(--font-size-xl);
+  margin-block-end: var(--space-sm);
+}
+
+h3 {
+  font-size: var(--font-size-lg);
+  margin-block-end: var(--space-xs);
+}
+
+p {
+  line-height: var(--line-height-relaxed);
+  margin-block-end: var(--space-md);
+}
+
+/* Länkar */
+a {
+  color: var(--color-primary);
+  text-decoration-line: underline;
+  text-underline-offset: 0.2em;
+  transition: color var(--transition-fast), opacity var(--transition-fast);
+}
+
+a:hover {
+  opacity: 0.85;
+}
+
+/* Tillgänglig tangentbordsfokus enligt WCAG 2.2 AA */
+:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+/* Respektera användarens inställning för minskad rörelse (prefers-reduced-motion) */
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -3,9 +3,23 @@
 
 export default function App() {
   return (
-    <main>
-      <h1>Välkommen till Kingas Kitchen</h1>
-      <p>Din personliga digitala receptbok är under uppbyggnad.</p>
-    </main>
+    <>
+      {/* Tillgänglighetslänk för tangentbordsanvändare */}
+      <a href="#main-content" className="skip-link">
+        Hoppa till huvudinnehåll
+      </a>
+
+      <main
+        id="main-content"
+        className="container"
+        style={{ paddingBlock: 'var(--space-2xl)' }}
+      >
+        <h1>Välkommen till Kingas Kitchen</h1>
+        <p>
+          En personlig digital receptbok med inspiration till förrätter, huvudrätter,
+          efterrätter, bakning och festliga tillfällen.
+        </p>
+      </main>
+    </>
   );
 }
