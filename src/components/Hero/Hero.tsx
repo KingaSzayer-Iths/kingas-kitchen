@@ -1,6 +1,6 @@
 // src/components/Hero/Hero.tsx
 // Välkomnande Hero-sektion för startsidan
-import { Link } from 'react-router-dom';
+import Button from '../Button/Button';
 import styles from './Hero.module.css';
 
 export default function Hero() {
@@ -21,12 +21,12 @@ export default function Hero() {
           </p>
 
           <div className={styles.actions}>
-            <Link to="/recept" className={styles.primaryButton}>
+            <Button to="/recept" variant="primary">
               Utforska recepten <span aria-hidden="true">→</span>
-            </Link>
-            <Link to="/kategorier" className={styles.secondaryButton}>
+            </Button>
+            <Button to="/kategorier" variant="secondary">
               Se kategorier
-            </Link>
+            </Button>
           </div>
         </div>
 

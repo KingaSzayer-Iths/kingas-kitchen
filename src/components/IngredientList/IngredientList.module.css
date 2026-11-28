@@ -25,7 +25,7 @@
 .title {
   font-size: var(--font-size-lg);
   margin-block-end: 0;
-  color: var(--color-primary);
+  color: var(--color-accent-green-dark);
 }
 
 /* Portionsväljare */
@@ -184,3 +184,78 @@
 .resetCheckboxes:hover {
   color: var(--color-primary);
 }
+
+/* ==========================================================================
+   Utskriftsanpassning (@media print)
+   ========================================================================== */
+@media print {
+  .container {
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  .header {
+    padding: 0 !important;
+    border: none !important;
+    margin-block-end: 2.5mm !important;
+  }
+
+  .title {
+    font-size: 13pt !important;
+    color: var(--color-accent-green-dark) !important;
+    margin-block-end: 2.5mm !important;
+  }
+
+  /* Dölj interaktiva reglage och återställningsknapp i utskrift */
+  .servingsControl,
+  .resetCheckboxes {
+    display: none !important;
+  }
+
+  .list {
+    gap: 1.8mm !important;
+  }
+
+  .item {
+    padding: 0.5mm 0 !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  /* Rita tomma rutor (☐) precis som på skissteckningen */
+  .checkbox {
+    width: 10px !important;
+    height: 10px !important;
+    min-width: 10px !important;
+    border: 1.2px solid #555 !important;
+    border-radius: 2px !important;
+    background: transparent !important;
+    margin-block-start: 1px !important;
+  }
+
+  .checkbox::before {
+    display: none !important;
+  }
+
+  /* Ta bort eventuell överstrykning från skärminteraktion vid utskrift */
+  .label {
+    font-size: 9pt !important;
+    line-height: 1.3 !important;
+    color: #222 !important;
+    text-decoration: none !important;
+  }
+
+  .checkedLabel {
+    text-decoration: none !important;
+    color: #222 !important;
+  }
+
+  .amount {
+    font-size: 9pt !important;
+    font-weight: 600 !important;
+    color: #333 !important;
+  }
+}
+

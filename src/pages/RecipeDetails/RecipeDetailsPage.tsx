@@ -5,6 +5,7 @@ import { useRecipes } from '../../context/RecipeContext';
 import IngredientList from '../../components/IngredientList/IngredientList';
 import FavoriteButton from '../../components/FavoriteButton/FavoriteButton';
 import Rating from '../../components/Rating/Rating';
+import RecipeImage from '../../components/RecipeImage/RecipeImage';
 import styles from './RecipeDetailsPage.module.css';
 
 export default function RecipeDetailsPage() {
@@ -40,6 +41,11 @@ export default function RecipeDetailsPage() {
 
   return (
     <article className={`container ${styles.page}`}>
+      {/* Endast synligt vid utskrift: översta varumärkesrad */}
+      <div className={styles.printHeader} aria-hidden="true">
+        <p className={styles.printBrand}>KINGA'S KITCHEN</p>
+      </div>
+
       {/* Brödsmulor (Breadcrumbs) */}
       <nav aria-label="Brödsmulor" className={styles.breadcrumbs}>
         <Link to="/" className={styles.breadcrumbLink}>
@@ -140,14 +146,23 @@ export default function RecipeDetailsPage() {
 
       {/* Stor receptbild */}
       <div className={styles.heroImageWrapper}>
-        <img
+        <RecipeImage
           src={recipe.imageUrl}
           alt={recipe.imageAlt}
           className={styles.heroImage}
+          fallbackText={recipe.title}
           loading="eager"
           width="1000"
           height="560"
         />
+      </div>
+
+      {/* Utskrifts-metadata och avgränsningslinje */}
+      <div className={styles.printMetaContainer} aria-hidden="true">
+        <p className={styles.printMeta}>
+          Tillagningstid: {recipe.totalTimeMinutes} min &nbsp;·&nbsp; Portioner: {recipe.servings} &nbsp;·&nbsp; Svårighetsgrad: {recipe.difficulty}
+        </p>
+        <hr className={styles.printDivider} />
       </div>
 
       {/* Tvåkolumnslayout: Ingredienser & Gör så här */}
@@ -175,6 +190,12 @@ export default function RecipeDetailsPage() {
             ))}
           </ol>
         </section>
+      </div>
+
+      {/* Utskriftsfot med avgränsningslinje */}
+      <div className={styles.printFooterContainer} aria-hidden="true">
+        <hr className={styles.printDivider} />
+        <p className={styles.printFooter}>Kinga's Kitchen</p>
       </div>
     </article>
   );

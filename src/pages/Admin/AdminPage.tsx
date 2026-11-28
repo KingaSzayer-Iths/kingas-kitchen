@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { useRecipes } from '../../context/RecipeContext';
 import RecipeForm from '../../components/RecipeForm/RecipeForm';
 import ConfirmDialog from '../../components/ConfirmDialog/ConfirmDialog';
+import Button from '../../components/Button/Button';
 import type { Recipe } from '../../types/recipe';
 import styles from './AdminPage.module.css';
 
@@ -143,9 +144,9 @@ export default function AdminPage() {
       {view === 'list' && (
         <>
           <div className={styles.toolbar}>
-            <button type="button" className={styles.createButton} onClick={handleStartCreate}>
+            <Button variant="primary" onClick={handleStartCreate}>
               + Skapa nytt recept
-            </button>
+            </Button>
 
             <button type="button" className={styles.resetButton} onClick={handleReset}>
               Återställ exempelrecept

@@ -43,7 +43,7 @@
 
 .title {
   font-size: var(--font-size-2xl);
-  color: var(--color-primary);
+  color: var(--color-accent-green-dark);
   line-height: 1.15;
   margin-block-end: 0;
 }
@@ -70,8 +70,8 @@
   gap: var(--space-xs);
   padding-block: var(--space-sm);
   padding-inline: var(--space-lg);
-  background-color: var(--color-primary);
-  color: var(--color-primary-contrast);
+  background-color: var(--color-accent-green-dark);
+  color: #ffffff;
   font-weight: var(--font-weight-semibold);
   border-radius: var(--radius-full);
   text-decoration: none;
@@ -80,10 +80,10 @@
 }
 
 .primaryButton:hover {
-  background-color: var(--color-primary-hover);
+  background-color: var(--color-accent-green-dark-hover);
   transform: translateY(-2px);
   box-shadow: var(--shadow-md);
-  color: var(--color-primary-contrast);
+  color: #ffffff;
 }
 
 .secondaryButton {

@@ -50,7 +50,7 @@
 
 .title {
   font-size: var(--font-size-2xl);
-  color: var(--color-primary);
+  color: var(--color-accent-green-dark);
   line-height: 1.15;
   margin-block-end: 0;
   flex: 1;
@@ -197,7 +197,7 @@
 
 .instructionsTitle {
   font-size: var(--font-size-lg);
-  color: var(--color-primary);
+  color: var(--color-accent-green-dark);
   margin-block-end: 0;
   padding-block-end: var(--space-sm);
   border-block-end: 1px solid var(--color-border);
@@ -242,32 +242,199 @@
   margin-block-end: 0;
 }
 
-/* Utskriftsstilar (Print) */
+/* Skärmdolda utskriftselement */
+.printHeader,
+.printMetaContainer,
+.printFooterContainer,
+.printDivider {
+  display: none;
+}
+
+/* Utskriftsstilar (Print) anpassade för A4-format */
+@page {
+  size: A4 portrait;
+  margin: 10mm 14mm 10mm 14mm;
+}
+
 @media print {
   .page {
-    padding-block: 0;
+    padding: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
   }
 
+  /* Dölj navigation, knappar och onödiga element vid utskrift */
   .breadcrumbs,
   .headerActions,
+  .description,
+  .metaBar,
   .occasionsList,
-  :global(header),
+  :global(.header),
   :global(footer),
   :global(.skip-link) {
     display: none !important;
   }
 
+  /* Utskriftens topp: KINGA'S KITCHEN */
+  .printHeader {
+    display: block !important;
+    text-align: center;
+    margin-block-end: 1mm;
+  }
+
+  .printBrand {
+    font-family: var(--font-body);
+    font-size: 8.5pt !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.12em;
+    color: #625a80 !important;
+    text-transform: uppercase;
+    margin: 0 !important;
+  }
+
+  /* Receptets titel: Centrerad och i grön accentfärg */
+  .recipeHeader {
+    display: block !important;
+    margin-block-end: 2.5mm !important;
+    gap: 0 !important;
+  }
+
+  .titleRow {
+    display: block !important;
+    text-align: center;
+  }
+
+  .title {
+    font-size: 19pt !important;
+    color: var(--color-accent-green-dark) !important;
+    text-align: center !important;
+    margin-block-end: 2.5mm !important;
+    line-height: 1.2 !important;
+  }
+
+  /* Kompakt centrerad matbild */
   .heroImageWrapper {
-    max-height: 250px;
-    margin-block-end: var(--space-md);
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    width: 220px !important;
+    height: 135px !important;
+    max-height: 135px !important;
+    margin-inline: auto !important;
+    margin-block-end: 2mm !important;
+    border-radius: 6px !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+    background-color: transparent !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
   }
 
+  .heroImage {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+  }
+
+  /* Centrerad metadata och avgränsningslinje */
+  .printMetaContainer {
+    display: block !important;
+    text-align: center !important;
+    margin-block-end: 2.5mm !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .printMeta {
+    font-size: 9.5pt !important;
+    font-weight: 500 !important;
+    color: #444 !important;
+    margin: 0 !important;
+    margin-block-end: 2mm !important;
+  }
+
+  .printDivider {
+    display: block !important;
+    border: 0 !important;
+    border-block-start: 1px solid #dcd5ed !important;
+    margin: 0 !important;
+    width: 100% !important;
+  }
+
+  /* Tvåkolumnslayout: Ingredienser & Gör så här */
   .contentGrid {
-    display: block;
+    display: grid !important;
+    grid-template-columns: 1fr 1.35fr !important;
+    gap: 7mm !important;
+    align-items: start !important;
+    margin-block-start: 2mm !important;
   }
 
+  /* Instruktioner */
   .instructionsSection {
-    margin-block-start: var(--space-lg);
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    margin: 0 !important;
+  }
+
+  .instructionsTitle {
+    font-size: 13pt !important;
+    color: var(--color-accent-green-dark) !important;
+    padding: 0 !important;
+    border: none !important;
+    margin-block-end: 2.5mm !important;
+  }
+
+  .stepsList {
+    gap: 2.5mm !important;
+  }
+
+  .stepItem {
+    display: flex !important;
+    gap: 1.5mm !important;
+    align-items: flex-start !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .stepNumber {
+    width: auto !important;
+    height: auto !important;
+    background: transparent !important;
+    color: #333 !important;
+    font-weight: 700 !important;
+    font-size: 9.5pt !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+    margin-inline-end: 1mm !important;
+    flex-shrink: 0 !important;
+  }
+
+  .stepNumber::after {
+    content: '.';
+  }
+
+  .stepText {
+    font-size: 9.5pt !important;
+    line-height: 1.35 !important;
+    color: #222 !important;
+  }
+
+  /* Centrerad utskriftsfot */
+  .printFooterContainer {
+    display: block !important;
+    text-align: center !important;
+    margin-block-start: 4mm !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .printFooter {
+    font-size: 8.5pt !important;
+    color: #666 !important;
+    margin-block-start: 2mm !important;
   }
 
   body {

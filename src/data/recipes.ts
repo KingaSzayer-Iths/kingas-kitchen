@@ -17,7 +17,7 @@ export const INITIAL_RECIPES: Recipe[] = [
     totalTimeMinutes: 35,
     servings: 4,
     difficulty: 'Lätt',
-    imageUrl: 'https://images.unsplash.com/photo-1621996346565-e3d5d62816e8?auto=format&fit=crop&w=1000&q=80',
+    imageUrl: '/images/recipes/kramig-kycklingpasta.webp',
     imageAlt: 'Tallrik med krämig kycklingpasta garnerad med färsk basilika och parmesan',
     isFeatured: true,
     defaultRating: 5,

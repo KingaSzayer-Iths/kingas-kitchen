@@ -30,6 +30,7 @@
 
 .title {
   font-size: var(--font-size-xl);
+  color: var(--color-accent-green-dark);
   margin-block-end: 0;
 }
 

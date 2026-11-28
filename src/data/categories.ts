@@ -16,7 +16,7 @@ export const CATEGORIES: CategoryInfo[] = [
     slug: 'huvudratter',
     name: 'Huvudrätter',
     description: 'Mättande favoriter med kyckling, fisk, kött, pasta och vegetariskt.',
-    imageUrl: 'https://images.unsplash.com/photo-1621996346565-e3d5d62816e8?auto=format&fit=crop&w=800&q=80',
+    imageUrl: '/images/recipes/kramig-kycklingpasta.webp',
     subcategories: ['Kyckling', 'Fisk', 'Nötkött', 'Fläskkött', 'Vegetariskt', 'Pasta'] as const,
   },
   {

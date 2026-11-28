@@ -87,7 +87,7 @@ export default function RecipesPage() {
 
       return true;
     });
-  }, [searchQuery, selectedCategory, selectedOccasion, selectedDifficulty]);
+  }, [recipes, searchQuery, selectedCategory, selectedOccasion, selectedDifficulty]);
 
   // Sortera recepten
   const sortedRecipes = useMemo(() => {

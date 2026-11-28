@@ -1,0 +1,82 @@
+/* src/components/Button/Button.module.css */
+/* Återanvändbar knapp med mobile-first design och stöd för flera varianter */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-lg);
+  font-family: var(--font-body);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  border-radius: var(--radius-full);
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast), color var(--transition-fast);
+}
+
+.button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Grön primärvariant */
+.primary {
+  background-color: var(--color-accent-green-dark);
+  color: #ffffff;
+}
+
+.primary:hover:not(:disabled) {
+  background-color: var(--color-accent-green-dark-hover);
+  color: #ffffff;
+}
+
+/* Sekundärvariant med ram */
+.secondary {
+  background-color: transparent;
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+  box-shadow: none;
+}
+
+.secondary:hover:not(:disabled) {
+  background-color: var(--color-accent-pink);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Röd variant för varningar/radering */
+.danger {
+  background-color: var(--color-favorite);
+  color: #ffffff;
+}
+
+.danger:hover:not(:disabled) {
+  background-color: #be3953;
+  color: #ffffff;
+}
+
+/* Storleksmodifikationer vid behov */
+.sm {
+  padding-block: var(--space-xs);
+  padding-inline: var(--space-md);
+  font-size: var(--font-size-xs);
+}
+
+.md {
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-lg);
+}

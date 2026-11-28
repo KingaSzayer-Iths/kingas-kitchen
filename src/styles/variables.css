@@ -29,6 +29,10 @@
   --color-accent-pink: var(--color-raw-pink);
   --color-accent-lavender: var(--color-raw-lavender);
 
+  /* Ny grön accentfärg för utvalda rubriker och knappar */
+  --color-accent-green-dark: #519571;
+  --color-accent-green-dark-hover: #437d5e;
+
   --color-border: #e9e2d8;
   --color-border-hover: #cfc6b8;
 
@@ -107,6 +111,10 @@
     --color-accent-pink: #4d333e;
     --color-accent-lavender: #3c3552;
 
+    /* Grön accent anpassad för mörkt tema för optimal kontrast mot mörk bakgrund */
+    --color-accent-green-dark: #6bb38d;
+    --color-accent-green-dark-hover: #7ec49e;
+
     --color-border: #3b364d;
     --color-border-hover: #4e4866;
 
@@ -139,4 +147,6 @@
   --color-primary: #a39ac4;
   --color-primary-contrast: #1c1a24;
   --color-border: #3b364d;
+  --color-accent-green-dark: #6bb38d;
+  --color-accent-green-dark-hover: #7ec49e;
 }

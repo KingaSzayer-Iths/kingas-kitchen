@@ -55,8 +55,8 @@
   gap: var(--space-xs);
   padding-block: var(--space-sm);
   padding-inline: var(--space-lg);
-  background-color: var(--color-primary);
-  color: var(--color-primary-contrast);
+  background-color: var(--color-accent-green-dark);
+  color: #ffffff;
   font-weight: var(--font-weight-semibold);
   border-radius: var(--radius-full);
   border: none;
@@ -66,7 +66,7 @@
 }
 
 .createButton:hover {
-  background-color: var(--color-primary-hover);
+  background-color: var(--color-accent-green-dark-hover);
   transform: translateY(-2px);
 }
 

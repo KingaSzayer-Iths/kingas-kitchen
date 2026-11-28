@@ -1,0 +1,51 @@
+/* src/components/RecipeImage/RecipeImage.module.css */
+/* Responsiv bildhantering med mjuk fallback */
+
+.imageWrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--color-accent-lavender);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 400ms ease, opacity var(--transition-normal);
+  display: block;
+}
+
+/* Fallback-design när bilden inte kunde hämtas */
+.fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  padding: var(--space-md);
+  text-align: center;
+  background: linear-gradient(135deg, var(--color-accent-lavender) 0%, var(--color-accent-pink) 100%);
+  color: var(--color-primary);
+  user-select: none;
+}
+
+.fallbackIcon {
+  font-size: 2.25rem;
+  line-height: 1;
+  filter: drop-shadow(0 2px 4px rgba(98, 90, 128, 0.15));
+}
+
+.fallbackText {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+  max-width: 20ch;
+  line-height: 1.2;
+}

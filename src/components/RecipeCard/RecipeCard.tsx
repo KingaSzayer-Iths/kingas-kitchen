@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import type { Recipe } from '../../types/recipe';
 import FavoriteButton from '../FavoriteButton/FavoriteButton';
 import Rating from '../Rating/Rating';
+import RecipeImage from '../RecipeImage/RecipeImage';
 import styles from './RecipeCard.module.css';
 
 interface RecipeCardProps {
@@ -15,10 +16,11 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
     <article className={styles.card} aria-labelledby={`recipe-title-${recipe.id}`}>
       {/* Bild med fast aspect ratio för optimal prestanda och CLS-skydd */}
       <div className={styles.imageContainer}>
-        <img
+        <RecipeImage
           src={recipe.imageUrl}
           alt={recipe.imageAlt}
           className={styles.image}
+          fallbackText={recipe.title}
           loading="lazy"
           width="400"
           height="250"

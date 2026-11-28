@@ -252,4 +252,4 @@ Planerade funktioner för kommande versioner:
 
 **Kinga Szayer**  
 E-post: [kingaszayer@gmail.com](mailto:kingaszayer@gmail.com)  
-GitHub: [KingaSzayer-Iths](https://github.com/KingaSzayer-Iths)
+GitHub: [KingaSzayer-Iths](https://github.com/KingaSzayer-Iths/kingas-kitchen)
