@@ -276,11 +276,11 @@
   }
 
   /* Utskriftens topp: KINGA'S KITCHEN */
-  .printHeader {
+  /* .printHeader {
     display: block !important;
     text-align: center;
     margin-block-end: 1mm;
-  }
+  } */
 
   .printBrand {
     font-family: var(--font-body);
@@ -295,7 +295,7 @@
   /* Receptets titel: Centrerad och i grön accentfärg */
   .recipeHeader {
     display: block !important;
-    margin-block-end: 2.5mm !important;
+    margin-block: 3mm !important;
     gap: 0 !important;
   }
 
