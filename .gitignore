@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Personliga projektanteckningar
+Kingas Kitchen noteringar.txt
