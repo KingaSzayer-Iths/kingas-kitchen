@@ -48,6 +48,7 @@ export default function RecipeForm({ initialData, onSubmit, onCancel }: RecipeFo
   );
   const [imageAlt, setImageAlt] = useState(initialData?.imageAlt || '');
   const [isFeatured, setIsFeatured] = useState(initialData?.isFeatured || false);
+  const [servingTips, setServingTips] = useState(initialData?.servingTips || '');
 
   // Dynamiska ingredienser
   const [ingredients, setIngredients] = useState<Ingredient[]>(
@@ -173,6 +174,7 @@ export default function RecipeForm({ initialData, onSubmit, onCancel }: RecipeFo
       isFeatured,
       ingredients: validIngredients,
       instructions: validInstructions,
+      servingTips: servingTips.trim() ? servingTips.trim() : undefined,
       defaultRating: initialData?.defaultRating || 5,
     });
   };
@@ -520,6 +522,25 @@ export default function RecipeForm({ initialData, onSubmit, onCancel }: RecipeFo
         <button type="button" className={styles.addRowButton} onClick={addInstructionRow}>
           + Lägg till instruktionssteg
         </button>
+      </section>
+
+      {/* Valfritt fält: Serveringstips */}
+      <section className={styles.section}>
+        <h2 className={styles.sectionTitle}>5. Serveringstips (Valfritt)</h2>
+
+        <div className={styles.fieldGroup}>
+          <label htmlFor="recipe-serving-tips" className={styles.label}>
+            Serveringstips
+          </label>
+          <textarea
+            id="recipe-serving-tips"
+            className={styles.textarea}
+            value={servingTips}
+            onChange={(e) => setServingTips(e.target.value)}
+            placeholder="t.ex. Toppa gärna gulaschen med en klick crème fraiche, lite ajvar och färsk persilja..."
+            rows={3}
+          />
+        </div>
       </section>
 
       {/* Knappar */}

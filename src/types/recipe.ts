@@ -56,6 +56,7 @@ export interface Recipe {
   isFeatured: boolean;
   ingredients: Ingredient[];
   instructions: string[];
+  servingTips?: string; // Valfritt serveringstips för rätten
   createdAt: string;
   defaultRating?: number; // Startbetyg mellan 1-5
 }

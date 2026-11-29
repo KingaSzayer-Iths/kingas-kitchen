@@ -24,6 +24,13 @@ function getStoredRecipes(): Recipe[] {
     if (item) {
       const parsed = JSON.parse(item);
       if (Array.isArray(parsed) && parsed.length > 0) {
+        // Kontrollera om det finns grundrecept i INITIAL_RECIPES som saknas i lagrade recept
+        // (t.ex. när nya officiella recept lagts till i källkoden)
+        const storedIds = new Set(parsed.map((r: Recipe) => r.id));
+        const missingInitial = INITIAL_RECIPES.filter((r) => !storedIds.has(r.id));
+        if (missingInitial.length > 0) {
+          return [...parsed, ...missingInitial];
+        }
         return parsed;
       }
     }

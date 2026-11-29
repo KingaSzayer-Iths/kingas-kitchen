@@ -189,6 +189,14 @@ export default function RecipeDetailsPage() {
               </li>
             ))}
           </ol>
+
+          {/* Valfri sektion: Serveringstips */}
+          {recipe.servingTips && recipe.servingTips.trim().length > 0 && (
+            <div className={styles.servingTipsContainer}>
+              <h2 className={styles.servingTipsTitle}>Serveringstips</h2>
+              <p className={styles.servingTipsText}>{recipe.servingTips}</p>
+            </div>
+          )}
         </section>
       </div>
 
