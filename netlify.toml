@@ -1,0 +1,18 @@
+# Konfiguration för bygge, Netlify Functions och React Router på Netlify
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+  functions = "netlify/functions"
+
+# Dirigera API-anrop till Netlify Functions utan att exponera /.netlify/functions i klienten
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/:splat"
+  status = 200
+
+# Fallback för React Router (Single Page Application)
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

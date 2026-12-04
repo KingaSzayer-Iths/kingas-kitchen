@@ -248,6 +248,23 @@ Planerade funktioner för kommande versioner:
 
 ---
 
+## Receptimport via länk (Lokal utveckling & Netlify)
+
+I **Administration** finns funktionen **Importera via länk** som hämtar strukturerad receptdata (JSON-LD / `Schema.org/Recipe`) från externa receptlänkar som utkast att granska och anpassa.
+
+### Starta lokalt med receptimport
+```bash
+npm install
+npm run dev
+```
+Under `npm run dev` hanteras `POST /api/import-recipe` automatiskt av en inbyggd Vite-middleware som använder samma säkra serverlogik (`server/importRecipeCore.ts`) som Netlify-funktionen (`netlify/functions/import-recipe.ts`). Ingen extra server eller API-nyckel behövs.
+
+### Säkerhet som återstår innan publik lansering
+Receptimporten är förberedd för **Netlify Functions** (`netlify.toml`), men är för närvarande avsedd för lokal testning. Innan applikationen publiceras publikt med administrationspanelen måste följande läggas till i samband med **Supabase**-integrationen:
+- Administratörsinloggning via **Supabase Auth** och skyddade vyer för Admin.
+- Serverbaserad verifiering av Supabase JWT-token och administratörsroll i `netlify/functions/import-recipe.ts` (så funktionen inte kan användas som öppen proxy).
+- Rate limiting per användare/IP samt Supabase Storage + RLS för egna bilder och recept.
+
 ## Författare
 
 **Kinga Szayer**  

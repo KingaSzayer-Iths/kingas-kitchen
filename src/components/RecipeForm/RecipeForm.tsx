@@ -7,7 +7,7 @@ import type { Recipe, MainCategory, Occasion, Difficulty, Ingredient } from '../
 import styles from './RecipeForm.module.css';
 
 interface RecipeFormProps {
-  initialData?: Recipe | null;
+  initialData?: Partial<Recipe> | null;
   onSubmit: (recipeData: Omit<Recipe, 'id' | 'createdAt'>) => void;
   onCancel: () => void;
 }
@@ -23,7 +23,8 @@ function createSlug(text: string): string {
 }
 
 export default function RecipeForm({ initialData, onSubmit, onCancel }: RecipeFormProps) {
-  const isEditing = Boolean(initialData);
+  // Endast befintliga sparade recept har id; importerade utkast behandlas som nya recept
+  const isEditing = Boolean(initialData?.id);
 
   // Formulärfält
   const [title, setTitle] = useState(initialData?.title || '');
@@ -38,13 +39,14 @@ export default function RecipeForm({ initialData, onSubmit, onCancel }: RecipeFo
   const [selectedOccasions, setSelectedOccasions] = useState<Occasion[]>(
     initialData?.occasions || ['Vardagsmiddag']
   );
-  const [prepTimeMinutes, setPrepTimeMinutes] = useState(initialData?.prepTimeMinutes || 15);
-  const [cookTimeMinutes, setCookTimeMinutes] = useState(initialData?.cookTimeMinutes || 20);
-  const [servings, setServings] = useState(initialData?.servings || 4);
+  const [prepTimeMinutes, setPrepTimeMinutes] = useState(initialData?.prepTimeMinutes ?? 15);
+  const [cookTimeMinutes, setCookTimeMinutes] = useState(initialData?.cookTimeMinutes ?? 20);
+  const [servings, setServings] = useState(initialData?.servings ?? 4);
   const [difficulty, setDifficulty] = useState<Difficulty>(initialData?.difficulty || 'Lätt');
   const [imageUrl, setImageUrl] = useState(
-    initialData?.imageUrl ||
-      'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1000&q=80'
+    initialData
+      ? initialData.imageUrl || ''
+      : 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1000&q=80'
   );
   const [imageAlt, setImageAlt] = useState(initialData?.imageAlt || '');
   const [isFeatured, setIsFeatured] = useState(initialData?.isFeatured || false);
@@ -175,6 +177,7 @@ export default function RecipeForm({ initialData, onSubmit, onCancel }: RecipeFo
       ingredients: validIngredients,
       instructions: validInstructions,
       servingTips: servingTips.trim() ? servingTips.trim() : undefined,
+      importedFromUrl: initialData?.importedFromUrl,
       defaultRating: initialData?.defaultRating || 5,
     });
   };

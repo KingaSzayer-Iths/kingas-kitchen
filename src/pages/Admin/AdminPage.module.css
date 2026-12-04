@@ -49,6 +49,28 @@
   margin-block-end: var(--space-lg);
 }
 
+.toolbarActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.warningBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-md);
+  margin-block-end: var(--space-md);
+  background-color: var(--color-accent-pink);
+  border: 1px solid var(--color-favorite);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+}
+
 .createButton {
   display: inline-flex;
   align-items: center;

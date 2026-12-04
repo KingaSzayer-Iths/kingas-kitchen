@@ -57,6 +57,7 @@ export interface Recipe {
   ingredients: Ingredient[];
   instructions: string[];
   servingTips?: string; // Valfritt serveringstips för rätten
+  importedFromUrl?: string; // Intern metadata från receptimport (visas ej i UI, används för dubblettkontroll)
   createdAt: string;
   defaultRating?: number; // Startbetyg mellan 1-5
 }

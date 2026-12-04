@@ -4,27 +4,40 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useRecipes } from '../../context/RecipeContext';
 import RecipeForm from '../../components/RecipeForm/RecipeForm';
+import RecipeImportPanel from '../../components/RecipeImportPanel/RecipeImportPanel';
 import ConfirmDialog from '../../components/ConfirmDialog/ConfirmDialog';
 import Button from '../../components/Button/Button';
+import { findDuplicateRecipe, type ImportedRecipeDraft } from '../../utils/recipeImportParser';
 import type { Recipe } from '../../types/recipe';
 import styles from './AdminPage.module.css';
 
 export default function AdminPage() {
   const { recipes, addRecipe, updateRecipe, deleteRecipe, resetToDefaultRecipes } = useRecipes();
 
-  // Vy-tillstånd: 'list' (receptöversikt), 'create' (skapa nytt) eller 'edit' (redigera)
-  const [view, setView] = useState<'list' | 'create' | 'edit'>('list');
+  // Vy-tillstånd: 'list' (receptöversikt), 'create' (skapa nytt), 'edit' (redigera) eller 'import'
+  const [view, setView] = useState<'list' | 'create' | 'edit' | 'import'>('list');
   const [editingRecipe, setEditingRecipe] = useState<Recipe | null>(null);
+  const [importedDraft, setImportedDraft] = useState<ImportedRecipeDraft | null>(null);
+  const [importMissingFields, setImportMissingFields] = useState<string[]>([]);
+  const [duplicateRecipe, setDuplicateRecipe] = useState<Recipe | null>(null);
   const [deletingRecipe, setDeletingRecipe] = useState<Recipe | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
   const showFeedback = (msg: string) => {
     setFeedbackMessage(msg);
-    setTimeout(() => setFeedbackMessage(null), 4000);
+    setTimeout(() => setFeedbackMessage(null), 5000);
+  };
+
+  const resetFormState = () => {
+    setEditingRecipe(null);
+    setImportedDraft(null);
+    setImportMissingFields([]);
+    setDuplicateRecipe(null);
   };
 
   // Starta redigering av recept
   const handleStartEdit = (recipe: Recipe) => {
+    resetFormState();
     setEditingRecipe(recipe);
     setView('edit');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -32,14 +45,39 @@ export default function AdminPage() {
 
   // Starta skapande av nytt recept
   const handleStartCreate = () => {
-    setEditingRecipe(null);
+    resetFormState();
     setView('create');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Starta import av recept via länk
+  const handleStartImport = () => {
+    resetFormState();
+    setView('import');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Överför importerad data till receptformuläret för manuell granskning
+  const handleImportSuccess = (draft: ImportedRecipeDraft, missingFields: string[]) => {
+    const duplicate = findDuplicateRecipe(draft, recipes);
+    setEditingRecipe(null);
+    setImportedDraft(draft);
+    setImportMissingFields(missingFields);
+    setDuplicateRecipe(duplicate);
+    setView('create');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showFeedback('Receptinformation har hämtats! Granska och anpassa uppgifterna innan du sparar.');
+  };
+
+  const handleCancelForm = () => {
+    resetFormState();
+    setView('list');
   };
 
   // Spara nytt recept
   const handleCreateSubmit = (data: Omit<Recipe, 'id' | 'createdAt'>) => {
     const created = addRecipe(data);
+    resetFormState();
     setView('list');
     showFeedback(`Receptet "${created.title}" har skapats!`);
   };
@@ -78,7 +116,7 @@ export default function AdminPage() {
             <button
               type="button"
               className={styles.resetButton}
-              onClick={() => setView('list')}
+              onClick={handleCancelForm}
             >
               ← Tillbaka till receptlistan
             </button>
@@ -114,13 +152,48 @@ export default function AdminPage() {
         )}
       </header>
 
+      {/* Importvy */}
+      {view === 'import' && (
+        <RecipeImportPanel
+          onImported={handleImportSuccess}
+          onCancel={handleCancelForm}
+        />
+      )}
+
       {/* Formulärvy (Skapa eller Redigera) */}
       {view === 'create' && (
         <section aria-labelledby="form-heading">
           <h2 id="form-heading" style={{ marginBlockEnd: 'var(--space-md)' }}>
-            Skapa nytt recept
+            {importedDraft ? 'Granska importerat recept' : 'Skapa nytt recept'}
           </h2>
-          <RecipeForm onSubmit={handleCreateSubmit} onCancel={() => setView('list')} />
+
+          {duplicateRecipe && (
+            <div className={styles.warningBanner} role="alert">
+              <span aria-hidden="true">⚠️</span>
+              <div>
+                <strong>Möjlig dubblett:</strong> Det finns redan ett liknande recept i din samling (
+                <em>"{duplicateRecipe.title}"</em>). Kontrollera innan du sparar som ett nytt recept.
+              </div>
+            </div>
+          )}
+
+          {importMissingFields.length > 0 && (
+            <div className={styles.warningBanner} role="status">
+              <span aria-hidden="true">ℹ️</span>
+              <div>
+                <strong>Information att komplettera:</strong> Följande uppgifter kunde inte hämtas
+                automatiskt från länken: {importMissingFields.join(', ')}. Fyll i dem nedan innan du
+                sparar.
+              </div>
+            </div>
+          )}
+
+          <RecipeForm
+            key={importedDraft ? `import-${importedDraft.importedFromUrl}` : 'new-recipe'}
+            initialData={importedDraft}
+            onSubmit={handleCreateSubmit}
+            onCancel={handleCancelForm}
+          />
         </section>
       )}
 
@@ -132,10 +205,7 @@ export default function AdminPage() {
           <RecipeForm
             initialData={editingRecipe}
             onSubmit={handleEditSubmit}
-            onCancel={() => {
-              setView('list');
-              setEditingRecipe(null);
-            }}
+            onCancel={handleCancelForm}
           />
         </section>
       )}
@@ -144,9 +214,15 @@ export default function AdminPage() {
       {view === 'list' && (
         <>
           <div className={styles.toolbar}>
-            <Button variant="primary" onClick={handleStartCreate}>
-              + Skapa nytt recept
-            </Button>
+            <div className={styles.toolbarActions}>
+              <Button variant="primary" onClick={handleStartCreate}>
+                + Skapa nytt recept
+              </Button>
+
+              <Button variant="secondary" onClick={handleStartImport}>
+                Importera via länk
+              </Button>
+            </div>
 
             <button type="button" className={styles.resetButton} onClick={handleReset}>
               Återställ exempelrecept
