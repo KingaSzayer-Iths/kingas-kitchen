@@ -88,6 +88,7 @@ export type Database = {
         Views: Record<never, never>;
 
 
+
         Functions: {
             create_recipe: {
                 Args: {
@@ -105,7 +106,15 @@ export type Database = {
                 };
                 Returns: RecipeRow;
             };
+
+            delete_recipe: {
+                Args: {
+                    p_recipe_id: string;
+                };
+                Returns: string;
+            };
         };
+
 
         Enums: Record<never, never>;
         CompositeTypes: Record<never, never>;

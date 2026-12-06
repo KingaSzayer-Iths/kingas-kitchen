@@ -10,7 +10,7 @@ import {
 
 import type { Recipe } from '../types/recipe';
 
-// READ – Hämtar samtliga recept från Supabase
+// READ – Hämtar recept från Supabase
 export async function getRecipes(): Promise<Recipe[]> {
     const { data, error } = await supabase
         .from('recipes')
@@ -93,4 +93,38 @@ export async function updateRecipe(
 
     // Returnerar receptet i applikationens format
     return mapRowToRecipe(data);
+}
+
+// DELETE – Raderar ett recept och eventuell intern källa
+export async function deleteRecipe(
+    recipeId: string
+): Promise<string> {
+    // Kontrollerar att ett giltigt recept-ID har angetts
+    if (!recipeId.trim()) {
+        throw new Error('Receptets ID saknas.');
+    }
+
+    // Raderar receptet via den skyddade RPC-funktionen
+    const { data, error } = await supabase.rpc('delete_recipe', {
+        p_recipe_id: recipeId,
+    });
+
+    // Hanterar fel vid borttagning
+    if (error) {
+        console.error('Fel vid borttagning av recept:', error);
+
+        if (error.code === 'P0002') {
+            throw new Error('Receptet kunde inte hittas.');
+        }
+
+        throw new Error('Det gick inte att radera receptet.');
+    }
+
+    // Kontrollerar att rätt recept-ID returnerades
+    if (data !== recipeId) {
+        throw new Error('Borttagningen kunde inte bekräftas.');
+    }
+
+    // Returnerar ID för det raderade receptet
+    return data;
 }
