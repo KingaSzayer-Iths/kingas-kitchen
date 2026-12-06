@@ -87,9 +87,19 @@ export type Database = {
         };
         Views: Record<never, never>;
 
+
         Functions: {
             create_recipe: {
                 Args: {
+                    p_recipe: Json;
+                    p_source_url?: string | null;
+                };
+                Returns: RecipeRow;
+            };
+
+            update_recipe: {
+                Args: {
+                    p_recipe_id: string;
                     p_recipe: Json;
                     p_source_url?: string | null;
                 };
