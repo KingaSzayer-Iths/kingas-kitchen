@@ -71,7 +71,7 @@
   flex: 1;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 75rem) {
   .headerSearch {
     display: block;
   }
@@ -139,7 +139,7 @@
   width: 100%;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 75rem) {
   .mobileSearch {
     display: none;
   }
@@ -198,8 +198,57 @@
   color: #2b3d2b;
 }
 
-/* Desktop-vy: från 860px och uppåt */
-@media (min-width: 860px) {
+/* Utloggningsknapp för administratören */
+.logoutButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding-block: var(--space-xs);
+  padding-inline: var(--space-sm);
+  background-color: transparent;
+  color: var(--color-text);
+  border: 0.0625rem solid var(--color-accent-green-dark);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: inherit;
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.logoutButton:hover:not(:disabled) {
+  background-color: var(--color-accent-green);
+  color: #2b3d2b;
+}
+
+/* Tydlig fokusmarkering vid tangentbordsnavigering */
+.logoutButton:focus-visible {
+  outline: 0.125rem solid var(--color-accent-green-dark);
+  outline-offset: 0.125rem;
+}
+
+/* Förhindrar upprepade klick under utloggningen */
+.logoutButton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* Felmeddelande vid misslyckad utloggning */
+.logoutError {
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  padding: var(--space-sm);
+  background-color: var(--color-accent-pink);
+  border-radius: var(--radius-sm);
+}
+
+/* Desktop-vy: från 75rem (1200px) och uppåt */
+@media (min-width: 75rem) {
   .hamburger {
     display: none;
   }
@@ -233,5 +282,51 @@
     margin-block-start: 0;
     margin-inline-start: var(--space-xs);
     padding-inline: var(--space-md);
+  }
+
+  /* Anpassar utloggningsknappen för desktop */
+  .logoutButton {
+    inline-size: auto;
+    font-size: var(--font-size-sm);
+    padding-inline: var(--space-md);
+  }
+}
+
+/* Tvåradig desktoplayout för inloggad administratör */
+@media (min-width: 75rem) {
+  .headerAdmin .inner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "logo navigation"
+      "search search";
+    column-gap: var(--space-lg);
+    row-gap: var(--space-sm);
+    padding-block: var(--space-sm);
+  }
+
+  /* Logotyp på första raden */
+  .headerAdmin .logo {
+    grid-area: logo;
+  }
+
+  /* Navigation på första raden */
+  .headerAdmin .nav {
+    grid-area: navigation;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .headerAdmin .navList {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  /* Högerjusterat sökfält på andra raden i adminlayout */
+  .headerAdmin .headerSearch {
+    grid-area: search;
+    inline-size: 100%;
+    max-inline-size: 30rem;
+    justify-self: end;
   }
 }

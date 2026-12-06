@@ -1,10 +1,14 @@
 // src/components/Footer/Footer.tsx
 // Semantisk sidfot med dynamiskt copyright-år och navigationslänkar
 import { Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import styles from './Footer.module.css';
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
+
+  // Hämtar administratörens inloggningsstatus
+  const { isAdmin, isLoading } = useAuth();
 
   return (
     <footer className={styles.footer}>
@@ -55,11 +59,17 @@ export default function Footer() {
           <div>
             <h3 className={styles.sectionTitle}>Information</h3>
             <ul className={styles.linksList}>
-              <li>
-                <Link to="/admin" className={styles.link}>
-                  Receptadministration
-                </Link>
-              </li>
+              {/* Anpassar administrationslänken efter inloggningsstatus */}
+              {!isLoading && (
+                <li>
+                  <Link
+                    to={isAdmin ? '/admin' : '/login'}
+                    className={styles.link}
+                  >
+                    {isAdmin ? 'Receptadministration' : 'Administratörsinloggning'}
+                  </Link>
+                </li>
+              )}
               <li>
                 <a
                   href="mailto:kingaszayer@gmail.com"

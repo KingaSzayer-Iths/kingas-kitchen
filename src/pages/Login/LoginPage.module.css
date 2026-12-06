@@ -1,0 +1,371 @@
+
+/* src/pages/Login/LoginPage.module.css */
+
+/* Inloggningssida med dekorativ köksbakgrund */
+.loginPage {
+  color-scheme: light;
+  display: grid;
+  place-items: center;
+  min-block-size: 100svh;
+  padding: var(--space-md);
+  background-color: var(--color-login-surface);
+  background-image: url('/images/login/login-background.webp');
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  color: var(--color-login-text);
+}
+
+/* Centrerad inloggningspanel */
+.loginCard {
+  inline-size: 100%;
+  max-inline-size: 36rem;
+  padding: var(--space-lg);
+  padding-block-end: 0;
+  background-color: var(--color-login-surface);
+  border: 0.125rem solid var(--color-raw-white);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+/* Varumärke och logotyp */
+.brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.brandLogo {
+  inline-size: 6rem;
+  block-size: auto;
+}
+
+.brandName {
+  margin-block: var(--space-xs);
+  font-family: var(--font-brand);
+  font-size: var(--font-size-brand);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-tight);
+  color: var(--color-login-brand);
+}
+
+.herbDivider {
+  inline-size: 10rem;
+  block-size: auto;
+  margin-block-end: var(--space-md);
+}
+
+/* Rubrik och introduktion */
+.intro {
+  margin-block-end: var(--space-lg);
+  text-align: center;
+}
+
+.intro h1 {
+  margin-block-end: var(--space-xs);
+  font-family: var(--font-heading);
+  font-size: var(--font-size-xl);
+  line-height: var(--line-height-tight);
+  color: var(--color-login-brand);
+  overflow-wrap: anywhere;
+}
+
+.intro p {
+  font-size: var(--font-size-base);
+  color: var(--color-login-text-muted);
+}
+
+/* Inloggningsformulär */
+.loginForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.formGroup label {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-login-text);
+}
+
+/* Formulärfält med ikoner */
+.inputWrapper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-block-size: 3.25rem;
+  padding-inline: var(--space-sm);
+  background-color: var(--color-login-input-bg);
+  border: 0.0625rem solid var(--color-login-border);
+  border-radius: var(--radius-md);
+  transition: border-color var(--transition-fast);
+}
+
+.inputWrapper:focus-within {
+  border-color: var(--color-login-focus);
+  outline: 0.125rem solid var(--color-login-focus);
+  outline-offset: 0.125rem;
+}
+
+.inputIcon {
+  flex-shrink: 0;
+  inline-size: 1.375rem;
+  block-size: 1.375rem;
+  color: var(--color-login-text-muted);
+}
+
+.inputWrapper input {
+  flex: 1;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 3.25rem;
+  padding-block: var(--space-sm);
+  padding-inline: 0;
+  border: none;
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--color-login-text);
+  font-family: var(--font-body);
+  font-size: var(--font-size-base);
+  box-shadow: none;
+  outline: none;
+}
+
+.inputWrapper input::placeholder {
+  color: var(--color-login-text-muted);
+  opacity: 1;
+}
+
+/* Knapp för att visa eller dölja lösenord */
+.passwordToggle {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--color-login-text-muted);
+  cursor: pointer;
+}
+
+.passwordToggle svg {
+  inline-size: 1.375rem;
+  block-size: 1.375rem;
+}
+
+.passwordToggle:hover {
+  color: var(--color-login-brand);
+}
+
+/* Inloggningsknapp */
+.loginButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  inline-size: 100%;
+  min-block-size: 3.5rem;
+  margin-block-start: var(--space-xs);
+  padding: var(--space-sm) var(--space-lg);
+  border: none;
+  border-radius: var(--radius-full);
+  background-color: var(--color-login-button);
+  color: var(--color-login-button-text);
+  font-family: var(--font-body);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.loginButton svg {
+  flex-shrink: 0;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+
+.loginButton:hover:not(:disabled) {
+  background-color: var(--color-login-button-hover);
+}
+
+/* Tillgänglig fokusmarkering */
+.loginButton:focus-visible,
+.passwordToggle:focus-visible {
+  outline: 0.125rem solid var(--color-login-focus);
+  outline-offset: 0.1875rem;
+}
+
+/* Inaktiva formulärelement */
+.loginButton:disabled,
+.passwordToggle:disabled,
+.inputWrapper input:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* Felmeddelande */
+.errorMessage {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-normal);
+  color: var(--color-login-error);
+}
+
+/* Information om administratörsbehörighet */
+.securityInfo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  margin-block-start: var(--space-lg);
+  padding: var(--space-md);
+  background-color: var(--color-login-info-bg);
+  border-radius: var(--radius-md);
+  color: var(--color-login-brand);
+}
+
+.securityInfo svg {
+  flex-shrink: 0;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+}
+
+.securityInfo p {
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+}
+
+/* Dekorativ avslutning med bestick och grön våg */
+.cardDecoration {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-block-size: 6rem;
+  margin-block-start: var(--space-lg);
+  margin-inline: calc(-1 * var(--space-lg));
+  overflow: hidden;
+}
+
+.cardDecoration::before,
+.cardDecoration::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  background-color: var(--color-login-wave);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.cardDecoration::before {
+  inline-size: 85%;
+  block-size: 9rem;
+  inset-inline-start: -25%;
+  inset-block-end: -6rem;
+}
+
+.cardDecoration::after {
+  inline-size: 95%;
+  block-size: 10rem;
+  inset-inline-end: -25%;
+  inset-block-end: -6rem;
+}
+
+.cardDecoration img {
+  inline-size: 5.5rem;
+  block-size: auto;
+  margin-block-end: var(--space-sm);
+}
+
+/* Laddningstillstånd */
+.loading {
+  padding: var(--space-lg);
+  background-color: var(--color-login-surface);
+  border-radius: var(--radius-md);
+  color: var(--color-login-brand);
+  box-shadow: var(--shadow-md);
+  text-align: center;
+}
+
+/* Kompaktare layout på mindre skärmar */
+@media (max-width: 30rem) {
+  .loginCard {
+    padding: var(--space-md);
+    padding-block-end: 0;
+  }
+
+  .brandLogo {
+    inline-size: 4.5rem;
+  }
+
+  .herbDivider {
+    margin-block-end: var(--space-sm);
+  }
+
+  .intro {
+    margin-block-end: var(--space-md);
+  }
+
+  .securityInfo {
+    margin-block-start: var(--space-md);
+  }
+
+  .cardDecoration {
+    min-block-size: 5rem;
+    margin-block-start: var(--space-sm);
+    margin-inline: calc(-1 * var(--space-md));
+  }
+
+  .cardDecoration img {
+    inline-size: 4.5rem;
+  }
+}
+
+/* Anpassning för surfplattor och större skärmar */
+@media (min-width: 48rem) {
+  .loginPage {
+    padding: var(--space-xl);
+  }
+
+  .loginCard {
+    padding: var(--space-2xl);
+    padding-block-end: 0;
+  }
+
+  .brandLogo {
+    inline-size: 7rem;
+  }
+
+  .herbDivider {
+    inline-size: 12rem;
+  }
+
+  .cardDecoration {
+    margin-inline: calc(-1 * var(--space-2xl));
+    min-block-size: 7rem;
+  }
+
+  .cardDecoration img {
+    inline-size: 6.5rem;
+  }
+}
+
+/* Respekterar användarens inställning för minskad rörelse */
+@media (prefers-reduced-motion: reduce) {
+  .inputWrapper,
+  .loginButton {
+    transition: none;
+  }
+}

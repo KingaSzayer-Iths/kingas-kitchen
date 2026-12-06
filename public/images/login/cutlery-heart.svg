@@ -1,0 +1,31 @@
+
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 160 120"
+     fill="none"
+     stroke="#536b32"
+     stroke-width="3.5"
+     stroke-linecap="round"
+     stroke-linejoin="round">
+
+  <!-- Gaffel -->
+  <g transform="rotate(-22 40 60)">
+    <path d="M25 10 V40 Q25 52 40 52 Q55 52 55 40 V10" />
+    <path d="M35 10 V34" />
+    <path d="M45 10 V34" />
+    <path d="M40 52 V112" />
+  </g>
+
+  <!-- Hjärta -->
+  <path d="M80 79
+           C72 70 57 59 57 48
+           C57 34 73 32 80 44
+           C87 32 103 34 103 48
+           C103 59 88 70 80 79 Z" />
+
+  <!-- Sked -->
+  <g transform="rotate(22 120 60)">
+    <ellipse cx="120" cy="30" rx="14" ry="24" />
+    <path d="M120 54 V112" />
+  </g>
+
+</svg>

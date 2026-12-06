@@ -1,7 +1,12 @@
+
+// src/main.tsx
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-// Globala stilfiler i logisk ordning: reset -> variabler -> globala stilar -> utility-klasser
+// Lokalt typsnitt för varumärkets namn
+import '@fontsource/great-vibes/400.css';
+
+// Globala stilfiler i logisk ordning
 import './styles/reset.css';
 import './styles/variables.css';
 import './styles/globals.css';

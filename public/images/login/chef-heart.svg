@@ -1,0 +1,27 @@
+
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 160 110"
+     fill="none"
+     stroke="#245638"
+     stroke-width="3.5"
+     stroke-linecap="round"
+     stroke-linejoin="round">
+
+  <!-- Kockmössa -->
+  <path d="M37 99 L34 79
+           C17 80 7 67 7 53
+           C7 35 25 24 44 31
+           C49 15 63 7 80 7
+           C97 7 111 15 116 31
+           C135 24 153 35 153 53
+           C153 67 143 80 126 79
+           L123 99" />
+
+  <!-- Hjärta -->
+  <path d="M80 105
+           C72 96 54 84 54 70
+           C54 54 72 51 80 65
+           C88 51 106 54 106 70
+           C106 84 88 96 80 105 Z" />
+
+</svg>

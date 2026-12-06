@@ -33,6 +33,23 @@
   --color-accent-green-dark: #519571;
   --color-accent-green-dark-hover: #437d5e;
 
+  /* Färgpalett – Administratörens inloggningssida */
+  --color-login-brand: #245638;
+  --color-login-surface: #faf9f5;
+  --color-login-text: #2f2a38;
+  --color-login-text-muted: #6b6477;
+  --color-login-herb: #82966a;
+  --color-login-cutlery: #536b32;
+  --color-login-wave: #e4e9d8;
+  --color-login-info-bg: #e0ebdf;
+  --color-login-button: #3d6548;
+  --color-login-button-hover: #30523a;
+  --color-login-button-text: var(--color-raw-white);
+  --color-login-input-bg: var(--color-raw-white);
+  --color-login-border: #a6aaa6;
+  --color-login-focus: var(--color-login-brand);
+  --color-login-error: #b42318;
+
   --color-border: #e9e2d8;
   --color-border-hover: #cfc6b8;
 
@@ -48,6 +65,7 @@
   /* Typografi – typsnittsfamiljer */
   --font-heading: 'Georgia', 'Playfair Display', 'Times New Roman', serif;
   --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-brand: 'Great Vibes', cursive;
 
   /* Fluid typografi med clamp() för sömlös responsivitet */
   --font-size-xs: clamp(0.75rem, 0.7rem + 0.25vw, 0.8125rem);
@@ -57,6 +75,9 @@
   --font-size-lg: clamp(1.35rem, 1.2rem + 0.75vw, 1.65rem);
   --font-size-xl: clamp(1.65rem, 1.4rem + 1.25vw, 2.15rem);
   --font-size-2xl: clamp(2rem, 1.6rem + 2vw, 2.85rem);
+
+  /* Responsiv textstorlek för varumärkets namn */
+  --font-size-brand: clamp(2.5rem, 1.8rem + 3vw, 4rem);
 
   /* Typografiska vikter och radavstånd */
   --font-weight-regular: 400;

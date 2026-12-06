@@ -1,0 +1,23 @@
+
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 220 44"
+     fill="none"
+     stroke="#82966a"
+     stroke-width="2"
+     stroke-linecap="round"
+     stroke-linejoin="round">
+
+  <!-- Dekorativ horisontell linje -->
+  <path d="M5 22 H215" />
+
+  <!-- Kvistens stjälk -->
+  <path d="M65 22 Q110 29 155 17" />
+
+  <!-- Dekorativa blad -->
+  <path d="M80 23 Q87 7 105 5 Q99 19 80 23 Z" />
+  <path d="M91 24 Q100 39 116 38 Q108 26 91 24 Z" />
+  <path d="M112 23 Q120 7 138 8 Q130 20 112 23 Z" />
+  <path d="M125 22 Q136 36 151 33 Q141 23 125 22 Z" />
+  <path d="M143 20 Q155 9 170 15 Q159 24 143 20 Z" />
+
+</svg>
