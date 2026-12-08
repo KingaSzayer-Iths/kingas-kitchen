@@ -9,9 +9,7 @@ import {
 import type { ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
-
-// Administratörens unika användar-ID från Supabase
-const ADMIN_USER_ID = '5af2b254-8f7a-4dba-a3a8-694f05f40e81';
+import { isAdminUser } from '../lib/adminAuth';
 
 // Beskriver autentiseringens tillstånd och funktioner
 type AuthContextType = {
@@ -50,7 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Kontrollerar om användaren är administratör
   const user = session?.user ?? null;
-  const isAdmin = user?.id === ADMIN_USER_ID;
+  const isAdmin = isAdminUser(user);
 
   // Loggar in administratören med e-post och lösenord
   async function signIn(email: string, password: string) {
@@ -64,7 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     // Nekar inloggning för andra användare
-    if (data.user?.id !== ADMIN_USER_ID) {
+    if (!isAdminUser(data.user)) {
       const { error: signOutError } = await supabase.auth.signOut();
 
       if (signOutError) {

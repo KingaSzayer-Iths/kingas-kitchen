@@ -11,7 +11,7 @@ import SearchBar from '../../components/SearchBar/SearchBar';
 import styles from './RecipesPage.module.css';
 
 export default function RecipesPage() {
-  const { recipes } = useRecipes();
+  const { recipes, isLoading, error, refreshRecipes } = useRecipes();
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Synka initialt filter från URL (t.ex. /recept?kategori=Soppor)
@@ -219,12 +219,37 @@ export default function RecipesPage() {
         </div>
       </section>
 
-      {/* Receptlista eller tomt resultat */}
-      {sortedRecipes.length > 0 ? (
+      {/* Receptlista, laddning, fel eller tomt resultat */}
+      {!isLoading && error && (
+        <div className={styles.emptyState} role="alert">
+          <h2 className={styles.emptyTitle}>Det gick inte att hämta recepten</h2>
+          <p className={styles.emptyText}>{error}</p>
+          <button
+            type="button"
+            className={styles.resetButton}
+            onClick={() => void refreshRecipes()}
+            style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-semibold)' }}
+          >
+            Försök igen
+          </button>
+        </div>
+      )}
+      {isLoading ? (
+        <div className={styles.emptyState} role="status" aria-busy="true">
+          <p className={styles.emptyText}>Hämtar recept...</p>
+        </div>
+      ) : sortedRecipes.length > 0 ? (
         <div className={styles.grid}>
           {sortedRecipes.map((recipe) => (
             <RecipeCard key={recipe.id} recipe={recipe} />
           ))}
+        </div>
+      ) : error ? null : recipes.length === 0 ? (
+        <div className={styles.emptyState} role="status">
+          <h2 className={styles.emptyTitle}>Inga recept ännu</h2>
+          <p className={styles.emptyText}>
+            Det finns inga publicerade recept i receptsamlingen just nu.
+          </p>
         </div>
       ) : (
         <div className={styles.emptyState} role="status">

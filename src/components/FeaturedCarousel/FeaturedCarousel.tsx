@@ -6,7 +6,7 @@ import RecipeCard from '../RecipeCard/RecipeCard';
 import styles from './FeaturedCarousel.module.css';
 
 export default function FeaturedCarousel() {
-  const { recipes } = useRecipes();
+  const { recipes, isLoading, error, refreshRecipes } = useRecipes();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [visibleCount, setVisibleCount] = useState(2);
 
@@ -62,49 +62,72 @@ export default function FeaturedCarousel() {
           </div>
 
           {/* Manuella kontroller */}
-          <div className={styles.controls}>
-            <span className={styles.pageIndicator} aria-live="polite">
-              {currentIndex + 1}–{Math.min(currentIndex + visibleCount, featuredRecipes.length)} av{' '}
-              {featuredRecipes.length}
-            </span>
+          {featuredRecipes.length > 0 && (
+            <div className={styles.controls}>
+              <span className={styles.pageIndicator} aria-live="polite">
+                {currentIndex + 1}–{Math.min(currentIndex + visibleCount, featuredRecipes.length)} av{' '}
+                {featuredRecipes.length}
+              </span>
 
+              <button
+                type="button"
+                className={styles.arrowButton}
+                onClick={handlePrev}
+                disabled={currentIndex === 0}
+                aria-label="Föregående utvalda recept"
+                title="Föregående"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <polyline points="15 18 9 12 15 6" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className={styles.arrowButton}
+                onClick={handleNext}
+                disabled={currentIndex >= maxIndex}
+                aria-label="Nästa utvalda recept"
+                title="Nästa"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Karusellvy, laddning eller fel */}
+        {!isLoading && error && (
+          <div role="alert">
+            <p>{error}</p>
             <button
               type="button"
               className={styles.arrowButton}
-              onClick={handlePrev}
-              disabled={currentIndex === 0}
-              aria-label="Föregående utvalda recept"
-              title="Föregående"
+              style={{ width: 'auto', paddingInline: 'var(--space-md)' }}
+              onClick={() => void refreshRecipes()}
             >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polyline points="15 18 9 12 15 6" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              className={styles.arrowButton}
-              onClick={handleNext}
-              disabled={currentIndex >= maxIndex}
-              aria-label="Nästa utvalda recept"
-              title="Nästa"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polyline points="9 18 15 12 9 6" />
-              </svg>
+              Försök igen
             </button>
           </div>
-        </div>
-
-        {/* Karusellvy */}
-        <div className={styles.viewport}>
-          <div className={styles.track} style={transformStyle}>
-            {featuredRecipes.map((recipe) => (
-              <div key={recipe.id} className={styles.slide}>
-                <RecipeCard recipe={recipe} />
-              </div>
-            ))}
+        )}
+        {isLoading ? (
+          <p role="status" aria-busy="true">
+            Hämtar utvalda recept...
+          </p>
+        ) : featuredRecipes.length === 0 ? (
+          !error && <p role="status">Det finns inga utvalda recept just nu.</p>
+        ) : (
+          <div className={styles.viewport}>
+            <div className={styles.track} style={transformStyle}>
+              {featuredRecipes.map((recipe) => (
+                <div key={recipe.id} className={styles.slide}>
+                  <RecipeCard recipe={recipe} />
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </section>
   );

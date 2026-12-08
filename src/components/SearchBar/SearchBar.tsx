@@ -17,7 +17,7 @@ export default function SearchBar({
   onSearchChange,
   className = '',
 }: SearchBarProps) {
-  const { recipes } = useRecipes();
+  const { recipes, isLoading, error } = useRecipes();
   const [query, setQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -178,6 +178,14 @@ export default function SearchBar({
                 </li>
               );
             })
+          ) : isLoading ? (
+            <li role="status" className={styles.noMatches}>
+              Hämtar recept...
+            </li>
+          ) : error && recipes.length === 0 ? (
+            <li role="alert" className={styles.noMatches}>
+              Kunde inte hämta recept för sökning just nu.
+            </li>
           ) : (
             <li role="status" className={styles.noMatches}>
               Inga recept matchade "<strong>{query}</strong>".

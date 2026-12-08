@@ -1,109 +1,337 @@
 // src/context/RecipeContext.tsx
-// Centralt recepttillstånd med CRUD-funktioner och automatisk synkning till localStorage
-import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
-import { INITIAL_RECIPES } from '../data/recipes';
+// Centralt recepttillstånd med Supabase som enda aktiva källa för receptdata.
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { useAuth } from './AuthContext';
+import {
+  getRecipes,
+  createRecipe as createRecipeInDb,
+  updateRecipe as updateRecipeInDb,
+  deleteRecipe as deleteRecipeInDb,
+} from '../services/recipeService';
+import {
+  MAX_CONFLICT_RESYNC_ATTEMPTS,
+  beginFetchAttempt,
+  createFetchCoordinatorState,
+  recordConfirmedMutation,
+  resolveFetchCompletion,
+  shouldResyncAfterWriteError,
+  upsertUniqueRecipe,
+} from './recipeContextHelpers';
 import type { Recipe } from '../types/recipe';
-
-const RECIPES_STORAGE_KEY = 'kingas_kitchen_recipes';
 
 interface RecipeContextType {
   recipes: Recipe[];
+  isLoading: boolean;
+  isRefreshing: boolean;
+  hasLoaded: boolean;
+  error: string | null;
   getRecipeBySlug: (slug: string) => Recipe | undefined;
   getRecipeById: (id: string) => Recipe | undefined;
-  addRecipe: (recipeData: Omit<Recipe, 'id' | 'createdAt'>) => Recipe;
-  updateRecipe: (id: string, recipeData: Partial<Recipe>) => void;
-  deleteRecipe: (id: string) => void;
-  resetToDefaultRecipes: () => void;
+  refreshRecipes: () => Promise<void>;
+  addRecipe: (recipeData: Omit<Recipe, 'id' | 'createdAt'>) => Promise<Recipe>;
+  updateRecipe: (id: string, recipeData: Partial<Recipe>) => Promise<Recipe>;
+  deleteRecipe: (id: string) => Promise<void>;
 }
 
 const RecipeContext = createContext<RecipeContextType | undefined>(undefined);
 
-function getStoredRecipes(): Recipe[] {
-  try {
-    const item = localStorage.getItem(RECIPES_STORAGE_KEY);
-    if (item) {
-      const parsed = JSON.parse(item);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        // Kontrollera om det finns grundrecept i INITIAL_RECIPES som saknas i lagrade recept
-        // (t.ex. när nya officiella recept lagts till i källkoden)
-        const storedIds = new Set(parsed.map((r: Recipe) => r.id));
-        const missingInitial = INITIAL_RECIPES.filter((r) => !storedIds.has(r.id));
-        if (missingInitial.length > 0) {
-          return [...parsed, ...missingInitial];
-        }
-        return parsed;
-      }
-    }
-  } catch (error) {
-    console.warn('Kunde inte läsa recept från localStorage:', error);
+function generateRecipeId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
   }
-  return INITIAL_RECIPES;
+  return `rec-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message.trim()) {
+    return error.message;
+  }
+  return fallback;
 }
 
 export function RecipeProvider({ children }: { children: ReactNode }) {
-  const [recipes, setRecipes] = useState<Recipe[]>(getStoredRecipes);
+  const { isAdmin } = useAuth();
 
-  // Spara alla receptändringar till localStorage
-  useEffect(() => {
-    try {
-      localStorage.setItem(RECIPES_STORAGE_KEY, JSON.stringify(recipes));
-    } catch (error) {
-      console.warn('Kunde inte spara recept till localStorage:', error);
-    }
-  }, [recipes]);
+  const [recipes, setRecipes] = useState<Recipe[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const getRecipeBySlug = (slug: string): Recipe | undefined => {
-    return recipes.find((r) => r.slug === slug);
-  };
+  // Referenser för att hantera StrictMode, avmontering, session och konkurrerande anrop
+  const isMountedRef = useRef(true);
+  const recipesRef = useRef<Recipe[]>([]);
+  const isAdminRef = useRef(isAdmin);
+  const adminEpochRef = useRef(0);
+  const coordinatorRef = useRef(createFetchCoordinatorState());
+  const mutationQueueRef = useRef<Promise<void>>(Promise.resolve());
 
-  const getRecipeById = (id: string): Recipe | undefined => {
-    return recipes.find((r) => r.id === id);
-  };
-
-  // Skapa nytt recept
-  const addRecipe = (recipeData: Omit<Recipe, 'id' | 'createdAt'>): Recipe => {
-    const newRecipe: Recipe = {
-      ...recipeData,
-      id: `custom-rec-${Date.now()}`,
-      createdAt: new Date().toISOString(),
+  useLayoutEffect(() => {
+    isAdminRef.current = isAdmin;
+    return () => {
+      // Köade åtgärder hör till behörigheten som gällde när de lades i kön.
+      adminEpochRef.current += 1;
     };
+  }, [isAdmin]);
 
-    setRecipes((prev) => [newRecipe, ...prev]);
-    return newRecipe;
-  };
+  // Gemensam hämtningsfunktion som används både vid uppstart och manuell omhämtning
+  const runRecipesFetch = useCallback(
+    async (options?: { updateLoadingFlags?: boolean; isCancelled?: () => boolean }) => {
+      const updateLoadingFlags = options?.updateLoadingFlags ?? true;
+      const isCancelled = options?.isCancelled ?? (() => false);
+      const coordinator = coordinatorRef.current;
 
-  // Uppdatera befintligt recept
-  const updateRecipe = (id: string, recipeData: Partial<Recipe>) => {
-    setRecipes((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, ...recipeData } : r))
+      if (isCancelled() || !isMountedRef.current) return;
+
+      if (updateLoadingFlags) {
+        if (coordinator.hasLoaded) {
+          setIsRefreshing(true);
+        } else {
+          setIsLoading(true);
+        }
+        setError(null);
+      }
+
+      for (let attempt = 0; attempt <= MAX_CONFLICT_RESYNC_ATTEMPTS; attempt += 1) {
+        const { fetchId, startMutationEpoch } = beginFetchAttempt(coordinator);
+
+        try {
+          const fetchedRecipes = await getRecipes();
+
+          if (isCancelled() || !isMountedRef.current) {
+            return;
+          }
+
+          const resolution = resolveFetchCompletion(coordinator, fetchId, startMutationEpoch, attempt);
+          if (resolution === 'ignore_stale') {
+            return;
+          }
+
+          // Vid samtidig CRUD-mutation ignoreras inaktuellt svar utan att sätta hasLoaded = true
+          if (resolution === 'conflict_resync') {
+            continue;
+          }
+          if (resolution === 'conflict_limit_reached') {
+            throw new Error('Recepten ändrades flera gånger under hämtningen. Försök igen.');
+          }
+
+          recipesRef.current = fetchedRecipes;
+          setRecipes(fetchedRecipes);
+          coordinator.hasLoaded = true;
+          setHasLoaded(true);
+          setError(null);
+
+          setIsLoading(false);
+          setIsRefreshing(false);
+          return;
+        } catch (err) {
+          if (isCancelled() || !isMountedRef.current || fetchId !== coordinator.fetchSeq) {
+            return;
+          }
+
+          setError(getErrorMessage(err, 'Det gick inte att hämta recepten.'));
+          setIsLoading(false);
+          setIsRefreshing(false);
+          return;
+        }
+      }
+    },
+    []
+  );
+
+  // Publik funktion för att hämta receptsamlingen på nytt
+  const refreshRecipes = useCallback(async () => {
+    await runRecipesFetch({ updateLoadingFlags: true });
+  }, [runRecipesFetch]);
+
+  // Initierar recepthämtning vid montering och stöder StrictMode utan duplicerad logik
+  useLayoutEffect(() => {
+    isMountedRef.current = true;
+    let cancelled = false;
+
+    void Promise.resolve().then(() => {
+      if (cancelled || !isMountedRef.current) return;
+      return runRecipesFetch({
+        updateLoadingFlags: false,
+        isCancelled: () => cancelled,
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      isMountedRef.current = false;
+    };
+  }, [runRecipesFetch]);
+
+  // Serialiserar skrivoperationer så samtidiga ändringar inte skriver över varandra
+  const enqueueMutation = useCallback(<T,>(task: () => Promise<T>): Promise<T> => {
+    const adminEpoch = adminEpochRef.current;
+    const queued = mutationQueueRef.current.then(() => {
+      if (!isMountedRef.current || adminEpoch !== adminEpochRef.current) {
+        throw new Error('Receptändringen avbröts eftersom administrationen eller behörigheten ändrades.');
+      }
+      return task();
+    });
+    mutationQueueRef.current = queued.then(
+      () => undefined,
+      () => undefined
     );
-  };
+    return queued;
+  }, []);
 
-  // Radera recept
-  const deleteRecipe = (id: string) => {
-    setRecipes((prev) => prev.filter((r) => r.id !== id));
-  };
+  const getRecipeBySlug = useCallback(
+    (slug: string): Recipe | undefined => {
+      return recipes.find((r) => r.slug === slug);
+    },
+    [recipes]
+  );
 
-  // Återställ till exempelrecepten
-  const resetToDefaultRecipes = () => {
-    setRecipes(INITIAL_RECIPES);
-    try {
-      localStorage.removeItem(RECIPES_STORAGE_KEY);
-    } catch (error) {
-      console.warn('Kunde inte återställa recept:', error);
-    }
-  };
+  const getRecipeById = useCallback(
+    (id: string): Recipe | undefined => {
+      return recipes.find((r) => r.id === id);
+    },
+    [recipes]
+  );
+
+  // Skapar nytt recept i Supabase och förhindrar dubbletter i listan
+  const addRecipe = useCallback(
+    (recipeData: Omit<Recipe, 'id' | 'createdAt'>): Promise<Recipe> => {
+      return enqueueMutation(async () => {
+        if (!isAdminRef.current) {
+          throw new Error('Administratörsbehörighet krävs för att skapa recept.');
+        }
+
+        const newRecipe: Recipe = {
+          ...recipeData,
+          id: generateRecipeId(),
+          createdAt: new Date().toISOString(),
+        };
+
+        try {
+          const createdRecipe = await createRecipeInDb(newRecipe);
+          recordConfirmedMutation(coordinatorRef.current);
+
+          const nextRecipes = upsertUniqueRecipe(recipesRef.current, createdRecipe, 'prepend');
+          recipesRef.current = nextRecipes;
+
+          if (isMountedRef.current) {
+            setRecipes(nextRecipes);
+          }
+
+          return createdRecipe;
+        } catch (err) {
+          if (shouldResyncAfterWriteError(err)) {
+            recordConfirmedMutation(coordinatorRef.current);
+            await refreshRecipes();
+          }
+          throw err;
+        }
+      });
+    },
+    [enqueueMutation, refreshRecipes]
+  );
+
+  // Uppdaterar befintligt recept i Supabase med bevarat ID och skapandedatum
+  const updateRecipe = useCallback(
+    (id: string, recipeData: Partial<Recipe>): Promise<Recipe> => {
+      return enqueueMutation(async () => {
+        if (!isAdminRef.current) {
+          throw new Error('Administratörsbehörighet krävs för att uppdatera recept.');
+        }
+
+        const existing = recipesRef.current.find((r) => r.id === id);
+        if (!existing) {
+          throw new Error('Receptet kunde inte hittas.');
+        }
+
+        // Låser ID och ursprungligt skapandedatum så Partial inte kan ändra dem
+        const mergedRecipe: Recipe = {
+          ...existing,
+          ...recipeData,
+          id: existing.id,
+          createdAt: existing.createdAt,
+        };
+
+        try {
+          const updatedRecipe = await updateRecipeInDb(mergedRecipe);
+          recordConfirmedMutation(coordinatorRef.current);
+
+          const nextRecipes = upsertUniqueRecipe(recipesRef.current, updatedRecipe, 'replace');
+          recipesRef.current = nextRecipes;
+
+          if (isMountedRef.current) {
+            setRecipes(nextRecipes);
+          }
+
+          return updatedRecipe;
+        } catch (err) {
+          if (shouldResyncAfterWriteError(err)) {
+            recordConfirmedMutation(coordinatorRef.current);
+            await refreshRecipes();
+          }
+          throw err;
+        }
+      });
+    },
+    [enqueueMutation, refreshRecipes]
+  );
+
+  // Raderar recept från Supabase och tar bort det ur listan först efter bekräftelse
+  const deleteRecipe = useCallback(
+    (id: string): Promise<void> => {
+      return enqueueMutation(async () => {
+        if (!isAdminRef.current) {
+          throw new Error('Administratörsbehörighet krävs för att radera recept.');
+        }
+
+        if (!id.trim()) {
+          throw new Error('Receptets ID saknas.');
+        }
+
+        try {
+          await deleteRecipeInDb(id);
+          recordConfirmedMutation(coordinatorRef.current);
+
+          const nextRecipes = recipesRef.current.filter((r) => r.id !== id);
+          recipesRef.current = nextRecipes;
+
+          if (isMountedRef.current) {
+            setRecipes(nextRecipes);
+          }
+        } catch (err) {
+          if (shouldResyncAfterWriteError(err)) {
+            recordConfirmedMutation(coordinatorRef.current);
+            await refreshRecipes();
+          }
+          throw err;
+        }
+      });
+    },
+    [enqueueMutation, refreshRecipes]
+  );
 
   return (
     <RecipeContext.Provider
       value={{
         recipes,
+        isLoading,
+        isRefreshing,
+        hasLoaded,
+        error,
         getRecipeBySlug,
         getRecipeById,
+        refreshRecipes,
         addRecipe,
         updateRecipe,
         deleteRecipe,
-        resetToDefaultRecipes,
       }}
     >
       {children}

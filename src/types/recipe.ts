@@ -57,9 +57,15 @@ export interface Recipe {
   ingredients: Ingredient[];
   instructions: string[];
   servingTips?: string; // Valfritt serveringstips för rätten
-  importedFromUrl?: string; // Intern metadata från receptimport (visas ej i UI, används för dubblettkontroll)
+  importedFromUrl?: string; // Används endast vid import och sparning av privat källa (ingår aldrig i publik lista)
   createdAt: string;
   defaultRating?: number; // Startbetyg mellan 1-5
+}
+
+// Separat typ för administratörens privata receptkällor
+export interface RecipeSource {
+  recipeId: string;
+  importedFromUrl: string;
 }
 
 // Informationsstruktur för kategorier i menyer och karuseller

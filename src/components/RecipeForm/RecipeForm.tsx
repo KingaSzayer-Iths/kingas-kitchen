@@ -8,8 +8,9 @@ import styles from './RecipeForm.module.css';
 
 interface RecipeFormProps {
   initialData?: Partial<Recipe> | null;
-  onSubmit: (recipeData: Omit<Recipe, 'id' | 'createdAt'>) => void;
+  onSubmit: (recipeData: Omit<Recipe, 'id' | 'createdAt'>) => void | Promise<void>;
   onCancel: () => void;
+  isSubmitting?: boolean;
 }
 
 // Skapa en URL-vänlig slug från en titel (t.ex. "Krämig laxpasta" -> "kramig-laxpasta")
@@ -22,7 +23,12 @@ function createSlug(text: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-export default function RecipeForm({ initialData, onSubmit, onCancel }: RecipeFormProps) {
+export default function RecipeForm({
+  initialData,
+  onSubmit,
+  onCancel,
+  isSubmitting = false,
+}: RecipeFormProps) {
   // Endast befintliga sparade recept har id; importerade utkast behandlas som nya recept
   const isEditing = Boolean(initialData?.id);
 
@@ -548,12 +554,22 @@ export default function RecipeForm({ initialData, onSubmit, onCancel }: RecipeFo
 
       {/* Knappar */}
       <div className={styles.formActions}>
-        <button type="button" className={styles.cancelBtn} onClick={onCancel}>
+        <button
+          type="button"
+          className={styles.cancelBtn}
+          onClick={onCancel}
+          disabled={isSubmitting}
+        >
           Avbryt
         </button>
 
-        <button type="submit" className={styles.submitBtn}>
-          {isEditing ? 'Spara ändringar' : 'Skapa recept'}
+        <button
+          type="submit"
+          className={styles.submitBtn}
+          disabled={isSubmitting}
+          aria-busy={isSubmitting}
+        >
+          {isSubmitting ? 'Sparar...' : isEditing ? 'Spara ändringar' : 'Skapa recept'}
         </button>
       </div>
     </form>

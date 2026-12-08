@@ -10,6 +10,8 @@ interface ConfirmDialogProps {
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: 'danger' | 'primary';
+  isLoading?: boolean;
+  errorMessage?: string | null;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -21,6 +23,8 @@ export default function ConfirmDialog({
   confirmLabel = 'Bekräfta',
   cancelLabel = 'Avbryt',
   variant = 'danger',
+  isLoading = false,
+  errorMessage = null,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -29,9 +33,9 @@ export default function ConfirmDialog({
   const titleId = useId();
   const descId = useId();
 
-  // Stäng med Escape-tangenten
+  // Stäng med Escape-tangenten (inte medan en radering pågår)
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || isLoading) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -41,7 +45,7 @@ export default function ConfirmDialog({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onCancel]);
+  }, [isOpen, isLoading, onCancel]);
 
   // Fokusera bekräfta-knappen automatiskt när dialogen öppnas
   useEffect(() => {
@@ -56,7 +60,7 @@ export default function ConfirmDialog({
     <div
       className={styles.backdrop}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onCancel();
+        if (e.target === e.currentTarget && !isLoading) onCancel();
       }}
     >
       <div
@@ -65,6 +69,7 @@ export default function ConfirmDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descId}
+        aria-busy={isLoading}
         className={styles.dialog}
       >
         <h2 id={titleId} className={styles.title}>
@@ -75,8 +80,19 @@ export default function ConfirmDialog({
           {message}
         </p>
 
+        {errorMessage && (
+          <p role="alert" style={{ color: 'var(--color-favorite)', fontSize: 'var(--font-size-sm)' }}>
+            {errorMessage}
+          </p>
+        )}
+
         <div className={styles.actions}>
-          <button type="button" className={styles.cancelButton} onClick={onCancel}>
+          <button
+            type="button"
+            className={styles.cancelButton}
+            onClick={onCancel}
+            disabled={isLoading}
+          >
             {cancelLabel}
           </button>
 
@@ -85,8 +101,9 @@ export default function ConfirmDialog({
             type="button"
             className={`${styles.confirmButton} ${variant === 'danger' ? styles.danger : ''}`}
             onClick={onConfirm}
+            disabled={isLoading}
           >
-            {confirmLabel}
+            {isLoading ? 'Arbetar...' : confirmLabel}
           </button>
         </div>
       </div>

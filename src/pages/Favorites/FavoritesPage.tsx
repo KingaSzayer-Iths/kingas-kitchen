@@ -9,7 +9,7 @@ import RecipeCard from '../../components/RecipeCard/RecipeCard';
 import styles from './FavoritesPage.module.css';
 
 export default function FavoritesPage() {
-  const { recipes } = useRecipes();
+  const { recipes, isLoading, error, refreshRecipes } = useRecipes();
   const { favorites, clearFavorites } = useRecipeInteractions();
 
   // Hämta alla recept vars id finns i favorites-listan
@@ -49,14 +49,31 @@ export default function FavoritesPage() {
         </p>
       </header>
 
-      {/* Receptlista eller tomt läge */}
-      {favoriteRecipes.length > 0 ? (
+      {/* Receptlista, laddning, fel eller tomt läge */}
+      {!isLoading && error && (
+        <div className={styles.emptyState} role="alert">
+          <h2 className={styles.emptyTitle}>Det gick inte att hämta recepten</h2>
+          <p className={styles.emptyText}>{error}</p>
+          <button
+            type="button"
+            className={styles.clearButton}
+            onClick={() => void refreshRecipes()}
+          >
+            Försök igen
+          </button>
+        </div>
+      )}
+      {isLoading ? (
+        <div className={styles.emptyState} role="status" aria-busy="true">
+          <p className={styles.emptyText}>Hämtar dina favoritrecept...</p>
+        </div>
+      ) : favoriteRecipes.length > 0 ? (
         <div className={styles.grid}>
           {favoriteRecipes.map((recipe) => (
             <RecipeCard key={recipe.id} recipe={recipe} />
           ))}
         </div>
-      ) : (
+      ) : !error && (
         <div className={styles.emptyState}>
           <div className={styles.emptyIcon} aria-hidden="true">
             ♥

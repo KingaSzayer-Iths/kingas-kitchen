@@ -10,12 +10,56 @@ import styles from './RecipeDetailsPage.module.css';
 
 export default function RecipeDetailsPage() {
   const { slug } = useParams<{ slug: string }>();
-  const { getRecipeBySlug } = useRecipes();
+  const { getRecipeBySlug, isLoading, error, refreshRecipes } = useRecipes();
 
   // Leta upp receptet baserat på url:ens slug
   const recipe = getRecipeBySlug(slug || '');
 
+  // Visar laddnings- eller feltillstånd innan receptet markeras som saknat
+  if (isLoading && !recipe) {
+    return (
+      <div
+        className="container"
+        style={{ paddingBlock: 'var(--space-3xl)', textAlign: 'center' }}
+        role="status"
+        aria-busy="true"
+      >
+        <p>Hämtar recept...</p>
+      </div>
+    );
+  }
+
+  const fetchError = error && (
+    <div
+      className={recipe ? styles.fetchError : 'container'}
+      style={recipe ? undefined : { paddingBlock: 'var(--space-3xl)', textAlign: 'center' }}
+      role="alert"
+    >
+      <h2>Kunde inte hämta receptet</h2>
+      <p>{error}</p>
+      <button
+        type="button"
+        onClick={() => void refreshRecipes()}
+        style={{
+          marginBlockStart: 'var(--space-md)',
+          paddingBlock: 'var(--space-xs)',
+          paddingInline: 'var(--space-md)',
+          borderRadius: 'var(--radius-full)',
+          border: '1px solid var(--color-primary)',
+          background: 'transparent',
+          color: 'var(--color-primary)',
+          cursor: 'pointer',
+          fontWeight: 'var(--font-weight-semibold)',
+        }}
+      >
+        Försök igen
+      </button>
+    </div>
+  );
+
   if (!recipe) {
+    if (fetchError) return fetchError;
+
     return (
       <div className="container" style={{ paddingBlock: 'var(--space-3xl)', textAlign: 'center' }}>
         <h2>Receptet kunde inte hittas</h2>
@@ -67,6 +111,8 @@ export default function RecipeDetailsPage() {
           {recipe.title}
         </span>
       </nav>
+
+      {fetchError}
 
       {/* Receptrubrik & åtgärder */}
       <header className={styles.recipeHeader}>

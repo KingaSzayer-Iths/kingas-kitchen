@@ -12,7 +12,15 @@ import type { Recipe } from '../../types/recipe';
 import styles from './AdminPage.module.css';
 
 export default function AdminPage() {
-  const { recipes, addRecipe, updateRecipe, deleteRecipe, resetToDefaultRecipes } = useRecipes();
+  const {
+    recipes,
+    isLoading,
+    error: recipesError,
+    refreshRecipes,
+    addRecipe,
+    updateRecipe,
+    deleteRecipe,
+  } = useRecipes();
 
   // Vy-tillstånd: 'list' (receptöversikt), 'create' (skapa nytt), 'edit' (redigera) eller 'import'
   const [view, setView] = useState<'list' | 'create' | 'edit' | 'import'>('list');
@@ -22,8 +30,13 @@ export default function AdminPage() {
   const [duplicateRecipe, setDuplicateRecipe] = useState<Recipe | null>(null);
   const [deletingRecipe, setDeletingRecipe] = useState<Recipe | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const showFeedback = (msg: string) => {
+    setActionError(null);
     setFeedbackMessage(msg);
     setTimeout(() => setFeedbackMessage(null), 5000);
   };
@@ -33,10 +46,12 @@ export default function AdminPage() {
     setImportedDraft(null);
     setImportMissingFields([]);
     setDuplicateRecipe(null);
+    setActionError(null);
   };
 
   // Starta redigering av recept
   const handleStartEdit = (recipe: Recipe) => {
+    if (isSubmitting) return;
     resetFormState();
     setEditingRecipe(recipe);
     setView('edit');
@@ -45,6 +60,7 @@ export default function AdminPage() {
 
   // Starta skapande av nytt recept
   const handleStartCreate = () => {
+    if (isSubmitting) return;
     resetFormState();
     setView('create');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -52,6 +68,7 @@ export default function AdminPage() {
 
   // Starta import av recept via länk
   const handleStartImport = () => {
+    if (isSubmitting) return;
     resetFormState();
     setView('import');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -61,6 +78,7 @@ export default function AdminPage() {
   const handleImportSuccess = (draft: ImportedRecipeDraft, missingFields: string[]) => {
     const duplicate = findDuplicateRecipe(draft, recipes);
     setEditingRecipe(null);
+    setActionError(null);
     setImportedDraft(draft);
     setImportMissingFields(missingFields);
     setDuplicateRecipe(duplicate);
@@ -70,41 +88,88 @@ export default function AdminPage() {
   };
 
   const handleCancelForm = () => {
+    if (isSubmitting) return;
     resetFormState();
     setView('list');
   };
 
-  // Spara nytt recept
-  const handleCreateSubmit = (data: Omit<Recipe, 'id' | 'createdAt'>) => {
-    const created = addRecipe(data);
-    resetFormState();
-    setView('list');
-    showFeedback(`Receptet "${created.title}" har skapats!`);
-  };
+  // Spara nytt recept (inväntar databasbekräftelse och bevarar formuläret vid fel)
+  const handleCreateSubmit = async (data: Omit<Recipe, 'id' | 'createdAt'>) => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    setActionError(null);
 
-  // Uppdatera befintligt recept
-  const handleEditSubmit = (data: Omit<Recipe, 'id' | 'createdAt'>) => {
-    if (!editingRecipe) return;
-    updateRecipe(editingRecipe.id, data);
-    setView('list');
-    setEditingRecipe(null);
-    showFeedback(`Receptet "${data.title}" har uppdaterats!`);
-  };
-
-  // Bekräfta radering
-  const handleConfirmDelete = () => {
-    if (!deletingRecipe) return;
-    deleteRecipe(deletingRecipe.id);
-    showFeedback(`Receptet "${deletingRecipe.title}" raderades.`);
-    setDeletingRecipe(null);
-  };
-
-  const handleReset = () => {
-    if (window.confirm('Vill du återställa alla recept till startläget? Egna ändringar raderas.')) {
-      resetToDefaultRecipes();
-      showFeedback('Receptsamlingen har återställts till standardrecepten.');
+    try {
+      const created = await addRecipe(data);
+      resetFormState();
+      setView('list');
+      showFeedback(`Receptet "${created.title}" har skapats!`);
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : 'Det gick inte att spara receptet.'
+      );
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } finally {
+      setIsSubmitting(false);
     }
   };
+
+  // Uppdatera befintligt recept (inväntar databasbekräftelse och bevarar formuläret vid fel)
+  const handleEditSubmit = async (data: Omit<Recipe, 'id' | 'createdAt'>) => {
+    if (!editingRecipe || isSubmitting) return;
+    setIsSubmitting(true);
+    setActionError(null);
+
+    try {
+      await updateRecipe(editingRecipe.id, data);
+      resetFormState();
+      setView('list');
+      showFeedback(`Receptet "${data.title}" har uppdaterats!`);
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : 'Det gick inte att uppdatera receptet.'
+      );
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Bekräfta radering (håller dialogen öppen med felmeddelande om raderingen misslyckas)
+  const handleConfirmDelete = async () => {
+    if (!deletingRecipe || isDeleting) return;
+    setIsDeleting(true);
+    setDeleteError(null);
+
+    try {
+      const deletedTitle = deletingRecipe.title;
+      await deleteRecipe(deletingRecipe.id);
+      setDeletingRecipe(null);
+      showFeedback(`Receptet "${deletedTitle}" raderades.`);
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error ? err.message : 'Det gick inte att radera receptet.'
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const recipesWarning = recipesError && (
+    <div className={styles.warningBanner} role="alert">
+      <span aria-hidden="true">⚠️</span>
+      <div>
+        <strong>Kunde inte hämta recept:</strong> {recipesError}{' '}
+        <button
+          type="button"
+          className={styles.resetButton}
+          onClick={() => void refreshRecipes()}
+        >
+          Försök igen
+        </button>
+      </div>
+    </div>
+  );
 
   return (
     <div className="container" style={{ paddingBlock: 'var(--space-2xl)' }}>
@@ -117,22 +182,22 @@ export default function AdminPage() {
               type="button"
               className={styles.resetButton}
               onClick={handleCancelForm}
+              disabled={isSubmitting}
             >
               ← Tillbaka till receptlistan
             </button>
           )}
         </div>
 
-        {/* Informationsruta om säkerhet och prototypstatus */}
+        {/* Informationsruta om säkerhet och datalagring i Supabase */}
         <div className={styles.noticeBanner}>
           <span className={styles.noticeIcon} aria-hidden="true">
             ℹ️
           </span>
           <div>
-            <strong>Lokal utvecklingsprototyp:</strong> Denna administrationspanel använder för
-            närvarande webbläsarens <code>localStorage</code>. I den slutgiltiga versionen ska ett
-            säkert inloggningssystem och en databas (som Supabase) kopplas på för att skydda
-            administratörsfunktionerna.
+            <strong>Ansluten till Supabase:</strong> Recept och eventuella interna receptkällor
+            lagras permanent i Supabase med PostgreSQL och Row Level Security (RLS). Endast
+            inloggad administratör kan skapa, redigera och radera recept.
           </div>
         </div>
 
@@ -150,6 +215,14 @@ export default function AdminPage() {
             ✓ {feedbackMessage}
           </div>
         )}
+
+        {actionError && (
+          <div className={styles.warningBanner} role="alert">
+            <span aria-hidden="true">⚠️</span>
+            <div>{actionError}</div>
+          </div>
+        )}
+        {view !== 'list' && recipesWarning}
       </header>
 
       {/* Importvy */}
@@ -193,6 +266,7 @@ export default function AdminPage() {
             initialData={importedDraft}
             onSubmit={handleCreateSubmit}
             onCancel={handleCancelForm}
+            isSubmitting={isSubmitting}
           />
         </section>
       )}
@@ -206,6 +280,7 @@ export default function AdminPage() {
             initialData={editingRecipe}
             onSubmit={handleEditSubmit}
             onCancel={handleCancelForm}
+            isSubmitting={isSubmitting}
           />
         </section>
       )}
@@ -223,13 +298,18 @@ export default function AdminPage() {
                 Importera via länk
               </Button>
             </div>
-
-            <button type="button" className={styles.resetButton} onClick={handleReset}>
-              Återställ exempelrecept
-            </button>
           </div>
 
-          <div className={styles.tableContainer}>
+          {recipesWarning}
+
+          {isLoading ? (
+            <p role="status" aria-busy="true">
+              Hämtar recept från databasen...
+            </p>
+          ) : !recipesError && recipes.length === 0 ? (
+            <p role="status">Det finns inga recept i databasen ännu.</p>
+          ) : (
+            <div className={styles.tableContainer}>
             <table className={styles.table}>
               <thead>
                 <tr>
@@ -290,7 +370,10 @@ export default function AdminPage() {
                         <button
                           type="button"
                           className={styles.deleteButton}
-                          onClick={() => setDeletingRecipe(recipe)}
+                          onClick={() => {
+                            setDeleteError(null);
+                            setDeletingRecipe(recipe);
+                          }}
                           aria-label={`Radera ${recipe.title}`}
                         >
                           Radera
@@ -302,6 +385,7 @@ export default function AdminPage() {
               </tbody>
             </table>
           </div>
+          )}
         </>
       )}
 
@@ -314,8 +398,15 @@ export default function AdminPage() {
           confirmLabel="Ja, radera receptet"
           cancelLabel="Avbryt"
           variant="danger"
-          onConfirm={handleConfirmDelete}
-          onCancel={() => setDeletingRecipe(null)}
+          isLoading={isDeleting}
+          errorMessage={deleteError}
+          onConfirm={() => void handleConfirmDelete()}
+          onCancel={() => {
+            if (!isDeleting) {
+              setDeleteError(null);
+              setDeletingRecipe(null);
+            }
+          }}
         />
       )}
     </div>
