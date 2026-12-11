@@ -48,7 +48,7 @@ Webbplatsen ska inspirera både till snabba vardagsmiddagar och festliga högtid
 - **React Router 7:** Single Page Application (SPA)-routing med dynamiska sökvägar (`/recept/:slug`), URL-synkade filter (`?kategori=...`) och 404-hantering.
 - **CSS Modules:** Isolerad, komponentspecifik styling utan namnkonflikter.
 - **Designsystem med CSS-variabler:** Central palett i `:root` med variabler för färger, typografi, spacing och logiska egenskaper.
-- **localStorage:** Klientbaserad datalagring för skapade recept, betyg och favoriter i denna första prototypversion.
+- **localStorage:** Klientbaserad lagring för betyg och favoriter. Recept lagras i Supabase.
 - **Semantisk HTML5:** `<header>`, `<nav>`, `<main>`, `<article>`, `<section>`, `<footer>` och dialoger för skärmläsartillgänglighet.
 
 ---
@@ -149,7 +149,7 @@ kingas-kitchen/
 │   │   ├── RecipeForm/              # Formulär för att skapa/redigera recept
 │   │   └── SearchBar/               # Realtidssökning med ARIA combobox
 │   ├── context/
-│   │   ├── RecipeContext.tsx        # Centralt recepttillstånd (CRUD + localStorage)
+│   │   ├── RecipeContext.tsx        # Publikt recepttillstånd och CRUD via Supabase
 │   │   └── RecipeInteractionContext.tsx # Tillstånd för favoriter och stjärnbetyg
 │   ├── data/
 │   │   ├── categories.ts            # Central definition av 8 huvudkategorier
@@ -223,14 +223,11 @@ kingas-kitchen/
 
 ## Information om lagring och säkerhet
 
-> [!IMPORTANT]
-> **Prototypinformation:**  
-> Denna version av Kingas Kitchen är en klientbaserad frontend-prototyp. Alla skapade, redigerade och raderade recept samt personliga betyg och favoriter sparas i webbläsarens lokala minne (`localStorage`).
+Publika recept läses från Supabase via en uttrycklig kolumnlista. Administrationen använder Supabase Auth och befintliga RPC-funktioner med databasens behörighetskontroller. Privata källadresser hämtas separat och visas skrivskyddade för administratören. Personliga betyg och favoriter lagras i `localStorage`.
 
-Eftersom applikationen i detta skede saknar backend är administratörsfunktionerna endast skyddade via gränssnittet. För en publicerad webbplats krävs:
-- Serverbaserad användarautentisering (t.ex. Supabase Auth eller liknande).
-- En databas med behörighetsstyrning (Row Level Security / RLS).
-- Säker fil- och bildlagring på servern.
+Inför sparning jämför administrationen de publika receptfälten med aktuella **kända privata källadresser**, inklusive importens ursprungs- och slutadress när de finns. Kontrollens räckvidd är direkt förekomst av adresserna. Indirekta hänvisningar, omdirigeringar och okända adressvarianter kan fortfarande avslöja källwebbplatsen. Jämförelsen tar bort kända spårningsparametrar och fragment och behåller frågeparametrarnas ordning, eftersom deras ordning kan påverka hur servern tolkar adressen.
+
+Administrationen låser skrivåtgärder inom klienten och jämför dubbletter mot en ny hämtning. Samtidiga klienter kan ändå passera samma kontroll. Paginerad läsning använder stabil sortering, deduplicering och kontroll av rapporterat antal. Sidornas innehåll kan förskjutas om andra klienter skriver samtidigt, eftersom sidorna hämtas i separata anrop. Avbrytning eller utloggning i klienten kan lämna en redan påbörjad serverskrivning igång.
 
 ---
 
@@ -238,9 +235,7 @@ Eftersom applikationen i detta skede saknar backend är administratörsfunktione
 
 Planerade funktioner för kommande versioner:
 
-- [ ] **Säker inloggning:** Skyddad administratörsinloggning med sessioner och tokens.
-- [ ] **Molndatabas:** Integrering mot Supabase eller PostgreSQL för synkade recept mellan besökare.
-- [ ] **Bildlagring i molnet:** Säker uppladdning av egna matbilder direkt från mobilen.
+- [ ] **Bildlagring i molnet:** Uppladdning av egna receptbilder från dator och mobil via Supabase Storage med behörighetskontroller.
 - [ ] **Interaktiv inköpslista:** Lägg till valda ingredienser från recept till en sammanställd inköpslista.
 - [ ] **Personliga kockanteckningar:** Möjlighet att spara egna tips och anpassningar per recept.
 - [ ] **Flerspråkighet (i18n):** Växla mellan svenska, polska och engelska.
@@ -257,13 +252,25 @@ I **Administration** finns funktionen **Importera via länk** som hämtar strukt
 npm install
 npm run dev
 ```
-Under `npm run dev` hanteras `POST /api/import-recipe` automatiskt av en inbyggd Vite-middleware som använder samma säkra serverlogik (`server/importRecipeCore.ts`) som Netlify-funktionen (`netlify/functions/import-recipe.ts`). Ingen extra server eller API-nyckel behövs.
+Under `npm run dev` hanteras `POST /api/import-recipe` automatiskt av en inbyggd Vite-middleware som delar importlogik (`server/importRecipeCore.ts`) med Netlify-funktionen (`netlify/functions/import-recipe.ts`).
 
 ### Säkerhet som återstår innan publik lansering
-Receptimporten är förberedd för **Netlify Functions** (`netlify.toml`), men är för närvarande avsedd för lokal testning. Innan applikationen publiceras publikt med administrationspanelen måste följande läggas till i samband med **Supabase**-integrationen:
-- Administratörsinloggning via **Supabase Auth** och skyddade vyer för Admin.
-- Serverbaserad verifiering av Supabase JWT-token och administratörsroll i `netlify/functions/import-recipe.ts` (så funktionen inte kan användas som öppen proxy).
-- Rate limiting per användare/IP samt Supabase Storage + RLS för egna bilder och recept.
+Receptimporten är förberedd för **Netlify Functions** (`netlify.toml`) och är avsedd för lokal testning. Före publik driftsättning återstår följande säkerhetskrav.
+
+- Verifiera administratörens Supabase-session och behörighet på servern.
+- Begränsa anropsfrekvensen till importtjänsten (rate limiting).
+- Kvalitetssäkra SSRF-skyddet på servern, inklusive validering vid varje omdirigering. Klientens URL-validering kontrollerar format och vissa lokala adresser.
+
+## Tester för Etapp 1 och 2
+
+Kör från projektroten med projektets beroenden installerade.
+
+```bash
+node tests/etapp1.test.mjs
+node tests/etapp2.test.mjs
+```
+
+Testerna använder syntetiska testdata och simulerade API-svar. De utför inga anrop till den riktiga Supabase-databasen eller till externa receptwebbplatser. Manuella webbläsar- och tillgänglighetstester behövs fortfarande, bland annat för fokus, tangentbord, skärmläsare och layout.
 
 ## Författare
 
