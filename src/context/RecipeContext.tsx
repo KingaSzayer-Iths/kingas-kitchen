@@ -15,17 +15,19 @@ import {
   createRecipe as createRecipeInDb,
   updateRecipe as updateRecipeInDb,
   deleteRecipe as deleteRecipeInDb,
+  RecipeServiceError,
 } from '../services/recipeService';
 import {
   MAX_CONFLICT_RESYNC_ATTEMPTS,
   beginFetchAttempt,
   createFetchCoordinatorState,
+  generateRecipeId,
   recordConfirmedMutation,
   resolveFetchCompletion,
   shouldResyncAfterWriteError,
   upsertUniqueRecipe,
 } from './recipeContextHelpers';
-import type { Recipe } from '../types/recipe';
+import type { Recipe, RecipeWriteData, RecipeWriteInput } from '../types/recipe';
 
 interface RecipeContextType {
   recipes: Recipe[];
@@ -35,30 +37,24 @@ interface RecipeContextType {
   error: string | null;
   getRecipeBySlug: (slug: string) => Recipe | undefined;
   getRecipeById: (id: string) => Recipe | undefined;
-  refreshRecipes: () => Promise<void>;
-  addRecipe: (recipeData: Omit<Recipe, 'id' | 'createdAt'>) => Promise<Recipe>;
-  updateRecipe: (id: string, recipeData: Partial<Recipe>) => Promise<Recipe>;
+  refreshRecipes: () => Promise<Recipe[] | undefined>;
+  addRecipe: (recipeData: RecipeWriteData, id?: string) => Promise<Recipe>;
+  updateRecipe: (id: string, recipeData: Partial<RecipeWriteData>) => Promise<Recipe>;
   deleteRecipe: (id: string) => Promise<void>;
 }
 
 const RecipeContext = createContext<RecipeContextType | undefined>(undefined);
 
-function generateRecipeId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-  return `rec-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
 function getErrorMessage(error: unknown, fallback: string): string {
-  if (error instanceof Error && error.message.trim()) {
+  if (error instanceof RecipeServiceError) {
     return error.message;
   }
   return fallback;
 }
 
 export function RecipeProvider({ children }: { children: ReactNode }) {
-  const { isAdmin } = useAuth();
+  const { isAdmin, user } = useAuth();
+  const adminUserId = isAdmin ? user?.id : undefined;
 
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -80,7 +76,7 @@ export function RecipeProvider({ children }: { children: ReactNode }) {
       // Köade åtgärder hör till behörigheten som gällde när de lades i kön.
       adminEpochRef.current += 1;
     };
-  }, [isAdmin]);
+  }, [isAdmin, adminUserId]);
 
   // Gemensam hämtningsfunktion som används både vid uppstart och manuell omhämtning
   const runRecipesFetch = useCallback(
@@ -120,7 +116,7 @@ export function RecipeProvider({ children }: { children: ReactNode }) {
             continue;
           }
           if (resolution === 'conflict_limit_reached') {
-            throw new Error('Recepten ändrades flera gånger under hämtningen. Försök igen.');
+            throw new RecipeServiceError('FETCH_FAILED', 'Recepten ändrades flera gånger under hämtningen. Försök igen.');
           }
 
           recipesRef.current = fetchedRecipes;
@@ -131,7 +127,7 @@ export function RecipeProvider({ children }: { children: ReactNode }) {
 
           setIsLoading(false);
           setIsRefreshing(false);
-          return;
+          return fetchedRecipes;
         } catch (err) {
           if (isCancelled() || !isMountedRef.current || fetchId !== coordinator.fetchSeq) {
             return;
@@ -149,7 +145,7 @@ export function RecipeProvider({ children }: { children: ReactNode }) {
 
   // Publik funktion för att hämta receptsamlingen på nytt
   const refreshRecipes = useCallback(async () => {
-    await runRecipesFetch({ updateLoadingFlags: true });
+    return runRecipesFetch({ updateLoadingFlags: true });
   }, [runRecipesFetch]);
 
   // Initierar recepthämtning vid montering och stöder StrictMode utan duplicerad logik
@@ -203,15 +199,15 @@ export function RecipeProvider({ children }: { children: ReactNode }) {
 
   // Skapar nytt recept i Supabase och förhindrar dubbletter i listan
   const addRecipe = useCallback(
-    (recipeData: Omit<Recipe, 'id' | 'createdAt'>): Promise<Recipe> => {
+    (recipeData: RecipeWriteData, id = generateRecipeId()): Promise<Recipe> => {
       return enqueueMutation(async () => {
         if (!isAdminRef.current) {
           throw new Error('Administratörsbehörighet krävs för att skapa recept.');
         }
 
-        const newRecipe: Recipe = {
+        const newRecipe: RecipeWriteInput = {
           ...recipeData,
-          id: generateRecipeId(),
+          id,
           createdAt: new Date().toISOString(),
         };
 
@@ -230,7 +226,8 @@ export function RecipeProvider({ children }: { children: ReactNode }) {
         } catch (err) {
           if (shouldResyncAfterWriteError(err)) {
             recordConfirmedMutation(coordinatorRef.current);
-            await refreshRecipes();
+            // Behåll skrivningens felkod även om kontrollhämtningen skulle kasta.
+            await refreshRecipes().catch(() => undefined);
           }
           throw err;
         }
@@ -241,7 +238,7 @@ export function RecipeProvider({ children }: { children: ReactNode }) {
 
   // Uppdaterar befintligt recept i Supabase med bevarat ID och skapandedatum
   const updateRecipe = useCallback(
-    (id: string, recipeData: Partial<Recipe>): Promise<Recipe> => {
+    (id: string, recipeData: Partial<RecipeWriteData>): Promise<Recipe> => {
       return enqueueMutation(async () => {
         if (!isAdminRef.current) {
           throw new Error('Administratörsbehörighet krävs för att uppdatera recept.');
@@ -253,7 +250,7 @@ export function RecipeProvider({ children }: { children: ReactNode }) {
         }
 
         // Låser ID och ursprungligt skapandedatum så Partial inte kan ändra dem
-        const mergedRecipe: Recipe = {
+        const mergedRecipe: RecipeWriteInput = {
           ...existing,
           ...recipeData,
           id: existing.id,
@@ -275,7 +272,7 @@ export function RecipeProvider({ children }: { children: ReactNode }) {
         } catch (err) {
           if (shouldResyncAfterWriteError(err)) {
             recordConfirmedMutation(coordinatorRef.current);
-            await refreshRecipes();
+            await refreshRecipes().catch(() => undefined);
           }
           throw err;
         }
@@ -309,7 +306,7 @@ export function RecipeProvider({ children }: { children: ReactNode }) {
         } catch (err) {
           if (shouldResyncAfterWriteError(err)) {
             recordConfirmedMutation(coordinatorRef.current);
-            await refreshRecipes();
+            await refreshRecipes().catch(() => undefined);
           }
           throw err;
         }

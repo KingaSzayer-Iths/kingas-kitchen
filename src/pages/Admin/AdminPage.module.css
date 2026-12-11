@@ -1,6 +1,31 @@
 /* src/pages/Admin/AdminPage.module.css */
 /* Administrationspanel */
 
+.page {
+  --button-primary-bg: var(--color-admin-action);
+  --button-primary-hover-bg: var(--color-admin-action-hover);
+  --button-secondary-color: var(--color-text);
+  padding-block: var(--space-2xl);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.formHeading {
+  margin-block-end: var(--space-md);
+}
+
+.feedback {
+  padding: var(--space-sm) var(--space-md);
+  background-color: #e3f3e3;
+  color: #246b24;
+  border-radius: var(--radius-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.mutedText {
+  color: var(--color-text-muted);
+}
+
 .header {
   margin-block-end: var(--space-xl);
   display: flex;
@@ -18,9 +43,18 @@
 
 .title {
   margin-block-end: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  font-size: clamp(1.5rem, 6vw, 2rem);
 }
 
-/* Informationsbanner om localStorage och framtida autentisering */
+@media (min-width: 40rem) {
+  .title {
+    font-size: var(--font-size-2xl);
+  }
+}
+
+/* Informationsbanner om Supabase och administratörsbehörighet. */
 .noticeBanner {
   display: flex;
   align-items: flex-start;
@@ -28,9 +62,9 @@
   padding: var(--space-md);
   background-color: var(--color-accent-lavender);
   border-radius: var(--radius-md);
-  border: 1px solid #c9c1df;
+  border: 1px solid var(--color-border);
   font-size: var(--font-size-sm);
-  color: #3b3252;
+  color: var(--color-text);
   line-height: var(--line-height-normal);
 }
 
@@ -69,57 +103,50 @@
   color: var(--color-text);
   font-size: var(--font-size-sm);
   line-height: var(--line-height-normal);
-}
-
-.createButton {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-  padding-block: var(--space-sm);
-  padding-inline: var(--space-lg);
-  background-color: var(--color-accent-green-dark);
-  color: #ffffff;
-  font-weight: var(--font-weight-semibold);
-  border-radius: var(--radius-full);
-  border: none;
-  cursor: pointer;
-  box-shadow: var(--shadow-sm);
-  transition: background-color var(--transition-fast), transform var(--transition-fast);
-}
-
-.createButton:hover {
-  background-color: var(--color-accent-green-dark-hover);
-  transform: translateY(-2px);
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
 }
 
 .resetButton {
   padding-block: var(--space-xs);
   padding-inline: var(--space-md);
   background-color: transparent;
-  color: var(--color-text-muted);
+  color: var(--color-text);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   font-size: var(--font-size-xs);
   cursor: pointer;
-  transition: color var(--transition-fast), border-color var(--transition-fast);
+  transition: border-color var(--transition-fast);
 }
 
-.resetButton:hover {
-  color: var(--color-primary);
+.resetButton:hover:not(:disabled) {
   border-color: var(--color-primary);
 }
 
+.resetButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 /* Responsiv tabell / receptlista */
+.tableHint {
+  margin-block-end: var(--space-xs);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
 .tableContainer {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
+  min-inline-size: 0;
+  max-inline-size: 100%;
   overflow-x: auto;
 }
 
 .table {
-  width: 100%;
+  inline-size: 100%;
   border-collapse: collapse;
   text-align: start;
   font-size: var(--font-size-sm);
@@ -162,8 +189,8 @@
 }
 
 .thumbnail {
-  width: 3.5rem;
-  height: 2.5rem;
+  inline-size: 3.5rem;
+  block-size: 2.5rem;
   border-radius: var(--radius-sm);
   object-fit: cover;
   background-color: var(--color-accent-lavender);
@@ -183,10 +210,10 @@
 
 .badgeCategory {
   display: inline-block;
-  padding-block: 2px;
+  padding-block: 0.125rem;
   padding-inline: var(--space-xs);
   background-color: var(--color-accent-pink);
-  color: #5c3545;
+  color: var(--color-text);
   border-radius: var(--radius-sm);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
@@ -195,8 +222,8 @@
 .badgeFeatured {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding-block: 2px;
+  gap: 0.1875rem;
+  padding-block: 0.125rem;
   padding-inline: var(--space-xs);
   background-color: #fff2d6;
   color: #8f6000;
@@ -216,7 +243,7 @@
   padding-block: var(--space-2xs);
   padding-inline: var(--space-sm);
   background-color: var(--color-accent-lavender);
-  color: var(--color-primary);
+  color: var(--color-text);
   border: none;
   border-radius: var(--radius-sm);
   font-weight: var(--font-weight-medium);
@@ -232,7 +259,7 @@
   padding-block: var(--space-2xs);
   padding-inline: var(--space-sm);
   background-color: #fdf0f0;
-  color: #c93b58;
+  color: var(--color-danger);
   border: none;
   border-radius: var(--radius-sm);
   font-weight: var(--font-weight-medium);
@@ -242,4 +269,5 @@
 
 .deleteButton:hover {
   background-color: #fce1e5;
+  color: var(--color-danger-hover);
 }

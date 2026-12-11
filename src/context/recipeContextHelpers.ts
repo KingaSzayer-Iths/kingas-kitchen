@@ -7,6 +7,13 @@ import type { Recipe } from '../types/recipe';
 
 export const MAX_CONFLICT_RESYNC_ATTEMPTS = 2;
 
+export function generateRecipeId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `rec-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export interface FetchCoordinatorState {
   fetchSeq: number;
   mutationEpoch: number;

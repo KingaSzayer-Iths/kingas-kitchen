@@ -1,122 +1,119 @@
-// src/services/recipeImporter.ts
-// Klienttjänst för receptimport via länk.
-// Helt frikopplad från lagring (RecipeContext / localStorage) för att enkelt kunna användas
-// både nu och när Supabase ansluts i ett senare utvecklingssteg.
-
 import {
   buildImportedRecipeDraft,
   validateRecipeUrl,
   type ImportedRecipeDraft,
 } from '../utils/recipeImportParser';
 
-interface ApiSuccessPayload {
-  ok: true;
-  finalUrl: string;
-  jsonLdObjects: unknown[];
-  fallbackMeta?: {
-    title?: string;
-    description?: string;
-    imageUrl?: string;
-  };
-}
-
-interface ApiErrorPayload {
-  ok: false;
-  code?: string;
-  message?: string;
-}
-
 export type RecipeImportOutcome =
-  | {
-      ok: true;
-      draft: ImportedRecipeDraft;
-      missingFields: string[];
-    }
-  | {
-      ok: false;
-      message: string;
-    };
+  | { ok: true; draft: ImportedRecipeDraft; missingFields: string[] }
+  | { ok: false; message: string; cancelled?: true };
 
 const CLIENT_TIMEOUT_MS = 12000;
+const INVALID_RESPONSE = 'Importtjänsten skickade ett oväntat svar. Försök igen.';
+const NO_RECIPE_DATA =
+  'Webbplatsen saknar strukturerad receptdata (Schema.org/Recipe) och stöder inte automatisk import.';
+const importErrors = new Map([
+  ['INVALID_URL', 'Ange en giltig HTTP- eller HTTPS-adress till receptet.'],
+  ['INVALID_REQUEST', 'Importtjänsten kunde inte läsa förfrågan. Kontrollera länken.'],
+  ['SSRF_BLOCKED', 'Webbadressen är inte tillåten för receptimport.'],
+  ['TIMEOUT', 'Hämtningen tog för lång tid. Försök igen eller kontrollera länken.'],
+  ['TOO_LARGE', 'Webbsidan är för stor för att importeras.'],
+  ['NOT_FOUND', 'Receptsidan kunde inte hittas.'],
+  ['FORBIDDEN', 'Du har inte behörighet att använda importtjänsten.'],
+  ['BLOCKED_OR_FORBIDDEN', 'Webbplatsen tillåter inte automatisk hämtning av receptet.'],
+  ['UNSUPPORTED_CONTENT', 'Länken måste gå till en webbsida.'],
+  ['NO_RECIPE_DATA', NO_RECIPE_DATA],
+  ['FETCH_ERROR', 'Det gick inte att hämta receptet från webbplatsen. Försök igen.'],
+]);
 
-/**
- * Hämtar och strukturerar receptdata från en extern webbadress via appens import-endpoint.
- */
-export async function importRecipeFromUrl(rawUrl: string): Promise<RecipeImportOutcome> {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+type FallbackMeta = { title?: string; description?: string; imageUrl?: string };
+
+function isFallbackMeta(value: unknown): value is FallbackMeta {
+  return isRecord(value) && ['title', 'description', 'imageUrl'].every(
+    (field) => value[field] === undefined || typeof value[field] === 'string'
+  );
+}
+
+export async function importRecipeFromUrl(
+  rawUrl: string,
+  signal?: AbortSignal
+): Promise<RecipeImportOutcome> {
   const urlCheck = validateRecipeUrl(rawUrl);
-  if (!urlCheck.valid || !urlCheck.normalizedUrl) {
-    return {
-      ok: false,
-      message: urlCheck.error || 'Ange en giltig webbadress (URL).',
-    };
+  if (!urlCheck.normalizedUrl) {
+    return { ok: false, message: urlCheck.error ?? 'Ange en giltig webbadress (URL).' };
   }
 
   const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), CLIENT_TIMEOUT_MS);
+  const cancel = () => controller.abort();
+  signal?.addEventListener('abort', cancel, { once: true });
+  if (signal?.aborted) cancel();
+  const timeoutId = setTimeout(cancel, CLIENT_TIMEOUT_MS);
 
   try {
+    controller.signal.throwIfAborted();
     const response = await fetch('/api/import-recipe', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url: urlCheck.normalizedUrl }),
       signal: controller.signal,
+      cache: 'no-store',
     });
+    controller.signal.throwIfAborted();
 
-    const contentType = response.headers.get('content-type') || '';
-    if (!contentType.includes('application/json')) {
-      return {
-        ok: false,
-        message:
-          'Importtjänsten svarade inte som förväntat. Kontrollera att applikationen körs via `npm run dev` eller Netlify.',
-      };
+    if (!response.headers.get('content-type')?.includes('application/json')) {
+      return { ok: false, message: INVALID_RESPONSE };
     }
 
-    const payload = (await response.json()) as ApiSuccessPayload | ApiErrorPayload;
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch {
+      controller.signal.throwIfAborted();
+      return { ok: false, message: INVALID_RESPONSE };
+    }
+    controller.signal.throwIfAborted();
 
-    if (!response.ok || !payload.ok) {
-      const errPayload = payload as ApiErrorPayload;
-      return {
-        ok: false,
-        message:
-          errPayload.message ||
-          'Det gick inte att hämta receptet från den angivna webbplatsen.',
-      };
+    if (!isRecord(payload)) return { ok: false, message: INVALID_RESPONSE };
+    if (payload.ok === false && !response.ok) {
+      const message = typeof payload.code === 'string' ? importErrors.get(payload.code) : undefined;
+      return { ok: false, message: message ?? INVALID_RESPONSE };
+    }
+    if (!response.ok || payload.ok !== true ||
+        typeof payload.finalUrl !== 'string' || !Array.isArray(payload.jsonLdObjects) ||
+        (payload.fallbackMeta !== undefined && !isFallbackMeta(payload.fallbackMeta))) {
+      return { ok: false, message: INVALID_RESPONSE };
     }
 
-    const parsed = buildImportedRecipeDraft(
-      payload.jsonLdObjects,
-      payload.finalUrl,
-      payload.fallbackMeta
-    );
-
-    if (!parsed) {
-      return {
-        ok: false,
-        message:
-          'Webbplatsen saknar strukturerad receptdata (Schema.org/Recipe) och stöder tyvärr inte automatisk import.',
-      };
+    const { normalizedUrl: finalUrl } = validateRecipeUrl(payload.finalUrl);
+    if (!finalUrl) {
+      return { ok: false, message: 'Importtjänsten returnerade en ogiltig slutadress.' };
     }
+
+    let parsed;
+    try {
+      parsed = buildImportedRecipeDraft(payload.jsonLdObjects, finalUrl, payload.fallbackMeta);
+    } catch {
+      return { ok: false, message: 'Ett oväntat fel uppstod när receptinformationen tolkades. Försök igen.' };
+    }
+    if (!parsed) return { ok: false, message: NO_RECIPE_DATA };
 
     return {
       ok: true,
-      draft: parsed.draft,
+      draft: { ...parsed.draft, requestedUrl: urlCheck.normalizedUrl },
       missingFields: parsed.missingFields,
     };
-  } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') {
-      return {
-        ok: false,
-        message: 'Hämtningen tog för lång tid och avbröts. Försök igen eller kontrollera länken.',
-      };
+  } catch {
+    if (signal?.aborted) return { ok: false, cancelled: true, message: 'Hämtningen avbröts.' };
+    if (controller.signal.aborted) {
+      return { ok: false, message: importErrors.get('TIMEOUT') ?? INVALID_RESPONSE };
     }
-
-    return {
-      ok: false,
-      message: 'Ett tekniskt nätverksfel uppstod vid hämtning av receptet.',
-    };
+    return { ok: false, message: 'Ett nätverksfel uppstod vid hämtning av receptet. Försök igen.' };
   } finally {
-    window.clearTimeout(timeoutId);
+    clearTimeout(timeoutId);
+    signal?.removeEventListener('abort', cancel);
   }
 }

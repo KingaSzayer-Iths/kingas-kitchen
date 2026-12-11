@@ -20,12 +20,17 @@
 }
 
 .button:hover:not(:disabled) {
-  transform: translateY(-2px);
   box-shadow: var(--shadow-md);
 }
 
-.button:active:not(:disabled) {
-  transform: translateY(0);
+@media (prefers-reduced-motion: no-preference) {
+  .button:hover:not(:disabled) {
+    transform: translateY(-0.125rem);
+  }
+
+  .button:active:not(:disabled) {
+    transform: translateY(0);
+  }
 }
 
 .button:disabled {
@@ -36,19 +41,19 @@
 
 /* Grön primärvariant */
 .primary {
-  background-color: var(--color-accent-green-dark);
-  color: #ffffff;
+  background-color: var(--button-primary-bg, var(--color-accent-green-dark));
+  color: var(--color-raw-white);
 }
 
 .primary:hover:not(:disabled) {
-  background-color: var(--color-accent-green-dark-hover);
-  color: #ffffff;
+  background-color: var(--button-primary-hover-bg, var(--color-accent-green-dark-hover));
+  color: var(--color-raw-white);
 }
 
 /* Sekundärvariant med ram */
 .secondary {
   background-color: transparent;
-  color: var(--color-primary);
+  color: var(--button-secondary-color, var(--color-primary));
   border-color: var(--color-primary);
   box-shadow: none;
 }
@@ -60,13 +65,12 @@
 
 /* Röd variant för varningar/radering */
 .danger {
-  background-color: var(--color-favorite);
-  color: #ffffff;
+  background-color: var(--color-danger);
+  color: var(--color-danger-contrast);
 }
 
 .danger:hover:not(:disabled) {
-  background-color: #be3953;
-  color: #ffffff;
+  background-color: var(--color-danger-hover);
 }
 
 /* Storleksmodifikationer vid behov */

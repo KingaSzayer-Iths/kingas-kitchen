@@ -1,17 +1,33 @@
 // src/pages/Admin/AdminPage.tsx
 // Administrationspanel för att hantera receptsamlingen (Skapa, Redigera, Radera)
-import { useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useRecipes } from '../../context/RecipeContext';
+import { useAuth } from '../../context/AuthContext';
+import { generateRecipeId, shouldResyncAfterWriteError } from '../../context/recipeContextHelpers';
+import { RecipeServiceError } from '../../services/recipeService';
 import RecipeForm from '../../components/RecipeForm/RecipeForm';
 import RecipeImportPanel from '../../components/RecipeImportPanel/RecipeImportPanel';
 import ConfirmDialog from '../../components/ConfirmDialog/ConfirmDialog';
 import Button from '../../components/Button/Button';
-import { findDuplicateRecipe, type ImportedRecipeDraft } from '../../utils/recipeImportParser';
-import type { Recipe } from '../../types/recipe';
+import type { ImportedRecipeDraft } from '../../utils/recipeImportParser';
+import type { Recipe, RecipeWriteData } from '../../types/recipe';
+import type { RecipeFormIssue } from '../../components/RecipeForm/recipeFormData';
+import { createRecipeSourceLoader, type RecipeSourcesState } from './recipeSources';
+import { checkRecipeSave, checkUncertainCreate, createRecipeOperationLock } from './recipeSaveChecks';
 import styles from './AdminPage.module.css';
 
+function scrollAdminToTop() {
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: 0, behavior: reduceMotion ? 'instant' : 'smooth' });
+}
+
 export default function AdminPage() {
+  const { isAdmin, user } = useAuth();
+  return isAdmin && user ? <AdminRecipes key={user.id} /> : null;
+}
+
+function AdminRecipes() {
   const {
     recipes,
     isLoading,
@@ -25,133 +41,257 @@ export default function AdminPage() {
   // Vy-tillstånd: 'list' (receptöversikt), 'create' (skapa nytt), 'edit' (redigera) eller 'import'
   const [view, setView] = useState<'list' | 'create' | 'edit' | 'import'>('list');
   const [editingRecipe, setEditingRecipe] = useState<Recipe | null>(null);
-  const [importedDraft, setImportedDraft] = useState<ImportedRecipeDraft | null>(null);
-  const [importMissingFields, setImportMissingFields] = useState<string[]>([]);
-  const [duplicateRecipe, setDuplicateRecipe] = useState<Recipe | null>(null);
+  const [importedDraft, setImportedDraft] = useState<{
+    id: string;
+    data: ImportedRecipeDraft;
+    missingFields: string[];
+  } | null>(null);
   const [deletingRecipe, setDeletingRecipe] = useState<Recipe | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [uncertainCreate, setUncertainCreate] = useState<{ id: string; confirmed: boolean } | null>(null);
+  const [createWasSaved, setCreateWasSaved] = useState(false);
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  const [tableOverflows, setTableOverflows] = useState(false);
+  const [sources, setSources] = useState<RecipeSourcesState>({ status: 'loading' });
+  const [sourceLoader] = useState(() => createRecipeSourceLoader(setSources));
+  const isActive = useRef(false);
+  const [operationLock] = useState(createRecipeOperationLock);
+  const createId = useRef<string>(undefined);
+  const feedbackTimer = useRef<number>(undefined);
+  const createButton = useRef<HTMLButtonElement>(null);
+  const importButton = useRef<HTMLButtonElement>(null);
+  const returnTarget = useRef<'create' | 'import' | { recipeId: string }>('create');
+  const focusAfterFormClose = useRef(false);
+  const restoreListFocus = useCallback(() => createButton.current?.focus(), []);
+  const observeRecipeTable = useCallback((container: HTMLDivElement | null) => {
+    if (!container) return;
+    const observer = new ResizeObserver(() => {
+      setTableOverflows(container.scrollWidth > container.clientWidth);
+    });
+    observer.observe(container);
+    const table = container.querySelector('table');
+    if (table) observer.observe(table);
+    return () => observer.disconnect();
+  }, []);
+  const restoreFormFocus = useCallback(() => {
+    const target = returnTarget.current;
+    const opener = target === 'import' ? importButton.current
+      : target === 'create' ? createButton.current
+      : document.getElementById(`admin-edit-${target.recipeId}`);
+    (opener ?? createButton.current)?.focus();
+  }, []);
+
+  useLayoutEffect(() => {
+    if (view === 'list' && focusAfterFormClose.current) {
+      focusAfterFormClose.current = false;
+      restoreFormFocus();
+    }
+  }, [view, restoreFormFocus]);
+
+  useLayoutEffect(() => {
+    isActive.current = true;
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) return sourceLoader.load();
+    });
+    return () => {
+      active = false;
+      isActive.current = false;
+      sourceLoader.cancel();
+      window.clearTimeout(feedbackTimer.current);
+    };
+  }, [sourceLoader]);
 
   const showFeedback = (msg: string) => {
-    setActionError(null);
+    window.clearTimeout(feedbackTimer.current);
     setFeedbackMessage(msg);
-    setTimeout(() => setFeedbackMessage(null), 5000);
+    feedbackTimer.current = window.setTimeout(() => setFeedbackMessage(null), 5000);
   };
 
   const resetFormState = () => {
     setEditingRecipe(null);
     setImportedDraft(null);
-    setImportMissingFields([]);
-    setDuplicateRecipe(null);
-    setActionError(null);
+    setIsDirty(false);
+    setConfirmDiscard(false);
+    setUncertainCreate(null);
+    setCreateWasSaved(false);
+    setSaveNotice(null);
+    createId.current = undefined;
   };
 
   // Starta redigering av recept
   const handleStartEdit = (recipe: Recipe) => {
-    if (isSubmitting) return;
+    if (operationLock.busy) return;
+    returnTarget.current = { recipeId: recipe.id };
     resetFormState();
     setEditingRecipe(recipe);
     setView('edit');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    void sourceLoader.load();
+    scrollAdminToTop();
   };
 
   // Starta skapande av nytt recept
   const handleStartCreate = () => {
-    if (isSubmitting) return;
+    if (operationLock.busy) return;
+    returnTarget.current = 'create';
     resetFormState();
     setView('create');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollAdminToTop();
   };
 
   // Starta import av recept via länk
   const handleStartImport = () => {
-    if (isSubmitting) return;
+    if (operationLock.busy) return;
+    returnTarget.current = 'import';
     resetFormState();
     setView('import');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollAdminToTop();
   };
 
   // Överför importerad data till receptformuläret för manuell granskning
   const handleImportSuccess = (draft: ImportedRecipeDraft, missingFields: string[]) => {
-    const duplicate = findDuplicateRecipe(draft, recipes);
-    setEditingRecipe(null);
-    setActionError(null);
-    setImportedDraft(draft);
-    setImportMissingFields(missingFields);
-    setDuplicateRecipe(duplicate);
+    if (!isActive.current) return;
+    resetFormState();
+    setImportedDraft({ id: generateRecipeId(), data: draft, missingFields });
     setView('create');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollAdminToTop();
     showFeedback('Receptinformation har hämtats! Granska och anpassa uppgifterna innan du sparar.');
   };
 
-  const handleCancelForm = () => {
-    if (isSubmitting) return;
+  const closeForm = () => {
+    // När en dialog stänger formuläret återställer dialogen fokus.
+    focusAfterFormClose.current = !confirmDiscard;
     resetFormState();
     setView('list');
   };
 
-  // Spara nytt recept (inväntar databasbekräftelse och bevarar formuläret vid fel)
-  const handleCreateSubmit = async (data: Omit<Recipe, 'id' | 'createdAt'>) => {
-    if (isSubmitting) return;
+  const handleCancelForm = () => {
+    if (operationLock.busy) return;
+    if (!createWasSaved && (isDirty || importedDraft)) setConfirmDiscard(true);
+    else closeForm();
+  };
+
+  const handleSave = async (data: RecipeWriteData, acknowledgedTitle?: string): Promise<RecipeFormIssue[]> => {
+    if (uncertainCreate || createWasSaved || !operationLock.acquire()) return [];
     setIsSubmitting(true);
-    setActionError(null);
+    setSaveNotice(null);
+    const editId = editingRecipe?.id;
 
     try {
-      const created = await addRecipe(data);
-      resetFormState();
-      setView('list');
-      showFeedback(`Receptet "${created.title}" har skapats!`);
-    } catch (err) {
-      setActionError(
-        err instanceof Error ? err.message : 'Det gick inte att spara receptet.'
+      const currentRecipes = await refreshRecipes();
+      if (!isActive.current) return [];
+      if (!currentRecipes) return [{ message: 'Receptlistan kunde inte kontrolleras. Försök igen.' }];
+      if (editId && !currentRecipes.some((recipe) => recipe.id === editId)) {
+        return [{ message: 'Receptet finns inte längre i receptlistan.' }];
+      }
+
+      // Läs privata källor på nytt för just det receptunderlag som ska skickas.
+      const currentSources = await sourceLoader.load();
+      if (!isActive.current) return [];
+      const issues = checkRecipeSave(
+        data, currentRecipes, currentSources, editId, acknowledgedTitle, importedDraft?.data.requestedUrl
       );
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (issues.length > 0) return issues;
+
+      if (!editId && !createId.current) createId.current = generateRecipeId();
+      const saved = editId ? await updateRecipe(editId, data) : await addRecipe(data, createId.current);
+      if (isActive.current) {
+        returnTarget.current = { recipeId: saved.id };
+        closeForm();
+        showFeedback(editId ? `Receptet ”${saved.title}” har uppdaterats!` : `Receptet ”${saved.title}” har skapats!`);
+        if (data.importedFromUrl) void sourceLoader.load();
+      }
+      return [];
+    } catch (error) {
+      if (!isActive.current) return [];
+      if (!editId && createId.current && shouldResyncAfterWriteError(error)) {
+        setUncertainCreate({
+          id: createId.current,
+          confirmed: error instanceof RecipeServiceError && error.code === 'CONFIRMED_INVALID_RESPONSE',
+        });
+      }
+      const message = error instanceof RecipeServiceError ? error.message : 'Det gick inte att spara receptet. Försök igen.';
+      return [{ field: message.includes('(slug)') ? 'slug' : undefined, message }];
     } finally {
-      setIsSubmitting(false);
+      operationLock.release();
+      if (isActive.current) setIsSubmitting(false);
     }
   };
 
-  // Uppdatera befintligt recept (inväntar databasbekräftelse och bevarar formuläret vid fel)
-  const handleEditSubmit = async (data: Omit<Recipe, 'id' | 'createdAt'>) => {
-    if (!editingRecipe || isSubmitting) return;
+  const handleCheckCreate = async () => {
+    if (!uncertainCreate || !operationLock.acquire()) return;
     setIsSubmitting(true);
-    setActionError(null);
-
+    setSaveNotice(null);
     try {
-      await updateRecipe(editingRecipe.id, data);
-      resetFormState();
-      setView('list');
-      showFeedback(`Receptet "${data.title}" har uppdaterats!`);
-    } catch (err) {
-      setActionError(
-        err instanceof Error ? err.message : 'Det gick inte att uppdatera receptet.'
-      );
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const currentRecipes = await refreshRecipes();
+      if (!isActive.current) return;
+      const result = checkUncertainCreate(uncertainCreate, currentRecipes);
+      if (result === 'unavailable') {
+        setSaveNotice('Receptlistan kunde inte kontrolleras. Försök kontrollera sparningen igen.');
+        return;
+      }
+      if (result === 'found') {
+        returnTarget.current = { recipeId: uncertainCreate.id };
+        setUncertainCreate(null);
+        setCreateWasSaved(true);
+        setSaveNotice('Receptet finns i databasen. Gå tillbaka till listan för att redigera det sparade receptet.');
+        void sourceLoader.load();
+      } else if (result === 'confirmed-missing') {
+        setSaveNotice('Sparningen bekräftades, men receptet kunde inte hittas. Kontrollera sparningen igen.');
+      } else {
+        // Ett uttryckligt nytt försök använder samma ID som den osäkra skrivningen.
+        setUncertainCreate(null);
+        setSaveNotice('Receptet hittades inte. Du kan välja Skapa recept för att försöka igen.');
+      }
+    } catch {
+      if (isActive.current) {
+        setSaveNotice('Receptlistan kunde inte kontrolleras. Försök kontrollera sparningen igen.');
+      }
     } finally {
-      setIsSubmitting(false);
+      operationLock.release();
+      if (isActive.current) setIsSubmitting(false);
     }
   };
 
   // Bekräfta radering (håller dialogen öppen med felmeddelande om raderingen misslyckas)
   const handleConfirmDelete = async () => {
-    if (!deletingRecipe || isDeleting) return;
+    if (!deletingRecipe || !operationLock.acquire()) return;
     setIsDeleting(true);
-    setDeleteError(null);
 
     try {
+      if (deleteError) {
+        const currentRecipes = await refreshRecipes();
+        if (!isActive.current) return;
+        if (!currentRecipes) {
+          setDeleteError('Receptlistan kunde inte kontrolleras. Försök igen.');
+          return;
+        }
+        if (!currentRecipes.some((recipe) => recipe.id === deletingRecipe.id)) {
+          setDeletingRecipe(null);
+          showFeedback('Receptet finns inte längre i receptlistan.');
+          void sourceLoader.load();
+          return;
+        }
+      }
+      setDeleteError(null);
       const deletedTitle = deletingRecipe.title;
       await deleteRecipe(deletingRecipe.id);
+      if (!isActive.current) return;
       setDeletingRecipe(null);
       showFeedback(`Receptet "${deletedTitle}" raderades.`);
+      void sourceLoader.load();
     } catch (err) {
-      setDeleteError(
-        err instanceof Error ? err.message : 'Det gick inte att radera receptet.'
+      if (isActive.current) setDeleteError(
+        err instanceof RecipeServiceError ? err.message : 'Det gick inte att radera receptet. Försök igen.'
       );
     } finally {
-      setIsDeleting(false);
+      operationLock.release();
+      if (isActive.current) setIsDeleting(false);
     }
   };
 
@@ -172,7 +312,7 @@ export default function AdminPage() {
   );
 
   return (
-    <div className="container" style={{ paddingBlock: 'var(--space-2xl)' }}>
+    <div className={`container ${styles.page}`}>
       <header className={styles.header}>
         <div className={styles.titleRow}>
           <h1 className={styles.title}>Receptadministration</h1>
@@ -181,7 +321,10 @@ export default function AdminPage() {
             <button
               type="button"
               className={styles.resetButton}
-              onClick={handleCancelForm}
+              onClick={(event) => {
+                event.currentTarget.focus();
+                handleCancelForm();
+              }}
               disabled={isSubmitting}
             >
               ← Tillbaka till receptlistan
@@ -202,27 +345,20 @@ export default function AdminPage() {
         </div>
 
         {feedbackMessage && (
-          <div
-            style={{
-              padding: 'var(--space-sm) var(--space-md)',
-              backgroundColor: '#e3f3e3',
-              color: '#246b24',
-              borderRadius: 'var(--radius-sm)',
-              fontWeight: 'var(--font-weight-medium)',
-            }}
-            role="status"
-          >
+          <div className={styles.feedback} role="status">
             ✓ {feedbackMessage}
           </div>
         )}
 
-        {actionError && (
+        {view !== 'list' && recipesWarning}
+        {(view === 'list' || view === 'import') && sources.status === 'error' && (
           <div className={styles.warningBanner} role="alert">
-            <span aria-hidden="true">⚠️</span>
-            <div>{actionError}</div>
+            <p>Privata receptkällor kunde inte hämtas.</p>
+            <button type="button" className={styles.resetButton} onClick={() => void sourceLoader.load()}>
+              Försök igen
+            </button>
           </div>
         )}
-        {view !== 'list' && recipesWarning}
       </header>
 
       {/* Importvy */}
@@ -236,49 +372,56 @@ export default function AdminPage() {
       {/* Formulärvy (Skapa eller Redigera) */}
       {view === 'create' && (
         <section aria-labelledby="form-heading">
-          <h2 id="form-heading" style={{ marginBlockEnd: 'var(--space-md)' }}>
+          <h2 id="form-heading" className={styles.formHeading}>
             {importedDraft ? 'Granska importerat recept' : 'Skapa nytt recept'}
           </h2>
 
-          {duplicateRecipe && (
-            <div className={styles.warningBanner} role="alert">
-              <span aria-hidden="true">⚠️</span>
-              <div>
-                <strong>Möjlig dubblett:</strong> Det finns redan ett liknande recept i din samling (
-                <em>"{duplicateRecipe.title}"</em>). Kontrollera innan du sparar som ett nytt recept.
-              </div>
-            </div>
-          )}
-
-          {importMissingFields.length > 0 && (
+          {importedDraft && importedDraft.missingFields.length > 0 && (
             <div className={styles.warningBanner} role="status">
               <span aria-hidden="true">ℹ️</span>
               <div>
                 <strong>Information att komplettera:</strong> Följande uppgifter kunde inte hämtas
-                automatiskt från länken: {importMissingFields.join(', ')}. Fyll i dem nedan innan du
+                automatiskt från länken: {importedDraft.missingFields.join(', ')}. Fyll i dem nedan innan du
                 sparar.
               </div>
             </div>
           )}
 
+          {saveNotice && <p className={styles.warningBanner} role="status">{saveNotice}</p>}
+          {uncertainCreate && (
+            <Button type="button" onClick={() => void handleCheckCreate()} disabled={isSubmitting}>
+              {isSubmitting ? 'Kontrollerar sparningen…' : 'Kontrollera sparningen'}
+            </Button>
+          )}
           <RecipeForm
-            key={importedDraft ? `import-${importedDraft.importedFromUrl}` : 'new-recipe'}
-            initialData={importedDraft}
-            onSubmit={handleCreateSubmit}
+            key={importedDraft?.id ?? 'new-recipe'}
+            initialData={importedDraft?.data}
+            requestedUrl={importedDraft?.data.requestedUrl}
+            recipes={recipes}
+            sources={sources}
+            onRetrySources={() => void sourceLoader.load()}
+            onSubmit={handleSave}
+            onDirtyChange={setIsDirty}
             onCancel={handleCancelForm}
             isSubmitting={isSubmitting}
+            saveBlocked={Boolean(uncertainCreate) || createWasSaved}
           />
         </section>
       )}
 
       {view === 'edit' && editingRecipe && (
         <section aria-labelledby="form-heading">
-          <h2 id="form-heading" style={{ marginBlockEnd: 'var(--space-md)' }}>
+          <h2 id="form-heading" className={styles.formHeading}>
             Redigera "{editingRecipe.title}"
           </h2>
           <RecipeForm
+            key={editingRecipe.id}
             initialData={editingRecipe}
-            onSubmit={handleEditSubmit}
+            recipes={recipes}
+            sources={sources}
+            onRetrySources={() => void sourceLoader.load()}
+            onSubmit={handleSave}
+            onDirtyChange={setIsDirty}
             onCancel={handleCancelForm}
             isSubmitting={isSubmitting}
           />
@@ -290,11 +433,11 @@ export default function AdminPage() {
         <>
           <div className={styles.toolbar}>
             <div className={styles.toolbarActions}>
-              <Button variant="primary" onClick={handleStartCreate}>
+              <Button ref={createButton} variant="primary" onClick={handleStartCreate}>
                 + Skapa nytt recept
               </Button>
 
-              <Button variant="secondary" onClick={handleStartImport}>
+              <Button ref={importButton} variant="secondary" onClick={handleStartImport}>
                 Importera via länk
               </Button>
             </div>
@@ -309,7 +452,20 @@ export default function AdminPage() {
           ) : !recipesError && recipes.length === 0 ? (
             <p role="status">Det finns inga recept i databasen ännu.</p>
           ) : (
-            <div className={styles.tableContainer}>
+            <>
+            {tableOverflows && (
+              <p id="recipe-table-scroll-hint" className={styles.tableHint}>
+                Rulla åt sidan för att se alla kolumner. Använd piltangenterna när tabellen har fokus.
+              </p>
+            )}
+            <div
+              ref={observeRecipeTable}
+              className={styles.tableContainer}
+              role="region"
+              aria-label="Recepttabell"
+              aria-describedby={tableOverflows ? 'recipe-table-scroll-hint' : undefined}
+              tabIndex={tableOverflows ? 0 : undefined}
+            >
             <table className={styles.table}>
               <thead>
                 <tr>
@@ -352,7 +508,7 @@ export default function AdminPage() {
                       {recipe.isFeatured ? (
                         <span className={styles.badgeFeatured}>★ Utvald</span>
                       ) : (
-                        <span style={{ color: 'var(--color-text-light)' }}>Nej</span>
+                        <span className={styles.mutedText}>Nej</span>
                       )}
                     </td>
 
@@ -361,6 +517,7 @@ export default function AdminPage() {
                         <button
                           type="button"
                           className={styles.editButton}
+                          id={`admin-edit-${recipe.id}`}
                           onClick={() => handleStartEdit(recipe)}
                           aria-label={`Redigera ${recipe.title}`}
                         >
@@ -370,7 +527,8 @@ export default function AdminPage() {
                         <button
                           type="button"
                           className={styles.deleteButton}
-                          onClick={() => {
+                          onClick={(event) => {
+                            event.currentTarget.focus();
                             setDeleteError(null);
                             setDeletingRecipe(recipe);
                           }}
@@ -385,8 +543,25 @@ export default function AdminPage() {
               </tbody>
             </table>
           </div>
+            </>
           )}
         </>
+      )}
+
+      {confirmDiscard && (
+        <ConfirmDialog
+          isOpen
+          title={importedDraft ? 'Osparat importerat utkast' : 'Osparade ändringar'}
+          message={importedDraft
+            ? 'Det importerade utkastet har inte sparats. Vill du lämna formuläret och kasta utkastet?'
+            : 'Du har ändringar som inte har sparats. Vill du lämna formuläret ändå?'}
+          confirmLabel="Lämna utan att spara"
+          cancelLabel="Fortsätt redigera"
+          initialFocus="cancel"
+          onRestoreFallbackFocus={restoreFormFocus}
+          onConfirm={closeForm}
+          onCancel={() => setConfirmDiscard(false)}
+        />
       )}
 
       {/* Bekräftelsedialog vid radering */}
@@ -398,11 +573,12 @@ export default function AdminPage() {
           confirmLabel="Ja, radera receptet"
           cancelLabel="Avbryt"
           variant="danger"
+          onRestoreFallbackFocus={restoreListFocus}
           isLoading={isDeleting}
           errorMessage={deleteError}
           onConfirm={() => void handleConfirmDelete()}
           onCancel={() => {
-            if (!isDeleting) {
+            if (!operationLock.busy) {
               setDeleteError(null);
               setDeletingRecipe(null);
             }

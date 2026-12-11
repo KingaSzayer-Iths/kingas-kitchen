@@ -12,6 +12,27 @@
   box-shadow: var(--shadow-sm);
 }
 
+.formFields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.helpText {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.fieldError {
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
 .section {
   display: flex;
   flex-direction: column;
@@ -33,17 +54,17 @@
 
 .row {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-md);
 }
 
-@media (min-width: 640px) {
+@media (min-width: 40rem) {
   .row2 {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .row3 {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -51,6 +72,12 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2xs);
+  min-inline-size: 0;
+}
+
+.featuredField {
+  justify-content: center;
+  padding-block-start: var(--space-md);
 }
 
 .label {
@@ -68,7 +95,8 @@
 .input,
 .select,
 .textarea {
-  width: 100%;
+  inline-size: 100%;
+  min-inline-size: 0;
   padding-block: var(--space-xs);
   padding-inline: var(--space-sm);
   background-color: var(--color-bg);
@@ -79,17 +107,15 @@
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
-.input:focus,
-.select:focus,
-.textarea:focus {
+.input:focus-visible,
+.select:focus-visible,
+.textarea:focus-visible {
   border-color: var(--color-primary);
-  outline: none;
-  box-shadow: 0 0 0 3px var(--color-accent-lavender);
 }
 
 .textarea {
   resize: vertical;
-  min-height: 5rem;
+  min-block-size: 5rem;
 }
 
 /* Bildförhandsgranskning */
@@ -101,8 +127,8 @@
 }
 
 .previewImage {
-  width: 100%;
-  max-width: 320px;
+  inline-size: 100%;
+  max-inline-size: 20rem;
   aspect-ratio: 16 / 10;
   border-radius: var(--radius-md);
   object-fit: cover;
@@ -112,7 +138,7 @@
 /* Checkboxar för tillfällen */
 .checkboxGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.75rem), 1fr));
   gap: var(--space-xs);
 }
 
@@ -122,6 +148,7 @@
   gap: var(--space-2xs);
   font-size: var(--font-size-sm);
   cursor: pointer;
+  overflow-wrap: anywhere;
 }
 
 /* Dynamisk ingredienslista */
@@ -133,9 +160,28 @@
 
 .ingredientRow {
   display: grid;
-  grid-template-columns: 80px 80px 1fr 36px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-areas: 'amount amount unit unit' 'name name name remove';
   gap: var(--space-xs);
-  align-items: center;
+  align-items: end;
+}
+
+.ingredientAmount { grid-area: amount; }
+.ingredientUnit { grid-area: unit; }
+.ingredientName { grid-area: name; }
+.ingredientRow > .removeRowButton { grid-area: remove; justify-self: end; }
+
+@media (min-width: 40rem) {
+  .ingredientRow {
+    grid-template-columns: minmax(6.5rem, 0.45fr) minmax(7.5rem, 0.55fr) minmax(0, 1fr) 2.25rem;
+    grid-template-areas: 'amount unit name remove';
+  }
+}
+
+.sourceField {
+  min-block-size: 3.5rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .instructionRow {
@@ -148,8 +194,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 2rem;
-  height: 2rem;
+  inline-size: var(--space-xl);
+  block-size: var(--space-xl);
   border-radius: var(--radius-full);
   background-color: var(--color-accent-pink);
   color: var(--color-primary);
@@ -163,8 +209,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
   border-radius: var(--radius-sm);
   background-color: transparent;
   color: var(--color-text-light);
@@ -202,31 +248,34 @@
   transition: background-color var(--transition-fast);
 }
 
-.addRowButton:hover {
+.addRowButton:hover:not(:disabled) {
   background-color: var(--color-accent-pink);
+  color: var(--color-text);
 }
 
 /* Felmeddelandelåda */
 .errorBox {
   padding: var(--space-md);
-  background-color: #fdf0f0;
-  border: 1px solid #f8c8c8;
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-favorite);
   border-radius: var(--radius-md);
-  color: #9e2a2b;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
   font-size: var(--font-size-sm);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-2xs);
 }
 
 .errorList {
   padding-inline-start: var(--space-md);
-  margin-block-start: 4px;
+  margin-block-start: var(--space-2xs);
 }
 
 /* Åtgärdsknappar */
 .formActions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-md);
@@ -245,7 +294,7 @@
   transition: background-color var(--transition-fast);
 }
 
-.cancelBtn:hover {
+.cancelBtn:hover:not(:disabled) {
   background-color: var(--color-bg);
 }
 
@@ -265,7 +314,18 @@
   transition: background-color var(--transition-fast), transform var(--transition-fast);
 }
 
-.submitBtn:hover {
+.submitBtn:hover:not(:disabled) {
   background-color: var(--color-primary-hover);
-  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .submitBtn:hover:not(:disabled) {
+    transform: translateY(-0.125rem);
+  }
+}
+
+.cancelBtn:disabled,
+.submitBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }

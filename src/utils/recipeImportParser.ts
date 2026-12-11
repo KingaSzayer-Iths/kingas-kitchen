@@ -2,14 +2,16 @@
 // Klientlogik för URL-validering, tolkning av Schema.org/Recipe (JSON-LD),
 // XSS-sanering av text/bilder, ingrediensparsning och dubblettkontroll.
 
-import type { Ingredient, Recipe } from '../types/recipe';
+import type { Ingredient, Recipe, RecipeSource, RecipeWriteData } from '../types/recipe';
+import { isRecipeServings, isRecipeTime } from './recipeNumbers';
 
-export type ImportedRecipeDraft = Partial<Omit<Recipe, 'id' | 'createdAt'>> & {
+export type ImportedRecipeDraft = Partial<RecipeWriteData> & {
   title: string;
   description: string;
   ingredients: Ingredient[];
   instructions: string[];
   importedFromUrl: string;
+  requestedUrl?: string;
 };
 
 export interface ParsedRecipeResult {
@@ -95,7 +97,7 @@ const UNICODE_FRACTIONS: Record<string, number> = {
 };
 
 /**
- * Validerar att en inmatad URL är giltig och säker innan den skickas vidare.
+ * Kontrollerar format och vissa lokala adresser i klienten. Servern ansvarar för SSRF-skyddet.
  */
 export function validateRecipeUrl(rawUrl: string): { valid: boolean; normalizedUrl?: string; error?: string } {
   const trimmed = rawUrl.trim();
@@ -120,6 +122,10 @@ export function validateRecipeUrl(rawUrl: string): { valid: boolean; normalizedU
     };
   }
 
+  if (!/^https?:\/\/[^/\\]/i.test(trimmed) || /[\s\\]/.test(trimmed)) {
+    return { valid: false, error: 'Ogiltig webbadress. Kontrollera att länken är fullständig.' };
+  }
+
   if (parsed.username || parsed.password) {
     return {
       valid: false,
@@ -131,7 +137,7 @@ export function validateRecipeUrl(rawUrl: string): { valid: boolean; normalizedU
   if (
     host === 'localhost' ||
     host === '127.0.0.1' ||
-    host === '::1' ||
+    host === '[::1]' ||
     host.endsWith('.local') ||
     host.endsWith('.internal')
   ) {
@@ -145,25 +151,22 @@ export function validateRecipeUrl(rawUrl: string): { valid: boolean; normalizedU
 }
 
 /**
- * Normaliserar URL för dubblettjämförelse (tar bort spårningsparametrar och fragment).
+ * Tar bort spårning och fragment. Parametrarnas ordning bevaras eftersom den kan ha betydelse.
  */
-export function normalizeUrlForComparison(rawUrl: string): string {
-  try {
-    const parsed = new URL(rawUrl.trim());
-    parsed.hash = '';
-    const paramsToDrop: string[] = [];
-    parsed.searchParams.forEach((_, key) => {
-      const lower = key.toLowerCase();
-      if (lower.startsWith('utm_') || lower === 'fbclid' || lower === 'gclid') {
-        paramsToDrop.push(key);
-      }
-    });
-    paramsToDrop.forEach((key) => parsed.searchParams.delete(key));
-    const pathname = parsed.pathname.replace(/\/+$/, '') || '/';
-    return `${parsed.protocol}//${parsed.hostname.toLowerCase()}${pathname}${parsed.search}`;
-  } catch {
-    return rawUrl.trim().toLowerCase();
+export function normalizeUrlForComparison(rawUrl: string): string | undefined {
+  const { normalizedUrl } = validateRecipeUrl(rawUrl);
+  if (!normalizedUrl) return;
+
+  const parsed = new URL(normalizedUrl);
+  const params = new URLSearchParams();
+  for (const [key, value] of parsed.searchParams) {
+    const lower = key.toLowerCase();
+    if (!lower.startsWith('utm_') && lower !== 'fbclid' && lower !== 'gclid') {
+      params.append(key, value);
+    }
   }
+  const query = params.toString();
+  return `${parsed.origin}${parsed.pathname}${query ? `?${query}` : ''}`;
 }
 
 /**
@@ -234,7 +237,8 @@ export function sanitizeImageUrl(rawImage: unknown, baseUrl: string): string | u
 
   try {
     const resolvedUrl = new URL(trimmed, baseUrl);
-    if (resolvedUrl.protocol !== 'https:' && resolvedUrl.protocol !== 'http:') {
+    if ((resolvedUrl.protocol !== 'https:' && resolvedUrl.protocol !== 'http:') ||
+        resolvedUrl.username || resolvedUrl.password) {
       return undefined;
     }
     return resolvedUrl.toString();
@@ -247,9 +251,7 @@ export function sanitizeImageUrl(rawImage: unknown, baseUrl: string): string | u
  * Tolkar ISO 8601-varaktighet (t.ex. PT1H30M) eller siffersträng till antal minuter.
  */
 export function parseDurationMinutes(value: unknown): number | undefined {
-  if (typeof value === 'number' && Number.isFinite(value) && value >= 0) {
-    return Math.round(value);
-  }
+  if (isRecipeTime(value)) return value;
   if (typeof value !== 'string') return undefined;
 
   const trimmed = value.trim();
@@ -257,19 +259,20 @@ export function parseDurationMinutes(value: unknown): number | undefined {
 
   // ISO 8601: t.ex. P0DT1H30M eller PT45M
   const isoMatch = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/i.exec(trimmed);
-  if (isoMatch) {
+  if (isoMatch?.slice(1).some(Boolean)) {
     const days = Number(isoMatch[1] || 0);
     const hours = Number(isoMatch[2] || 0);
     const minutes = Number(isoMatch[3] || 0);
     const seconds = Number(isoMatch[4] || 0);
     const total = days * 1440 + hours * 60 + minutes + (seconds > 0 ? Math.ceil(seconds / 60) : 0);
-    return total > 0 ? total : 0;
+    return isRecipeTime(total) ? total : undefined;
   }
 
   // Fallback om webbplatsen skickar t.ex. "30" eller "45 min"
-  const numMatch = /(\d+)/.exec(trimmed);
+  const numMatch = /^(\d+)(?:\s*min(?:ut(?:er)?)?)?$/i.exec(trimmed);
   if (numMatch) {
-    return Number(numMatch[1]);
+    const minutes = Number(numMatch[1]);
+    return isRecipeTime(minutes) ? minutes : undefined;
   }
 
   return undefined;
@@ -279,9 +282,7 @@ export function parseDurationMinutes(value: unknown): number | undefined {
  * Tolkar antal portioner från sträng, tal eller array (t.ex. "4 portioner" -> 4).
  */
 export function parseServings(value: unknown): number | undefined {
-  if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
-    return Math.round(value);
-  }
+  if (isRecipeServings(value)) return value;
   if (Array.isArray(value)) {
     for (const entry of value) {
       const parsed = parseServings(entry);
@@ -290,10 +291,10 @@ export function parseServings(value: unknown): number | undefined {
     return undefined;
   }
   if (typeof value === 'string') {
-    const match = /(\d+)/.exec(value);
+    const match = /^\s*(\d+)(?:\s+[^\d].*)?\s*$/.exec(value);
     if (match) {
       const parsed = Number(match[1]);
-      if (parsed > 0 && parsed <= 100) return parsed;
+      if (isRecipeServings(parsed)) return parsed;
     }
   }
   return undefined;
@@ -490,7 +491,7 @@ function findRecipeNode(nodes: unknown[]): Record<string, unknown> | null {
 }
 
 /**
- * Bygger ett komplett, validerat receptutkast från serverns JSON-LD-svar.
+ * Bygger ett redigerbart receptutkast och listar fält som behöver kompletteras.
  */
 export function buildImportedRecipeDraft(
   jsonLdObjects: unknown[],
@@ -522,22 +523,16 @@ export function buildImportedRecipeDraft(
   const servings = parseServings(recipeNode.recipeYield);
   if (!servings) missingFields.push('Antal portioner');
 
-  let prepTimeMinutes = parseDurationMinutes(recipeNode.prepTime);
-  let cookTimeMinutes = parseDurationMinutes(recipeNode.cookTime);
-  const totalTimeMinutes = parseDurationMinutes(recipeNode.totalTime);
-
-  // Om bara totaltid anges, lägg den i tillagningstid så att totaltiden inte tappas bort
-  if (
-    totalTimeMinutes !== undefined &&
-    prepTimeMinutes === undefined &&
-    cookTimeMinutes === undefined
-  ) {
-    prepTimeMinutes = 0;
-    cookTimeMinutes = totalTimeMinutes;
-  }
-
-  if (prepTimeMinutes === undefined && cookTimeMinutes === undefined) {
-    missingFields.push('Tillagningstider');
+  const prepTimeMinutes = parseDurationMinutes(recipeNode.prepTime);
+  const cookTimeMinutes = parseDurationMinutes(recipeNode.cookTime);
+  if (prepTimeMinutes === undefined) missingFields.push('Förberedelsetid');
+  if (cookTimeMinutes === undefined) missingFields.push('Tillagningstid');
+  const total = prepTimeMinutes !== undefined && cookTimeMinutes !== undefined
+    ? prepTimeMinutes + cookTimeMinutes
+    : undefined;
+  const totalTimeMinutes = isRecipeTime(total) ? total : undefined;
+  if (total !== undefined && totalTimeMinutes === undefined) {
+    missingFields.push('Totaltid (justera förberedelsetid eller tillagningstid)');
   }
 
   // Ingredienser
@@ -548,7 +543,7 @@ export function buildImportedRecipeDraft(
       : [];
 
   const ingredients = rawIngredients
-    .map((line, idx) => parseIngredientLine(String(line ?? ''), idx))
+    .map((line, idx) => typeof line === 'string' ? parseIngredientLine(line, idx) : null)
     .filter((item): item is Ingredient => item !== null);
 
   if (ingredients.length === 0) missingFields.push('Ingredienser');
@@ -571,9 +566,7 @@ export function buildImportedRecipeDraft(
     servings,
     prepTimeMinutes,
     cookTimeMinutes,
-    totalTimeMinutes:
-      totalTimeMinutes ??
-      ((prepTimeMinutes ?? 0) + (cookTimeMinutes ?? 0) || undefined),
+    totalTimeMinutes,
     ingredients,
     instructions,
     servingTips,
@@ -586,30 +579,31 @@ export function buildImportedRecipeDraft(
 /**
  * Kontrollerar om ett importerat recept redan verkar finnas i användarens samling.
  */
-export function findDuplicateRecipe(
-  draft: ImportedRecipeDraft,
-  existingRecipes: Recipe[]
-): Recipe | null {
-  const normalizedDraftUrl = normalizeUrlForComparison(draft.importedFromUrl);
-  const draftSlug = (draft.slug || createRecipeSlug(draft.title)).toLowerCase();
-  const draftTitle = draft.title.trim().toLowerCase();
+export function findRecipeDuplicates(
+  candidate: { title: string; slug: string; importedFromUrl?: string },
+  recipes: Recipe[],
+  sources?: RecipeSource[],
+  ownId?: string
+) {
+  const sourceKey = candidate.importedFromUrl && normalizeUrlForComparison(candidate.importedFromUrl);
+  const slugKey = candidate.slug.trim().toLowerCase();
+  const titleKey = normalizeRecipeTitle(candidate.title);
+  const others = recipes.filter((recipe) => recipe.id !== ownId);
+  return {
+    sourceUnchecked: Boolean(candidate.importedFromUrl && !sources),
+    sourceId: sourceKey
+      ? sources?.find((source) => source.recipeId !== ownId &&
+          normalizeUrlForComparison(source.importedFromUrl) === sourceKey)?.recipeId
+      : undefined,
+    slug: slugKey ? others.find((recipe) => recipe.slug.trim().toLowerCase() === slugKey) : undefined,
+    title: titleKey ? others.find((recipe) => normalizeRecipeTitle(recipe.title) === titleKey) : undefined,
+  };
+}
 
-  for (const recipe of existingRecipes) {
-    if (
-      recipe.importedFromUrl &&
-      normalizeUrlForComparison(recipe.importedFromUrl) === normalizedDraftUrl
-    ) {
-      return recipe;
-    }
+function normalizeRecipeTitle(title: string): string {
+  return title.trim().replace(/\s+/g, ' ').toLowerCase();
+}
 
-    if (draftSlug && recipe.slug.toLowerCase() === draftSlug) {
-      return recipe;
-    }
-
-    if (draftTitle && recipe.title.trim().toLowerCase() === draftTitle) {
-      return recipe;
-    }
-  }
-
-  return null;
+export function titleAcknowledgement(match: Pick<Recipe, 'id' | 'title'>, title: string): string {
+  return JSON.stringify([match.id, match.title, title.trim()]);
 }

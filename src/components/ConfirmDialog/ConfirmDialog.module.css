@@ -4,28 +4,45 @@
 .backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(30, 25, 45, 0.6);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
   padding: var(--space-md);
-  z-index: 1000;
+  overflow: auto;
+}
+
+.backdrop[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.backdrop::backdrop {
+  background-color: rgba(30, 25, 45, 0.6);
+  backdrop-filter: blur(0.25rem);
   animation: fadeIn 200ms ease;
 }
 
 .dialog {
-  width: 100%;
-  max-width: 460px;
+  min-inline-size: 0;
+  inline-size: 100%;
+  max-inline-size: 28.75rem;
+  margin-block: auto;
+  margin-inline: auto;
   background-color: var(--color-surface);
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
   box-shadow: var(--shadow-lg);
-  padding: var(--space-xl);
+  padding: clamp(var(--space-md), 5vw, var(--space-xl));
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
   animation: scaleIn 200ms ease;
+  overflow-wrap: anywhere;
 }
 
 .title {
@@ -42,11 +59,19 @@
 }
 
 .actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-sm);
   margin-block-start: var(--space-xs);
+}
+
+@media (min-width: 30rem) {
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+  }
 }
 
 .cancelButton {
@@ -61,7 +86,7 @@
   transition: background-color var(--transition-fast);
 }
 
-.cancelButton:hover {
+.cancelButton:hover:not(:disabled) {
   background-color: var(--color-bg);
 }
 
@@ -74,20 +99,40 @@
   color: var(--color-primary-contrast);
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
-  transition: opacity var(--transition-fast);
+  transition: background-color var(--transition-fast);
 }
 
-.confirmButton:hover {
-  opacity: 0.9;
+.confirmButton:hover:not(:disabled) {
+  background-color: var(--color-primary-hover);
 }
 
 .danger {
-  background-color: var(--color-favorite);
-  color: #ffffff;
+  background-color: var(--color-danger);
+  color: var(--color-danger-contrast);
 }
 
-.danger:hover {
-  opacity: 0.9;
+.danger:hover:not(:disabled) {
+  background-color: var(--color-danger-hover);
+}
+
+.cancelButton:disabled,
+.confirmButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.error {
+  color: var(--color-text);
+  border-inline-start: 0.2rem solid var(--color-favorite);
+  padding-inline-start: var(--space-sm);
+  font-size: var(--font-size-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Den globala regeln omfattar inte ::backdrop. */
+  .backdrop::backdrop {
+    animation: none;
+  }
 }
 
 @keyframes fadeIn {

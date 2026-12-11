@@ -10,10 +10,17 @@ import {
   validateRecipeForWrite,
   RecipeValidationError,
 } from '../utils/recipeMapper';
-import type { Recipe, RecipeSource } from '../types/recipe';
+import type { Recipe, RecipeSource, RecipeWriteInput } from '../types/recipe';
 
 const DEFAULT_PAGE_SIZE = 500;
 const MAX_PAGINATION_PAGES = 200;
+// Kolumnlistan begränsar vilka uppgifter som kan lämna den publika läsvägen.
+const PUBLIC_RECIPE_COLUMNS = `
+  id, slug, title, description, category, subcategory, occasions,
+  prep_time_minutes, cook_time_minutes, total_time_minutes, servings,
+  difficulty, image_url, image_alt, is_featured, ingredients, instructions,
+  serving_tips, default_rating, created_at
+`;
 
 export type RecipeServiceErrorCode =
   | 'FETCH_FAILED'
@@ -130,18 +137,23 @@ async function fetchAllPaginated<TRow, TItem>(
   mapAndDedupeKey: (row: TRow) => { key: string; item: TItem },
   logContext: string,
   readErrorMessage: string,
-  invalidDataMessage: string
+  invalidDataMessage: string,
+  signal?: AbortSignal
 ): Promise<TItem[]> {
   const collected: TItem[] = [];
   const seenKeys = new Set<string>();
   let from = 0;
+  let expectedCount: number | null = null;
 
   for (let page = 0; page < MAX_PAGINATION_PAGES; page += 1) {
+    signal?.throwIfAborted();
     const to = from + DEFAULT_PAGE_SIZE - 1;
     const { data, count, error } = await fetchPage(from, to).catch(() => {
+      signal?.throwIfAborted();
       console.error(logContext, 'FETCH_FAILED');
       throw new RecipeServiceError('FETCH_FAILED', readErrorMessage);
     });
+    signal?.throwIfAborted();
 
     if (error) {
       const failure = classifySupabaseReadError(error, readErrorMessage);
@@ -150,7 +162,13 @@ async function fetchAllPaginated<TRow, TItem>(
     }
 
     const rows = data ?? [];
+    // Supabase kan ge NaN om Content-Range innehåller ett okänt totalantal (*).
+    if (count !== null && Number.isSafeInteger(count) && count >= 0) expectedCount = count;
     if (rows.length === 0) {
+      if (expectedCount !== null && from < expectedCount) {
+        console.error(logContext, 'Ofullständig paginering.');
+        throw new RecipeServiceError('FETCH_FAILED', readErrorMessage);
+      }
       return collected;
     }
 
@@ -172,7 +190,7 @@ async function fetchAllPaginated<TRow, TItem>(
     from += rows.length;
 
     // Om servern angett totalt antal och vi har hämtat fram till/förbi det är hämtningen klar
-    if (count !== null && from >= count) {
+    if (expectedCount !== null && from >= expectedCount) {
       return collected;
     }
   }
@@ -187,7 +205,7 @@ export async function getRecipes(): Promise<Recipe[]> {
     async (from, to) => {
       const { data, count, error } = await supabase
         .from('recipes')
-        .select('*', { count: 'exact' })
+        .select(PUBLIC_RECIPE_COLUMNS, { count: 'exact' })
         .order('created_at', { ascending: false })
         .order('id', { ascending: true })
         .range(from, to);
@@ -205,7 +223,7 @@ export async function getRecipes(): Promise<Recipe[]> {
 }
 
 // READ (Admin) – Hämtar privata interna receptkällor separat för dubblettkontroll
-export async function getRecipeSources(): Promise<RecipeSource[]> {
+export async function getRecipeSources(signal?: AbortSignal): Promise<RecipeSource[]> {
   try {
     await requireAdminSession();
   } catch {
@@ -217,11 +235,12 @@ export async function getRecipeSources(): Promise<RecipeSource[]> {
 
   return fetchAllPaginated(
     async (from, to) => {
-      const { data, count, error } = await supabase
+      const query = supabase
         .from('recipe_sources')
         .select('recipe_id, imported_from_url', { count: 'exact' })
         .order('recipe_id', { ascending: true })
         .range(from, to);
+      const { data, count, error } = await (signal ? query.abortSignal(signal) : query);
 
       return { data, count, error };
     },
@@ -231,12 +250,13 @@ export async function getRecipeSources(): Promise<RecipeSource[]> {
     },
     'Fel vid hämtning av privata receptkällor.',
     'Det gick inte att hämta privata receptkällor.',
-    'En privat receptkälla har ett ogiltigt format.'
+    'En privat receptkälla har ett ogiltigt format.',
+    signal
   );
 }
 
 // CREATE – Skapar ett recept och eventuell intern receptkälla via PostgreSQL-funktion
-export async function createRecipe(recipe: Recipe): Promise<Recipe> {
+export async function createRecipe(recipe: RecipeWriteInput): Promise<Recipe> {
   try {
     await requireAdminSession();
   } catch {
@@ -284,7 +304,7 @@ export async function createRecipe(recipe: Recipe): Promise<Recipe> {
 }
 
 // UPDATE – Uppdaterar ett befintligt recept och eventuell intern källa via PostgreSQL-funktion
-export async function updateRecipe(recipe: Recipe): Promise<Recipe> {
+export async function updateRecipe(recipe: RecipeWriteInput): Promise<Recipe> {
   try {
     await requireAdminSession();
   } catch {

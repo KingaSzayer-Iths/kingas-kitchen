@@ -57,10 +57,16 @@ export interface Recipe {
   ingredients: Ingredient[];
   instructions: string[];
   servingTips?: string; // Valfritt serveringstips för rätten
-  importedFromUrl?: string; // Används endast vid import och sparning av privat källa (ingår aldrig i publik lista)
   createdAt: string;
   defaultRating?: number; // Startbetyg mellan 1-5
 }
+
+// Privat skrivdata får aldrig läggas in i den publika receptlistan.
+export type RecipeWriteData = Omit<Recipe, 'id' | 'createdAt'> & {
+  importedFromUrl?: string;
+};
+
+export type RecipeWriteInput = RecipeWriteData & Pick<Recipe, 'id' | 'createdAt'>;
 
 // Separat typ för administratörens privata receptkällor
 export interface RecipeSource {

@@ -1,6 +1,6 @@
 // src/components/Button/Button.tsx
 // Återanvändbar knappkomponent som kan agera antingen som <button> eller <Link>
-import { type ReactNode, type ButtonHTMLAttributes } from 'react';
+import { type ReactNode, type ComponentPropsWithRef } from 'react';
 import { Link } from 'react-router-dom';
 import styles from './Button.module.css';
 
@@ -11,7 +11,7 @@ interface CommonButtonProps {
   className?: string;
 }
 
-interface AsButtonProps extends CommonButtonProps, Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
+interface AsButtonProps extends CommonButtonProps, Omit<ComponentPropsWithRef<'button'>, 'children'> {
   to?: never;
 }
 
@@ -44,7 +44,7 @@ export default function Button({
   }
 
   // Annars renderas en standard HTML-knapp
-  const buttonProps = rest as ButtonHTMLAttributes<HTMLButtonElement>;
+  const buttonProps = rest as ComponentPropsWithRef<'button'>;
   return (
     <button type={buttonProps.type || 'button'} className={combinedClassName} {...buttonProps}>
       {children}

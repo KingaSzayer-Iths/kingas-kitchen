@@ -5,9 +5,12 @@
 import { CATEGORIES } from '../data/categories';
 import { OCCASIONS } from '../data/occasions';
 import { validateRecipeUrl } from './recipeImportParser';
+import { isRecipeServings, isRecipeTime } from './recipeNumbers';
 import type {
   Recipe,
   RecipeSource,
+  RecipeWriteData,
+  RecipeWriteInput,
   Ingredient,
   MainCategory,
   Occasion,
@@ -25,9 +28,12 @@ const VALID_OCCASIONS = new Set<string>(OCCASIONS.map((occasion) => occasion.nam
 const VALID_DIFFICULTIES: readonly Difficulty[] = ['Lätt', 'Medel', 'Avancerad'];
 
 export class RecipeValidationError extends Error {
-  constructor(message: string) {
+  readonly field?: keyof RecipeWriteData;
+
+  constructor(message: string, field?: keyof RecipeWriteData) {
     super(message);
     this.name = 'RecipeValidationError';
+    this.field = field;
   }
 }
 
@@ -71,12 +77,11 @@ function preserveUnverifiedDomainValue<T>(value: unknown): T {
  */
 function parseAndValidateIngredients(
   rawIngredients: unknown,
-  recipeId: string,
   options: { strict: boolean }
 ): { ingredients: Ingredient[]; qualityWarnings: string[] } {
   if (!Array.isArray(rawIngredients)) {
     throw new RecipeValidationError(
-      `Ogiltig ingredienslista för recept "${recipeId}".`
+      'Ogiltig ingredienslista.'
     );
   }
 
@@ -86,13 +91,13 @@ function parseAndValidateIngredients(
   const ingredients = rawIngredients.map((item, index) => {
     if (!isPlainObject(item)) {
       throw new RecipeValidationError(
-        `Ogiltigt ingrediensobjekt på rad ${index + 1} i recept "${recipeId}".`
+        `Ogiltigt ingrediensobjekt på rad ${index + 1}.`
       );
     }
 
     if (typeof item.id !== 'string' || !item.id.trim()) {
       throw new RecipeValidationError(
-        `Ingrediens på rad ${index + 1} saknar giltigt ID i recept "${recipeId}".`
+        `Ingrediens på rad ${index + 1} saknar giltigt ID.`
       );
     }
 
@@ -100,16 +105,16 @@ function parseAndValidateIngredients(
     if (seenIds.has(normalizedIngId)) {
       if (options.strict) {
         throw new RecipeValidationError(
-          `Ingrediens-ID "${normalizedIngId}" förekommer flera gånger i receptet.`
+          `Ingrediens på rad ${index + 1} har samma ID som en tidigare rad. Lägg till ingrediensen på en ny rad och ta bort den gamla.`
         );
       }
-      qualityWarnings.push(`duplicerat ingrediens-ID "${normalizedIngId}"`);
+      qualityWarnings.push(`duplicerat ingrediens-ID på rad ${index + 1}`);
     }
     seenIds.add(normalizedIngId);
 
     if (typeof item.name !== 'string') {
       throw new RecipeValidationError(
-        `Ingrediens på rad ${index + 1} saknar giltig texttyp för namn i recept "${recipeId}".`
+        `Ingrediens på rad ${index + 1} saknar giltig texttyp för namn.`
       );
     }
 
@@ -126,16 +131,16 @@ function parseAndValidateIngredients(
     if (item.amount !== undefined && item.amount !== null) {
       if (typeof item.amount !== 'number' || !Number.isFinite(item.amount)) {
         throw new RecipeValidationError(
-          `Ingrediens "${item.name}" har ogiltig mängd i recept "${recipeId}".`
+          `Ingrediens på rad ${index + 1} har ogiltig mängd.`
         );
       }
       if (item.amount < 0) {
         if (options.strict) {
           throw new RecipeValidationError(
-            `Ingrediens "${item.name}" får inte ha negativ mängd.`
+            `Ingrediens på rad ${index + 1} får inte ha negativ mängd.`
           );
         }
-        qualityWarnings.push(`negativ mängd på ingrediens "${item.id}"`);
+        qualityWarnings.push(`negativ mängd på ingrediensrad ${index + 1}`);
       }
       amount = item.amount;
     }
@@ -144,7 +149,7 @@ function parseAndValidateIngredients(
     if (item.unit !== undefined && item.unit !== null) {
       if (typeof item.unit !== 'string') {
         throw new RecipeValidationError(
-          `Ingrediens "${item.name}" har ogiltig enhet i recept "${recipeId}".`
+          `Ingrediens på rad ${index + 1} har ogiltig enhet.`
         );
       }
       unit = item.unit;
@@ -198,21 +203,21 @@ function assertRecipeRowStructure(row: unknown): asserts row is RecipeRow {
   for (const field of requiredStrings) {
     if (typeof row[field] !== 'string') {
       throw new RecipeValidationError(
-        `Recept "${row.id}" har ogiltig datatyp för "${field}".`
+        `Receptet har ogiltig datatyp för "${field}".`
       );
     }
   }
 
   if (!isStringArray(row.occasions)) {
-    throw new RecipeValidationError(`Recept "${row.id}" har ogiltig lista för "occasions".`);
+    throw new RecipeValidationError(`Receptet har ogiltig lista för "occasions".`);
   }
 
   if (!isStringArray(row.instructions)) {
-    throw new RecipeValidationError(`Recept "${row.id}" har ogiltig lista för "instructions".`);
+    throw new RecipeValidationError(`Receptet har ogiltig lista för "instructions".`);
   }
 
   if (typeof row.is_featured !== 'boolean') {
-    throw new RecipeValidationError(`Recept "${row.id}" har ogiltig typ för "is_featured".`);
+    throw new RecipeValidationError(`Receptet har ogiltig typ för "is_featured".`);
   }
 
   const numberFields: Array<keyof RecipeRow> = [
@@ -225,7 +230,7 @@ function assertRecipeRowStructure(row: unknown): asserts row is RecipeRow {
     const val = row[field];
     if (typeof val !== 'number' || !Number.isFinite(val)) {
       throw new RecipeValidationError(
-        `Recept "${row.id}" har ogiltigt siffervärde för "${field}".`
+        `Receptet har ogiltigt siffervärde för "${field}".`
       );
     }
   }
@@ -235,7 +240,7 @@ function assertRecipeRowStructure(row: unknown): asserts row is RecipeRow {
     row.serving_tips !== null &&
     typeof row.serving_tips !== 'string'
   ) {
-    throw new RecipeValidationError(`Recept "${row.id}" har ogiltig typ för "serving_tips".`);
+    throw new RecipeValidationError(`Receptet har ogiltig typ för "serving_tips".`);
   }
 
   if (
@@ -243,7 +248,7 @@ function assertRecipeRowStructure(row: unknown): asserts row is RecipeRow {
     row.default_rating !== null &&
     (typeof row.default_rating !== 'number' || !Number.isFinite(row.default_rating))
   ) {
-    throw new RecipeValidationError(`Recept "${row.id}" har ogiltig typ för "default_rating".`);
+    throw new RecipeValidationError(`Receptet har ogiltig typ för "default_rating".`);
   }
 }
 
@@ -259,39 +264,38 @@ export function inspectRecipeRowDomainIssues(
   const warnings: string[] = [...ingredientWarnings];
 
   if (!isMainCategory(row.category)) {
-    warnings.push(`okänd huvudkategori "${row.category}"`);
+    warnings.push('okänd huvudkategori');
   } else {
     const catInfo = CATEGORIES.find((c) => c.name === row.category);
     if (catInfo && row.subcategory && !catInfo.subcategories.includes(row.subcategory)) {
       warnings.push(
-        `underkategori "${row.subcategory}" matchar inte standardlistan för "${row.category}"`
+        'underkategorin matchar inte huvudkategorin'
       );
     }
   }
 
-  const unknownOccasions = row.occasions.filter((occ) => !isOccasion(occ));
-  if (unknownOccasions.length > 0) {
-    warnings.push(`okända tillfällen (${unknownOccasions.join(', ')})`);
+  if (!isOccasionArray(row.occasions)) {
+    warnings.push('okända tillfällen');
   }
 
   if (!isDifficulty(row.difficulty)) {
-    warnings.push(`okänd svårighetsgrad "${row.difficulty}"`);
+    warnings.push('okänd svårighetsgrad');
   }
 
-  if (!Number.isInteger(row.servings) || row.servings <= 0) {
-    warnings.push(`ogiltigt portionsantal (${row.servings})`);
+  if (!isRecipeServings(row.servings)) {
+    warnings.push('ogiltigt portionsantal');
   }
 
-  if (!Number.isInteger(row.prep_time_minutes) || row.prep_time_minutes < 0) {
-    warnings.push(`ogiltig förberedelsetid (${row.prep_time_minutes})`);
+  if (!isRecipeTime(row.prep_time_minutes)) {
+    warnings.push('ogiltig förberedelsetid');
   }
 
-  if (!Number.isInteger(row.cook_time_minutes) || row.cook_time_minutes < 0) {
-    warnings.push(`ogiltig tillagningstid (${row.cook_time_minutes})`);
+  if (!isRecipeTime(row.cook_time_minutes)) {
+    warnings.push('ogiltig tillagningstid');
   }
 
-  if (!Number.isInteger(row.total_time_minutes) || row.total_time_minutes < 0) {
-    warnings.push(`ogiltig totaltid (${row.total_time_minutes})`);
+  if (!isRecipeTime(row.total_time_minutes)) {
+    warnings.push('ogiltig totaltid');
   }
   if (row.total_time_minutes !== row.prep_time_minutes + row.cook_time_minutes) {
     warnings.push('totaltiden motsvarar inte summan av förberedelsetid och tillagningstid');
@@ -302,7 +306,7 @@ export function inspectRecipeRowDomainIssues(
     row.default_rating !== undefined &&
     (!Number.isInteger(row.default_rating) || row.default_rating < 1 || row.default_rating > 5)
   ) {
-    warnings.push(`standardbetyg (${row.default_rating}) måste vara ett heltal mellan 1 och 5`);
+    warnings.push('standardbetyget måste vara ett heltal mellan 1 och 5');
   }
 
   if (!row.created_at.trim() || Number.isNaN(Date.parse(row.created_at))) {
@@ -323,34 +327,59 @@ export function inspectRecipeRowDomainIssues(
 /**
  * Validerar receptdata strikt innan sparning (CREATE/UPDATE) mot databasen.
  */
-export function validateRecipeForWrite(recipe: Recipe): void {
+export function validateRecipeForWrite(recipe: RecipeWriteInput): void {
+  if (!isPlainObject(recipe) || typeof recipe.id !== 'string' || !recipe.id.trim()) {
+    throw new RecipeValidationError('Receptets ID saknas.');
+  }
+  if (
+    typeof recipe.createdAt !== 'string' ||
+    !recipe.createdAt.trim() ||
+    Number.isNaN(Date.parse(recipe.createdAt))
+  ) {
+    throw new RecipeValidationError('Receptet saknar ett giltigt skapandedatum.');
+  }
+  validateRecipeWriteData(recipe);
+}
+
+export function isValidRecipeImageUrl(value: string): boolean {
+  if (!value || /[\s\\]/.test(value) || value.startsWith('//') || /^[?#]/.test(value)) return false;
+  try {
+    const hasProtocol = /^[a-z][a-z0-9+.-]*:/i.test(value);
+    if (hasProtocol && !/^https?:\/\/[^/]/i.test(value)) return false;
+    const url = hasProtocol ? new URL(value) : new URL(value, 'https://recipe-image.invalid/');
+    return (url.protocol === 'https:' || url.protocol === 'http:') &&
+      !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+export function validateRecipeWriteData(recipe: RecipeWriteData): void {
   if (!isPlainObject(recipe)) {
     throw new RecipeValidationError('Receptdata saknas eller har fel format.');
   }
 
-  if (typeof recipe.id !== 'string' || !recipe.id.trim()) {
-    throw new RecipeValidationError('Receptets ID saknas.');
-  }
-  if (typeof recipe.slug !== 'string' || !recipe.slug.trim()) {
-    throw new RecipeValidationError('Receptet måste ha en giltig URL-adress (slug).');
-  }
   if (typeof recipe.title !== 'string' || !recipe.title.trim()) {
-    throw new RecipeValidationError('Receptet måste ha en titel.');
+    throw new RecipeValidationError('Receptet måste ha en titel.', 'title');
+  }
+  if (typeof recipe.slug !== 'string' || !/^[a-z0-9][a-z0-9_-]*$/i.test(recipe.slug)) {
+    throw new RecipeValidationError('Ange en slug med bokstäver a–z, siffror, bindestreck eller understreck.', 'slug');
   }
   if (typeof recipe.description !== 'string' || !recipe.description.trim()) {
-    throw new RecipeValidationError('Receptet måste ha en beskrivning.');
+    throw new RecipeValidationError('Receptet måste ha en beskrivning.', 'description');
   }
   if (typeof recipe.category !== 'string' || !isMainCategory(recipe.category)) {
-    throw new RecipeValidationError(`Ogiltig huvudkategori: "${String(recipe.category)}".`);
+    throw new RecipeValidationError('Välj en giltig huvudkategori.', 'category');
   }
   if (typeof recipe.subcategory !== 'string' || !recipe.subcategory.trim()) {
-    throw new RecipeValidationError('Receptet måste ha en underkategori.');
+    throw new RecipeValidationError('Receptet måste ha en underkategori.', 'subcategory');
   }
 
   const categoryInfo = CATEGORIES.find((c) => c.name === recipe.category);
   if (categoryInfo && !categoryInfo.subcategories.includes(recipe.subcategory)) {
     throw new RecipeValidationError(
-      `Underkategorin "${recipe.subcategory}" hör inte till huvudkategorin "${recipe.category}".`
+      'Välj en underkategori som hör till huvudkategorin.',
+      'subcategory'
     );
   }
 
@@ -358,65 +387,56 @@ export function validateRecipeForWrite(recipe: Recipe): void {
     !Array.isArray(recipe.occasions) ||
     recipe.occasions.some((occ) => typeof occ !== 'string' || !isOccasion(occ))
   ) {
-    throw new RecipeValidationError('Receptet innehåller ogiltiga tillfällen.');
+    throw new RecipeValidationError('Receptet innehåller ogiltiga tillfällen.', 'occasions');
   }
 
   if (typeof recipe.difficulty !== 'string' || !isDifficulty(recipe.difficulty)) {
-    throw new RecipeValidationError(`Ogiltig svårighetsgrad: "${String(recipe.difficulty)}".`);
+    throw new RecipeValidationError('Välj en giltig svårighetsgrad.', 'difficulty');
   }
-  if (typeof recipe.imageUrl !== 'string' || !recipe.imageUrl.trim()) {
-    throw new RecipeValidationError('Receptet måste ha en bildsökväg.');
+  if (typeof recipe.imageUrl !== 'string' || !isValidRecipeImageUrl(recipe.imageUrl.trim())) {
+    throw new RecipeValidationError('Ange en relativ bildsökväg eller en giltig HTTP- eller HTTPS-adress.', 'imageUrl');
   }
   if (typeof recipe.imageAlt !== 'string') {
-    throw new RecipeValidationError('Bildens alt-text måste vara en textsträng.');
+    throw new RecipeValidationError('Bildens alt-text måste vara en textsträng.', 'imageAlt');
   }
   if (typeof recipe.isFeatured !== 'boolean') {
     throw new RecipeValidationError('Fältet för utvalt recept (isFeatured) måste vara sant eller falskt.');
   }
 
-  if (
-    typeof recipe.prepTimeMinutes !== 'number' ||
-    !Number.isInteger(recipe.prepTimeMinutes) ||
-    recipe.prepTimeMinutes < 0
-  ) {
-    throw new RecipeValidationError('Förberedelsetid måste vara ett icke-negativt heltal.');
+  if (!isRecipeTime(recipe.prepTimeMinutes)) {
+    throw new RecipeValidationError('Förberedelsetid måste vara ett heltal mellan 0 och 2 147 483 647 minuter.', 'prepTimeMinutes');
   }
-  if (
-    typeof recipe.cookTimeMinutes !== 'number' ||
-    !Number.isInteger(recipe.cookTimeMinutes) ||
-    recipe.cookTimeMinutes < 0
-  ) {
-    throw new RecipeValidationError('Tillagningstid måste vara ett icke-negativt heltal.');
+  if (!isRecipeTime(recipe.cookTimeMinutes)) {
+    throw new RecipeValidationError('Tillagningstid måste vara ett heltal mellan 0 och 2 147 483 647 minuter.', 'cookTimeMinutes');
   }
-  if (
-    typeof recipe.totalTimeMinutes !== 'number' ||
-    !Number.isInteger(recipe.totalTimeMinutes) ||
-    recipe.totalTimeMinutes < 0
-  ) {
-    throw new RecipeValidationError('Totaltid måste vara ett icke-negativt heltal.');
+  if (!isRecipeTime(recipe.totalTimeMinutes)) {
+    throw new RecipeValidationError('Totaltid måste vara ett heltal mellan 0 och 2 147 483 647 minuter.');
   }
   if (recipe.totalTimeMinutes !== recipe.prepTimeMinutes + recipe.cookTimeMinutes) {
     throw new RecipeValidationError('Totaltiden måste vara summan av förberedelsetiden och tillagningstiden.');
   }
 
-  if (
-    typeof recipe.servings !== 'number' ||
-    !Number.isInteger(recipe.servings) ||
-    recipe.servings <= 0
-  ) {
-    throw new RecipeValidationError('Antal portioner måste vara ett positivt heltal.');
+  if (!isRecipeServings(recipe.servings)) {
+    throw new RecipeValidationError('Antal portioner måste vara ett heltal mellan 1 och 2 147 483 647.', 'servings');
   }
 
   if (!Array.isArray(recipe.ingredients) || recipe.ingredients.length === 0) {
-    throw new RecipeValidationError('Receptet måste innehålla minst en ingrediens.');
+    throw new RecipeValidationError('Receptet måste innehålla minst en ingrediens.', 'ingredients');
   }
-  parseAndValidateIngredients(recipe.ingredients, recipe.id, { strict: true });
+  try {
+    parseAndValidateIngredients(recipe.ingredients, { strict: true });
+  } catch (error) {
+    if (error instanceof RecipeValidationError) {
+      throw new RecipeValidationError(error.message, 'ingredients');
+    }
+    throw error;
+  }
 
   if (!Array.isArray(recipe.instructions) || recipe.instructions.length === 0) {
-    throw new RecipeValidationError('Receptet måste innehålla minst ett tillagningssteg.');
+    throw new RecipeValidationError('Receptet måste innehålla minst ett tillagningssteg.', 'instructions');
   }
   if (recipe.instructions.some((step) => typeof step !== 'string' || !step.trim())) {
-    throw new RecipeValidationError('Samtliga tillagningssteg måste innehålla giltig text.');
+    throw new RecipeValidationError('Samtliga tillagningssteg måste innehålla giltig text.', 'instructions');
   }
 
   if (
@@ -424,7 +444,7 @@ export function validateRecipeForWrite(recipe: Recipe): void {
     recipe.servingTips !== null &&
     typeof recipe.servingTips !== 'string'
   ) {
-    throw new RecipeValidationError('Serveringstips måste anges som text.');
+    throw new RecipeValidationError('Serveringstips måste anges som text.', 'servingTips');
   }
 
   if (
@@ -438,23 +458,16 @@ export function validateRecipeForWrite(recipe: Recipe): void {
     throw new RecipeValidationError('Standardbetyg måste vara ett heltal mellan 1 och 5.');
   }
 
-  if (
-    typeof recipe.createdAt !== 'string' ||
-    !recipe.createdAt.trim() ||
-    Number.isNaN(Date.parse(recipe.createdAt))
-  ) {
-    throw new RecipeValidationError('Receptet saknar ett giltigt skapandedatum.');
-  }
-
   if (recipe.importedFromUrl !== undefined && recipe.importedFromUrl !== null) {
     if (typeof recipe.importedFromUrl !== 'string') {
-      throw new RecipeValidationError('Privat källadress måste vara en textsträng.');
+      throw new RecipeValidationError('Privat källadress måste vara en textsträng.', 'importedFromUrl');
     }
     if (recipe.importedFromUrl.trim()) {
       const urlCheck = validateRecipeUrl(recipe.importedFromUrl);
       if (!urlCheck.valid) {
         throw new RecipeValidationError(
-          urlCheck.error || 'Privat källadress måste vara en giltig HTTP- eller HTTPS-adress.'
+          urlCheck.error || 'Privat källadress måste vara en giltig HTTP- eller HTTPS-adress.',
+          'importedFromUrl'
         );
       }
     }
@@ -479,9 +492,12 @@ export function mapRecipeToRow(recipe: Recipe): RecipeInsert {
     image_url: recipe.imageUrl,
     image_alt: recipe.imageAlt,
     is_featured: recipe.isFeatured,
-    ingredients: recipe.ingredients.map((ingredient) => ({
-      ...ingredient,
-    })),
+    ingredients: recipe.ingredients.map(({ id, name, amount, unit }) => {
+      const ingredient: Pick<Ingredient, 'id' | 'name' | 'amount' | 'unit'> = { id, name };
+      if (amount !== undefined) ingredient.amount = amount;
+      if (unit !== undefined) ingredient.unit = unit;
+      return ingredient;
+    }),
     instructions: recipe.instructions,
     serving_tips: recipe.servingTips ?? null,
     default_rating: recipe.defaultRating ?? null,
@@ -490,7 +506,7 @@ export function mapRecipeToRow(recipe: Recipe): RecipeInsert {
 }
 
 // Förbereder receptets interna källa för den skyddade tabellen
-export function mapRecipeSourceToRow(recipe: Recipe): RecipeSourceInsert | null {
+export function mapRecipeSourceToRow(recipe: RecipeWriteInput): RecipeSourceInsert | null {
   if (!recipe.importedFromUrl?.trim()) {
     return null;
   }
@@ -522,14 +538,14 @@ export function mapRowToRecipeSource(row: RecipeSourceRow): RecipeSource {
 // Konverterar och validerar ett recept från snake_case till camelCase
 export function mapRowToRecipe(row: RecipeRow): Recipe {
   assertRecipeRowStructure(row);
-  const { ingredients, qualityWarnings } = parseAndValidateIngredients(row.ingredients, row.id, {
+  const { ingredients, qualityWarnings } = parseAndValidateIngredients(row.ingredients, {
     strict: false,
   });
 
   const domainWarnings = inspectRecipeRowDomainIssues(row, ingredients, qualityWarnings);
   if (domainWarnings.length > 0) {
     console.warn(
-      `[recipeMapper] Kvalitetsavvikelse i recept "${row.id}" (${row.slug}): ${domainWarnings.join('; ')}.`
+      `[recipeMapper] Kvalitetsavvikelse i recept: ${domainWarnings.join('; ')}.`
     );
   }
 

@@ -29,9 +29,18 @@
   --color-accent-pink: var(--color-raw-pink);
   --color-accent-lavender: var(--color-raw-lavender);
 
+  --color-label-pink-bg: var(--color-accent-pink);
+  --color-label-pink-text: #5c3545;
+  --color-label-green-bg: var(--color-accent-green);
+  --color-label-green-text: #2b3d2b;
+  --color-label-lavender-bg: var(--color-accent-lavender);
+  --color-label-lavender-text: #3b3252;
+
   /* Ny grön accentfärg för utvalda rubriker och knappar */
   --color-accent-green-dark: #519571;
   --color-accent-green-dark-hover: #437d5e;
+  --color-admin-action: #437d5e;
+  --color-admin-action-hover: #38664d;
 
   /* Färgpalett – Administratörens inloggningssida */
   --color-login-brand: #245638;
@@ -54,6 +63,9 @@
   --color-border-hover: #cfc6b8;
 
   --color-favorite: #d94b68;
+  --color-danger: #b42345;
+  --color-danger-hover: #921a36;
+  --color-danger-contrast: var(--color-raw-white);
   --color-rating: #e59b20;
   --color-focus-ring: #625a80;
 
@@ -131,6 +143,10 @@
     --color-accent-green: #374637;
     --color-accent-pink: #4d333e;
     --color-accent-lavender: #3c3552;
+
+    --color-label-pink-text: var(--color-raw-pink);
+    --color-label-green-text: var(--color-raw-sage);
+    --color-label-lavender-text: var(--color-raw-lavender);
 
     /* Grön accent anpassad för mörkt tema för optimal kontrast mot mörk bakgrund */
     --color-accent-green-dark: #6bb38d;

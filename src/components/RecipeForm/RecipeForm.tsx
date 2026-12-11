@@ -1,54 +1,67 @@
 // src/components/RecipeForm/RecipeForm.tsx
 // Formulär för att skapa och redigera recept med dynamiska ingredienser och instruktioner
-import { useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { CATEGORIES } from '../../data/categories';
 import { OCCASIONS } from '../../data/occasions';
-import type { Recipe, MainCategory, Occasion, Difficulty, Ingredient } from '../../types/recipe';
+import { generateRecipeId } from '../../context/recipeContextHelpers';
+import { createRecipeSlug, findRecipeDuplicates, titleAcknowledgement } from '../../utils/recipeImportParser';
+import { isValidRecipeImageUrl } from '../../utils/recipeMapper';
+import type { Recipe, RecipeWriteData, RecipeWriteInput, MainCategory, Occasion, Difficulty } from '../../types/recipe';
+import type { RecipeSourcesState } from '../../pages/Admin/recipeSources';
+import { containsPrivateRecipeUrl, prepareRecipeForm, type IngredientInput, type RecipeFormIssue, type RecipeFormValues } from './recipeFormData';
 import styles from './RecipeForm.module.css';
 
 interface RecipeFormProps {
-  initialData?: Partial<Recipe> | null;
-  onSubmit: (recipeData: Omit<Recipe, 'id' | 'createdAt'>) => void | Promise<void>;
+  initialData?: Partial<RecipeWriteInput> | null;
+  recipes: Recipe[];
+  sources: RecipeSourcesState;
+  requestedUrl?: string;
+  onRetrySources: () => void;
+  onSubmit: (recipeData: RecipeWriteData, acknowledgedTitle?: string) => Promise<RecipeFormIssue[]>;
+  onDirtyChange: (dirty: boolean) => void;
   onCancel: () => void;
   isSubmitting?: boolean;
-}
-
-// Skapa en URL-vänlig slug från en titel (t.ex. "Krämig laxpasta" -> "kramig-laxpasta")
-function createSlug(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[åä]/g, 'a')
-    .replace(/ö/g, 'o')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+  saveBlocked?: boolean;
 }
 
 export default function RecipeForm({
   initialData,
+  recipes,
+  sources,
+  requestedUrl,
+  onRetrySources,
   onSubmit,
+  onDirtyChange,
   onCancel,
   isSubmitting = false,
+  saveBlocked = false,
 }: RecipeFormProps) {
   // Endast befintliga sparade recept har id; importerade utkast behandlas som nya recept
   const isEditing = Boolean(initialData?.id);
+  const isImported = Boolean(initialData?.importedFromUrl);
+  const fieldPrefix = useId();
+  const summaryRef = useRef<HTMLDivElement>(null);
+  const submitLock = useRef(false);
+  const active = useRef(false);
 
   // Formulärfält
-  const [title, setTitle] = useState(initialData?.title || '');
-  const [slug, setSlug] = useState(initialData?.slug || '');
+  const [title, setTitle] = useState(initialData?.title ?? '');
+  const [slug, setSlug] = useState(initialData?.slug ?? '');
+  const [slugWasEdited, setSlugWasEdited] = useState(false);
   const [description, setDescription] = useState(initialData?.description || '');
-  const [category, setCategory] = useState<MainCategory>(initialData?.category || 'Huvudrätter');
+  const [category, setCategory] = useState<MainCategory>(initialData?.category ?? 'Huvudrätter');
   const [subcategory, setSubcategory] = useState(
-    initialData?.subcategory ||
-      CATEGORIES.find((c) => c.name === (initialData?.category || 'Huvudrätter'))?.subcategories[0] ||
+    initialData?.subcategory ??
+      CATEGORIES.find((c) => c.name === category)?.subcategories[0] ??
       ''
   );
   const [selectedOccasions, setSelectedOccasions] = useState<Occasion[]>(
     initialData?.occasions || ['Vardagsmiddag']
   );
-  const [prepTimeMinutes, setPrepTimeMinutes] = useState(initialData?.prepTimeMinutes ?? 15);
-  const [cookTimeMinutes, setCookTimeMinutes] = useState(initialData?.cookTimeMinutes ?? 20);
-  const [servings, setServings] = useState(initialData?.servings ?? 4);
-  const [difficulty, setDifficulty] = useState<Difficulty>(initialData?.difficulty || 'Lätt');
+  const [prepTimeMinutes, setPrepTimeMinutes] = useState(String(initialData?.prepTimeMinutes ?? (isImported ? '' : 15)));
+  const [cookTimeMinutes, setCookTimeMinutes] = useState(String(initialData?.cookTimeMinutes ?? (isImported ? '' : 20)));
+  const [servings, setServings] = useState(String(initialData?.servings ?? (isImported ? '' : 4)));
+  const [difficulty, setDifficulty] = useState<Difficulty>(initialData?.difficulty ?? 'Lätt');
   const [imageUrl, setImageUrl] = useState(
     initialData
       ? initialData.imageUrl || ''
@@ -59,21 +72,77 @@ export default function RecipeForm({
   const [servingTips, setServingTips] = useState(initialData?.servingTips || '');
 
   // Dynamiska ingredienser
-  const [ingredients, setIngredients] = useState<Ingredient[]>(
+  const [ingredients, setIngredients] = useState<IngredientInput[]>(() =>
     initialData?.ingredients?.length
-      ? initialData.ingredients
+      ? initialData.ingredients.map((ingredient, index) => ({
+          ...ingredient, rowId: String(index), amount: String(ingredient.amount ?? ''),
+        }))
       : [
-          { id: 'ing-1', name: '', amount: undefined, unit: '' },
-          { id: 'ing-2', name: '', amount: undefined, unit: '' },
+          { id: 'ing-1', rowId: '0', name: '', amount: '', unit: '' },
+          { id: 'ing-2', rowId: '1', name: '', amount: '', unit: '' },
         ]
   );
+  const nextRow = useRef(ingredients.length);
 
   // Dynamiska instruktioner
-  const [instructions, setInstructions] = useState<string[]>(
-    initialData?.instructions?.length ? initialData.instructions : ['', '']
+  const [instructionRows, setInstructionRows] = useState(() =>
+    (initialData?.instructions?.length ? initialData.instructions : ['', '']).map((text, index) => ({
+      id: index,
+      text,
+      saved: isEditing && index < (initialData?.instructions?.length ?? 0),
+    }))
   );
+  const nextInstructionId = useRef(instructionRows.length);
 
-  const [errors, setErrors] = useState<string[]>([]);
+  const [errors, setErrors] = useState<RecipeFormIssue[]>([]);
+  const [acknowledgedTitle, setAcknowledgedTitle] = useState<string>();
+  const sourceUrl = initialData?.importedFromUrl ??
+    (sources.status === 'ready' && isEditing
+      ? sources.sources.find((source) => source.recipeId === initialData?.id)?.importedFromUrl
+      : undefined);
+  const draftUrls = [initialData?.importedFromUrl, requestedUrl].filter((url): url is string => Boolean(url));
+  const loadedSources = sources.status === 'ready' ? sources.sources : undefined;
+  const values: RecipeFormValues = {
+    title, slug, description, category, subcategory, occasions: selectedOccasions,
+    prepTimeMinutes, cookTimeMinutes, servings, difficulty, imageUrl, imageAlt,
+    isFeatured, ingredients, instructions: instructionRows.map((row) => row.text), servingTips,
+    defaultRating: isEditing ? initialData?.defaultRating : initialData?.defaultRating ?? 5,
+    ...(isImported ? { importedFromUrl: initialData?.importedFromUrl } : {}),
+  };
+  const snapshot = JSON.stringify(values);
+  const [initialSnapshot] = useState(snapshot);
+  const dirty = snapshot !== initialSnapshot;
+  const duplicates = findRecipeDuplicates(
+    values, recipes, loadedSources, initialData?.id
+  );
+  const titleConfirmation = duplicates.title ? titleAcknowledgement(duplicates.title, title) : undefined;
+  if (acknowledgedTitle !== undefined && acknowledgedTitle !== titleConfirmation) {
+    setAcknowledgedTitle(undefined);
+  }
+  const slugConflict = duplicates.slug ? 'Den här sluggen används redan av ett annat recept.' : undefined;
+
+  useLayoutEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
+
+  useLayoutEffect(() => {
+    onDirtyChange(dirty);
+  }, [dirty, onDirtyChange]);
+
+  useLayoutEffect(() => {
+    if (errors.length > 0) summaryRef.current?.focus();
+  }, [errors]);
+
+  function fieldError(field: string) {
+    const descriptions = errors.flatMap((error, index) =>
+      error.field === field ? [`${fieldPrefix}-error-${index}`] : []
+    );
+    return {
+      'aria-invalid': descriptions.length > 0 || undefined,
+      'aria-describedby': descriptions.join(' ') || undefined,
+    };
+  }
 
   // När kategori ändras, uppdatera tillgängliga underkategorier automatiskt
   const handleCategoryChange = (newCat: MainCategory) => {
@@ -87,8 +156,9 @@ export default function RecipeForm({
   // Uppdatera slug automatiskt om man skriver titel i nytt recept
   const handleTitleChange = (newTitle: string) => {
     setTitle(newTitle);
-    if (!isEditing) {
-      setSlug(createSlug(newTitle));
+    setAcknowledgedTitle(undefined);
+    if (!isEditing && !slugWasEdited) {
+      setSlug(createRecipeSlug(newTitle));
     }
   };
 
@@ -100,7 +170,7 @@ export default function RecipeForm({
   };
 
   // Ingrediensrader
-  const handleIngredientChange = (index: number, field: keyof Ingredient, value: any) => {
+  const handleIngredientChange = (index: number, field: 'name' | 'amount' | 'unit', value: string) => {
     setIngredients((prev) => {
       const next = [...prev];
       next[index] = { ...next[index], [field]: value };
@@ -109,9 +179,12 @@ export default function RecipeForm({
   };
 
   const addIngredientRow = () => {
+    const row: IngredientInput = {
+      id: generateRecipeId(), rowId: String(nextRow.current++), name: '', amount: '', unit: '',
+    };
     setIngredients((prev) => [
       ...prev,
-      { id: `ing-${Date.now()}-${prev.length + 1}`, name: '', amount: undefined, unit: '' },
+      row,
     ]);
   };
 
@@ -122,442 +195,515 @@ export default function RecipeForm({
 
   // Instruktionsrader
   const handleInstructionChange = (index: number, value: string) => {
-    setInstructions((prev) => {
-      const next = [...prev];
-      next[index] = value;
-      return next;
-    });
+    setInstructionRows((prev) => prev.map((row, position) => position === index ? { ...row, text: value } : row));
   };
 
   const addInstructionRow = () => {
-    setInstructions((prev) => [...prev, '']);
+    const row = { id: nextInstructionId.current++, text: '', saved: false };
+    setInstructionRows((prev) => [...prev, row]);
   };
 
   const removeInstructionRow = (index: number) => {
-    if (instructions.length <= 1) return;
-    setInstructions((prev) => prev.filter((_, i) => i !== index));
+    if (instructionRows.length <= 1) return;
+    setInstructionRows((prev) => prev.filter((_, i) => i !== index));
   };
 
   // Formulärvalidering och submit
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const newErrors: string[] = [];
-
-    if (!title.trim()) newErrors.push('Receptet måste ha en titel.');
-    if (!description.trim()) newErrors.push('Receptet måste ha en kort beskrivning.');
-    if (!imageUrl.trim()) newErrors.push('Receptet måste ha en bild-URL.');
-
-    const validIngredients = ingredients.filter((ing) => ing.name.trim().length > 0);
-    if (validIngredients.length === 0) {
-      newErrors.push('Du måste ange minst en ingrediens med namn.');
+    if (submitLock.current || isSubmitting || saveBlocked) return;
+    submitLock.current = true;
+    try {
+      const prepared = prepareRecipeForm(values, {
+        privateUrls: draftUrls,
+        savedIngredientIds: isEditing ? new Set(initialData?.ingredients?.map((row) => row.id)) : undefined,
+        savedInstructionIndexes: new Set(instructionRows.flatMap((row, index) => row.saved ? [index] : [])),
+      });
+      if (prepared.issues) {
+        setErrors(prepared.issues);
+        return;
+      }
+      setErrors([]);
+      const issues = await onSubmit(prepared.data, acknowledgedTitle);
+      if (active.current) setErrors(issues);
+    } catch {
+      if (active.current) setErrors([{ message: 'Ett oväntat fel uppstod när receptet skulle sparas. Försök igen.' }]);
+    } finally {
+      submitLock.current = false;
     }
-
-    const validInstructions = instructions.filter((step) => step.trim().length > 0);
-    if (validInstructions.length === 0) {
-      newErrors.push('Du måste ange minst ett tillagningssteg.');
-    }
-
-    if (newErrors.length > 0) {
-      setErrors(newErrors);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-
-    setErrors([]);
-
-    onSubmit({
-      title: title.trim(),
-      slug: slug.trim() || createSlug(title),
-      description: description.trim(),
-      category,
-      subcategory,
-      occasions: selectedOccasions.length > 0 ? selectedOccasions : ['Vardagsmiddag'],
-      prepTimeMinutes: Number(prepTimeMinutes) || 0,
-      cookTimeMinutes: Number(cookTimeMinutes) || 0,
-      totalTimeMinutes: (Number(prepTimeMinutes) || 0) + (Number(cookTimeMinutes) || 0),
-      servings: Number(servings) || 4,
-      difficulty,
-      imageUrl: imageUrl.trim(),
-      imageAlt: imageAlt.trim() || title.trim(),
-      isFeatured,
-      ingredients: validIngredients,
-      instructions: validInstructions,
-      servingTips: servingTips.trim() ? servingTips.trim() : undefined,
-      importedFromUrl: initialData?.importedFromUrl,
-      defaultRating: initialData?.defaultRating || 5,
-    });
   };
 
   const currentCategoryInfo = CATEGORIES.find((c) => c.name === category);
+  const unknownOccasions = [...new Set(selectedOccasions.filter((value) =>
+    !OCCASIONS.some((occasion) => occasion.name === value)
+  ))];
+  const slugFieldError = fieldError('slug');
+  const sourceIssue = fieldError('importedFromUrl');
+  const sourceDescription = ['recipe-source-help', 'recipe-source-status', sourceIssue['aria-describedby']]
+    .filter(Boolean).join(' ');
+  const showImagePreview = isValidRecipeImageUrl(imageUrl.trim()) &&
+    (loadedSources !== undefined || !/^https?:\/\//i.test(imageUrl.trim())) &&
+    !containsPrivateRecipeUrl(imageUrl, [...draftUrls, ...(loadedSources?.map((source) => source.importedFromUrl) ?? [])]);
+  const slugErrorDescription = [slugFieldError['aria-describedby'], slugConflict ? 'recipe-slug-conflict' : undefined]
+    .filter(Boolean).join(' ');
 
   return (
     <form className={styles.form} onSubmit={handleSubmit} noValidate>
       {errors.length > 0 && (
-        <div className={styles.errorBox} role="alert">
+        <div className={styles.errorBox} role="alert" tabIndex={-1} ref={summaryRef}>
           <strong>Vänligen åtgärda följande fel:</strong>
           <ul className={styles.errorList}>
-            {errors.map((err, i) => (
-              <li key={i}>{err}</li>
+            {errors.map((error, index) => (
+              <li key={index} id={error.field ? `${fieldPrefix}-error-${index}` : undefined}>
+                {error.message}
+              </li>
             ))}
           </ul>
         </div>
       )}
+      <fieldset className={styles.formFields} disabled={isSubmitting} aria-label="Receptuppgifter">
 
-      {/* Grundinformation */}
-      <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>1. Grundinformation</h2>
+        {/* Grundinformation */}
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>1. Grundinformation</h2>
 
-        <div className={`${styles.row} ${styles.row2}`}>
+          <div className={`${styles.row} ${styles.row2}`}>
+            <div className={styles.fieldGroup}>
+              <label htmlFor="recipe-title" className={styles.label}>
+                Titel <span className={styles.required}>*</span>
+              </label>
+              <input
+                id="recipe-title"
+                type="text"
+                className={styles.input}
+                value={title}
+                {...fieldError('title')}
+                onChange={(e) => handleTitleChange(e.target.value)}
+                placeholder="t.ex. Krämig kycklingpasta"
+                required
+              />
+            </div>
+
+            <div className={styles.fieldGroup}>
+              <label htmlFor="recipe-slug" className={styles.label}>
+                URL-adress (Slug)
+              </label>
+              <input
+                id="recipe-slug"
+                type="text"
+                className={styles.input}
+                value={slug}
+                onChange={(e) => {
+                  setSlugWasEdited(true);
+                  setSlug(e.target.value);
+                }}
+                placeholder="kramig-kycklingpasta"
+                aria-invalid={Boolean(slugConflict) || slugFieldError['aria-invalid']}
+                aria-describedby={slugErrorDescription || undefined}
+              />
+              {slugConflict && <p id="recipe-slug-conflict" className={styles.fieldError}>{slugConflict}</p>}
+            </div>
+          </div>
+
           <div className={styles.fieldGroup}>
-            <label htmlFor="recipe-title" className={styles.label}>
-              Titel <span className={styles.required}>*</span>
+            <label htmlFor="recipe-desc" className={styles.label}>
+              Kort beskrivning <span className={styles.required}>*</span>
             </label>
-            <input
-              id="recipe-title"
-              type="text"
-              className={styles.input}
-              value={title}
-              onChange={(e) => handleTitleChange(e.target.value)}
-              placeholder="t.ex. Krämig kycklingpasta"
+            <textarea
+              id="recipe-desc"
+              className={styles.textarea}
+              value={description}
+              {...fieldError('description')}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Beskriv receptets smaker, tillagning eller sammanhang..."
               required
             />
           </div>
 
-          <div className={styles.fieldGroup}>
-            <label htmlFor="recipe-slug" className={styles.label}>
-              URL-adress (Slug)
-            </label>
-            <input
-              id="recipe-slug"
-              type="text"
-              className={styles.input}
-              value={slug}
-              onChange={(e) => setSlug(e.target.value)}
-              placeholder="kramig-kycklingpasta"
-            />
-          </div>
-        </div>
+          <div className={`${styles.row} ${styles.row2}`}>
+            <div className={styles.fieldGroup}>
+              <label htmlFor="recipe-image" className={styles.label}>
+                Bild-URL <span className={styles.required}>*</span>
+              </label>
+              <input
+                id="recipe-image"
+                type="text"
+                inputMode="url"
+                className={styles.input}
+                value={imageUrl}
+                {...fieldError('imageUrl')}
+                onChange={(e) => setImageUrl(e.target.value)}
+                placeholder="https://images.unsplash.com/..."
+                required
+              />
+            </div>
 
-        <div className={styles.fieldGroup}>
-          <label htmlFor="recipe-desc" className={styles.label}>
-            Kort beskrivning <span className={styles.required}>*</span>
-          </label>
-          <textarea
-            id="recipe-desc"
-            className={styles.textarea}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Beskriv receptets smaker, tillagning eller sammanhang..."
-            required
-          />
-        </div>
-
-        <div className={`${styles.row} ${styles.row2}`}>
-          <div className={styles.fieldGroup}>
-            <label htmlFor="recipe-image" className={styles.label}>
-              Bild-URL <span className={styles.required}>*</span>
-            </label>
-            <input
-              id="recipe-image"
-              type="url"
-              className={styles.input}
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              placeholder="https://images.unsplash.com/..."
-              required
-            />
+            <div className={styles.fieldGroup}>
+              <label htmlFor="recipe-image-alt" className={styles.label}>
+                Bildens alt-text (för tillgänglighet)
+              </label>
+              <input
+                id="recipe-image-alt"
+                type="text"
+                className={styles.input}
+                value={imageAlt}
+                {...fieldError('imageAlt')}
+                onChange={(e) => setImageAlt(e.target.value)}
+                placeholder="Beskriv matbilden kortfattat..."
+              />
+            </div>
           </div>
 
-          <div className={styles.fieldGroup}>
-            <label htmlFor="recipe-image-alt" className={styles.label}>
-              Bildens alt-text (för tillgänglighet)
-            </label>
-            <input
-              id="recipe-image-alt"
-              type="text"
-              className={styles.input}
-              value={imageAlt}
-              onChange={(e) => setImageAlt(e.target.value)}
-              placeholder="Beskriv matbilden kortfattat..."
-            />
+          {showImagePreview && (
+            <div className={styles.imagePreviewBox}>
+              <span className={styles.label}>Förhandsgranskning av bild:</span>
+              <img
+                src={imageUrl}
+                alt={imageAlt || 'Förhandsgranskning'}
+                className={styles.previewImage}
+                key={imageUrl}
+                onError={(e) => { e.currentTarget.hidden = true; }}
+              />
+            </div>
+          )}
+        </section>
+
+        {/* Kategorier & Tillfällen */}
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>2. Kategori & Tillfällen</h2>
+
+          <div className={`${styles.row} ${styles.row2}`}>
+            <div className={styles.fieldGroup}>
+              <label htmlFor="recipe-category" className={styles.label}>
+                Huvudkategori <span className={styles.required}>*</span>
+              </label>
+              <select
+                id="recipe-category"
+                className={styles.select}
+                value={category}
+                {...fieldError('category')}
+                onChange={(e) => handleCategoryChange(e.target.value as MainCategory)}
+              >
+                {!currentCategoryInfo && <option value={category}>{category} (ogiltig kategori)</option>}
+                {CATEGORIES.map((cat) => (
+                  <option key={cat.id} value={cat.name}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className={styles.fieldGroup}>
+              <label htmlFor="recipe-subcategory" className={styles.label}>
+                Underkategori <span className={styles.required}>*</span>
+              </label>
+              <select
+                id="recipe-subcategory"
+                className={styles.select}
+                value={subcategory}
+                {...fieldError('subcategory')}
+                onChange={(e) => setSubcategory(e.target.value)}
+              >
+                {!currentCategoryInfo?.subcategories.includes(subcategory) && (
+                  <option value={subcategory}>{subcategory ? `${subcategory} (ogiltig underkategori)` : 'Välj underkategori'}</option>
+                )}
+                {currentCategoryInfo?.subcategories.map((sub) => (
+                  <option key={sub} value={sub}>
+                    {sub}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
-        </div>
 
-        {imageUrl && (
-          <div className={styles.imagePreviewBox}>
-            <span className={styles.label}>Förhandsgranskning av bild:</span>
-            <img
-              src={imageUrl}
-              alt={imageAlt || 'Förhandsgranskning'}
-              className={styles.previewImage}
-              onError={(e) => {
-                (e.target as HTMLElement).style.display = 'none';
-              }}
-            />
-          </div>
-        )}
-      </section>
-
-      {/* Kategorier & Tillfällen */}
-      <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>2. Kategori & Tillfällen</h2>
-
-        <div className={`${styles.row} ${styles.row2}`}>
-          <div className={styles.fieldGroup}>
-            <label htmlFor="recipe-category" className={styles.label}>
-              Huvudkategori <span className={styles.required}>*</span>
-            </label>
-            <select
-              id="recipe-category"
-              className={styles.select}
-              value={category}
-              onChange={(e) => handleCategoryChange(e.target.value as MainCategory)}
-            >
-              {CATEGORIES.map((cat) => (
-                <option key={cat.id} value={cat.name}>
-                  {cat.name}
-                </option>
+          <div className={styles.fieldGroup} role="group" aria-labelledby="recipe-occasions-label" {...fieldError('occasions')}>
+            <span id="recipe-occasions-label" className={styles.label}>Passar till tillfällen:</span>
+            <div className={styles.checkboxGrid}>
+              {OCCASIONS.map((occ) => (
+                <label key={occ.id} className={styles.checkboxItem}>
+                  <input
+                    type="checkbox"
+                    checked={selectedOccasions.includes(occ.name)}
+                    onChange={() => toggleOccasion(occ.name)}
+                  />
+                  <span>{occ.name}</span>
+                </label>
               ))}
-            </select>
-          </div>
-
-          <div className={styles.fieldGroup}>
-            <label htmlFor="recipe-subcategory" className={styles.label}>
-              Underkategori <span className={styles.required}>*</span>
-            </label>
-            <select
-              id="recipe-subcategory"
-              className={styles.select}
-              value={subcategory}
-              onChange={(e) => setSubcategory(e.target.value)}
-            >
-              {currentCategoryInfo?.subcategories.map((sub) => (
-                <option key={sub} value={sub}>
-                  {sub}
-                </option>
+              {unknownOccasions.map((occasion) => (
+                <label key={occasion} className={styles.checkboxItem}>
+                  <input type="checkbox" checked onChange={() => toggleOccasion(occasion)} />
+                  <span>{occasion || 'Tomt tillfälle'} (ogiltigt tillfälle, avmarkera för att ta bort)</span>
+                </label>
               ))}
-            </select>
+            </div>
           </div>
-        </div>
 
-        <div className={styles.fieldGroup}>
-          <span className={styles.label}>Passar till tillfällen:</span>
-          <div className={styles.checkboxGrid}>
-            {OCCASIONS.map((occ) => (
-              <label key={occ.id} className={styles.checkboxItem}>
+          <div className={`${styles.row} ${styles.row3}`}>
+            <div className={styles.fieldGroup}>
+              <label htmlFor="prep-time" className={styles.label}>
+                Förberedelsetid (min)
+              </label>
+              <input
+                id="prep-time"
+                type="text"
+                inputMode="numeric"
+                className={styles.input}
+                value={prepTimeMinutes}
+                onChange={(e) => setPrepTimeMinutes(e.target.value)}
+                {...fieldError('prepTimeMinutes')}
+              />
+            </div>
+
+            <div className={styles.fieldGroup}>
+              <label htmlFor="cook-time" className={styles.label}>
+                Tillagningstid (min)
+              </label>
+              <input
+                id="cook-time"
+                type="text"
+                inputMode="numeric"
+                className={styles.input}
+                value={cookTimeMinutes}
+                onChange={(e) => setCookTimeMinutes(e.target.value)}
+                {...fieldError('cookTimeMinutes')}
+              />
+            </div>
+
+            <div className={styles.fieldGroup}>
+              <label htmlFor="servings" className={styles.label}>
+                Portioner
+              </label>
+              <input
+                id="servings"
+                type="text"
+                inputMode="numeric"
+                className={styles.input}
+                value={servings}
+                onChange={(e) => setServings(e.target.value)}
+                {...fieldError('servings')}
+              />
+            </div>
+          </div>
+
+          <div className={`${styles.row} ${styles.row2}`}>
+            <div className={styles.fieldGroup}>
+              <label htmlFor="difficulty" className={styles.label}>
+                Svårighetsgrad
+              </label>
+              <select
+                id="difficulty"
+                className={styles.select}
+                value={difficulty}
+                {...fieldError('difficulty')}
+                onChange={(e) => setDifficulty(e.target.value as Difficulty)}
+              >
+                {!['Lätt', 'Medel', 'Avancerad'].includes(difficulty) && (
+                  <option value={difficulty}>{difficulty} (ogiltig svårighetsgrad)</option>
+                )}
+                <option value="Lätt">Lätt</option>
+                <option value="Medel">Medel</option>
+                <option value="Avancerad">Avancerad</option>
+              </select>
+            </div>
+
+            <div className={`${styles.fieldGroup} ${styles.featuredField}`}>
+              <label className={styles.checkboxItem}>
                 <input
                   type="checkbox"
-                  checked={selectedOccasions.includes(occ.name)}
-                  onChange={() => toggleOccasion(occ.name)}
+                  checked={isFeatured}
+                  onChange={(e) => setIsFeatured(e.target.checked)}
                 />
-                <span>{occ.name}</span>
+                <strong>Visa som utvalt recept på startsidan</strong>
               </label>
+            </div>
+          </div>
+        </section>
+
+        {/* Dynamiska ingredienser */}
+        <section className={styles.section} aria-labelledby="recipe-ingredients-heading" {...fieldError('ingredients')}>
+          <h2 id="recipe-ingredients-heading" className={styles.sectionTitle}>3. Ingredienser</h2>
+          <p id="ingredient-unit-help" className={styles.helpText}>Exempel på enheter är g, kg, dl, msk och tsk.</p>
+
+          <div className={styles.dynamicList}>
+            {ingredients.map((ing, index) => (
+              <div key={ing.rowId} className={styles.ingredientRow} role="group" aria-label={`Ingrediens ${index + 1}`}>
+                <div className={`${styles.fieldGroup} ${styles.ingredientAmount}`}>
+                  <label htmlFor={`${fieldPrefix}-amount-${ing.rowId}`} className={styles.label}>Mängd</label>
+                  <input
+                    id={`${fieldPrefix}-amount-${ing.rowId}`}
+                    type="text"
+                    inputMode="decimal"
+                    className={styles.input}
+                    placeholder="Mängd"
+                    value={ing.amount}
+                    onChange={(e) => handleIngredientChange(index, 'amount', e.target.value)}
+                    {...fieldError(`ingredient-${ing.rowId}-amount`)}
+                  />
+                </div>
+                <div className={`${styles.fieldGroup} ${styles.ingredientUnit}`}>
+                  <label htmlFor={`${fieldPrefix}-unit-${ing.rowId}`} className={styles.label}>Enhet</label>
+                  <input
+                    id={`${fieldPrefix}-unit-${ing.rowId}`}
+                    type="text"
+                    className={styles.input}
+                    placeholder="Enhet"
+                    value={ing.unit || ''}
+                    onChange={(e) => handleIngredientChange(index, 'unit', e.target.value)}
+                    aria-describedby="ingredient-unit-help"
+                  />
+                </div>
+                <div className={`${styles.fieldGroup} ${styles.ingredientName}`}>
+                  <label htmlFor={`${fieldPrefix}-name-${ing.rowId}`} className={styles.label}>Ingrediensens namn</label>
+                  <input
+                    id={`${fieldPrefix}-name-${ing.rowId}`}
+                    type="text"
+                    className={styles.input}
+                    placeholder="Ingrediensens namn"
+                    value={ing.name}
+                    onChange={(e) => handleIngredientChange(index, 'name', e.target.value)}
+                    {...fieldError(`ingredient-${ing.rowId}-name`)}
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  className={styles.removeRowButton}
+                  onClick={() => removeIngredientRow(index)}
+                  disabled={ingredients.length <= 1}
+                  aria-label={`Ta bort ingrediens ${index + 1}`}
+                  title="Ta bort rad"
+                >
+                  ✕
+                </button>
+              </div>
             ))}
           </div>
-        </div>
 
-        <div className={`${styles.row} ${styles.row3}`}>
+          <button type="button" className={styles.addRowButton} onClick={addIngredientRow}>
+            + Lägg till ingrediens
+          </button>
+        </section>
+
+        {/* Dynamiska instruktioner */}
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>4. Instruktioner (Gör så här)</h2>
+
+          <div className={styles.dynamicList}>
+            {instructionRows.map((step, index) => (
+              <div key={step.id} className={styles.instructionRow}>
+                <span className={styles.stepIndex} aria-hidden="true">
+                  {index + 1}
+                </span>
+
+                <textarea
+                  className={styles.textarea}
+                  value={step.text}
+                  onChange={(e) => handleInstructionChange(index, e.target.value)}
+                  placeholder={`Beskriv steg ${index + 1}...`}
+                  rows={2}
+                  aria-label={`Instruktionssteg ${index + 1}`}
+                  {...fieldError('instructions')}
+                  required
+                />
+
+                <button
+                  type="button"
+                  className={styles.removeRowButton}
+                  onClick={() => removeInstructionRow(index)}
+                  disabled={instructionRows.length <= 1}
+                  aria-label={`Ta bort steg ${index + 1}`}
+                  title="Ta bort steg"
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <button type="button" className={styles.addRowButton} onClick={addInstructionRow}>
+            + Lägg till instruktionssteg
+          </button>
+        </section>
+
+        {/* Valfritt fält: Serveringstips */}
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>5. Serveringstips (Valfritt)</h2>
+
           <div className={styles.fieldGroup}>
-            <label htmlFor="prep-time" className={styles.label}>
-              Förberedelsetid (min)
+            <label htmlFor="recipe-serving-tips" className={styles.label}>
+              Serveringstips
             </label>
-            <input
-              id="prep-time"
-              type="number"
-              min="0"
-              className={styles.input}
-              value={prepTimeMinutes}
-              onChange={(e) => setPrepTimeMinutes(Number(e.target.value))}
+            <textarea
+              id="recipe-serving-tips"
+              className={styles.textarea}
+              value={servingTips}
+              {...fieldError('servingTips')}
+              onChange={(e) => setServingTips(e.target.value)}
+              placeholder="t.ex. Toppa gärna gulaschen med en klick crème fraiche, lite ajvar och färsk persilja..."
+              rows={3}
             />
           </div>
+        </section>
 
+        <section className={styles.section} aria-labelledby="recipe-source-heading">
+          <h2 id="recipe-source-heading" className={styles.sectionTitle}>6. Receptkälla (Privat)</h2>
           <div className={styles.fieldGroup}>
-            <label htmlFor="cook-time" className={styles.label}>
-              Tillagningstid (min)
-            </label>
-            <input
-              id="cook-time"
-              type="number"
-              min="0"
-              className={styles.input}
-              value={cookTimeMinutes}
-              onChange={(e) => setCookTimeMinutes(Number(e.target.value))}
+            <label htmlFor="recipe-source" className={styles.label}>Källa till originalreceptet</label>
+            <textarea
+              id="recipe-source"
+              className={`${styles.textarea} ${styles.sourceField}`}
+              rows={2}
+              readOnly
+              value={sourceUrl ?? ''}
+              aria-describedby={sourceDescription}
+              aria-invalid={sourceIssue['aria-invalid']}
             />
+            <p id="recipe-source-help" className={styles.helpText}>
+              Informationen är privat och visas endast för administratören.
+            </p>
+            <div id="recipe-source-status">
+              {sources.status === 'loading' && <p role="status">Hämtar privata receptkällor…</p>}
+              {sources.status === 'error' && (
+                <>
+                  <p role="alert">Privata receptkällor kunde inte hämtas.</p>
+                  <button type="button" className={styles.addRowButton} onClick={onRetrySources}>Försök igen</button>
+                </>
+              )}
+              {sources.status === 'ready' && !sourceUrl && <p>Ingen receptkälla sparad</p>}
+            </div>
+            {duplicates.sourceId && (
+              <p className={styles.fieldError} role="status">
+                Ett befintligt recept använder redan den här källan.
+              </p>
+            )}
           </div>
-
-          <div className={styles.fieldGroup}>
-            <label htmlFor="servings" className={styles.label}>
-              Portioner
-            </label>
-            <input
-              id="servings"
-              type="number"
-              min="1"
-              max="40"
-              className={styles.input}
-              value={servings}
-              onChange={(e) => setServings(Number(e.target.value))}
-            />
-          </div>
-        </div>
-
-        <div className={`${styles.row} ${styles.row2}`}>
-          <div className={styles.fieldGroup}>
-            <label htmlFor="difficulty" className={styles.label}>
-              Svårighetsgrad
-            </label>
-            <select
-              id="difficulty"
-              className={styles.select}
-              value={difficulty}
-              onChange={(e) => setDifficulty(e.target.value as Difficulty)}
-            >
-              <option value="Lätt">Lätt</option>
-              <option value="Medel">Medel</option>
-              <option value="Avancerad">Avancerad</option>
-            </select>
-          </div>
-
-          <div className={styles.fieldGroup} style={{ justifyContent: 'center' }}>
-            <label className={styles.checkboxItem} style={{ marginBlockStart: 'var(--space-md)' }}>
+        </section>
+        {duplicates.title && (
+          <div>
+            <p id="recipe-title-warning">Ett annat recept har samma titel.</p>
+            <label className={styles.checkboxItem}>
               <input
                 type="checkbox"
-                checked={isFeatured}
-                onChange={(e) => setIsFeatured(e.target.checked)}
+                checked={acknowledgedTitle === titleConfirmation}
+                onChange={(e) => setAcknowledgedTitle(e.target.checked ? titleConfirmation : undefined)}
+                aria-describedby={['recipe-title-warning', fieldError('titleConfirmation')['aria-describedby']].filter(Boolean).join(' ')}
+                aria-invalid={fieldError('titleConfirmation')['aria-invalid']}
               />
-              <strong>Visa som utvalt recept på startsidan</strong>
+              Jag vill spara en avsiktlig variant
             </label>
           </div>
-        </div>
-      </section>
-
-      {/* Dynamiska ingredienser */}
-      <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>3. Ingredienser</h2>
-
-        <div className={styles.dynamicList}>
-          {ingredients.map((ing, index) => (
-            <div key={ing.id} className={styles.ingredientRow}>
-              <input
-                type="number"
-                step="any"
-                min="0"
-                className={styles.input}
-                placeholder="Mängd"
-                value={ing.amount !== undefined ? ing.amount : ''}
-                onChange={(e) =>
-                  handleIngredientChange(
-                    index,
-                    'amount',
-                    e.target.value ? Number(e.target.value) : undefined
-                  )
-                }
-                aria-label={`Mängd för ingrediens ${index + 1}`}
-              />
-
-              <input
-                type="text"
-                className={styles.input}
-                placeholder="Enhet (g, dl...)"
-                value={ing.unit || ''}
-                onChange={(e) => handleIngredientChange(index, 'unit', e.target.value)}
-                aria-label={`Enhet för ingrediens ${index + 1}`}
-              />
-
-              <input
-                type="text"
-                className={styles.input}
-                placeholder="Ingrediensens namn *"
-                value={ing.name}
-                onChange={(e) => handleIngredientChange(index, 'name', e.target.value)}
-                aria-label={`Namn på ingrediens ${index + 1}`}
-                required
-              />
-
-              <button
-                type="button"
-                className={styles.removeRowButton}
-                onClick={() => removeIngredientRow(index)}
-                disabled={ingredients.length <= 1}
-                aria-label={`Ta bort ingrediens ${index + 1}`}
-                title="Ta bort rad"
-              >
-                ✕
-              </button>
-            </div>
-          ))}
-        </div>
-
-        <button type="button" className={styles.addRowButton} onClick={addIngredientRow}>
-          + Lägg till ingrediens
-        </button>
-      </section>
-
-      {/* Dynamiska instruktioner */}
-      <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>4. Instruktioner (Gör så här)</h2>
-
-        <div className={styles.dynamicList}>
-          {instructions.map((step, index) => (
-            <div key={index} className={styles.instructionRow}>
-              <span className={styles.stepIndex} aria-hidden="true">
-                {index + 1}
-              </span>
-
-              <textarea
-                className={styles.textarea}
-                value={step}
-                onChange={(e) => handleInstructionChange(index, e.target.value)}
-                placeholder={`Beskriv steg ${index + 1}...`}
-                rows={2}
-                aria-label={`Instruktionssteg ${index + 1}`}
-                required
-              />
-
-              <button
-                type="button"
-                className={styles.removeRowButton}
-                onClick={() => removeInstructionRow(index)}
-                disabled={instructions.length <= 1}
-                aria-label={`Ta bort steg ${index + 1}`}
-                title="Ta bort steg"
-              >
-                ✕
-              </button>
-            </div>
-          ))}
-        </div>
-
-        <button type="button" className={styles.addRowButton} onClick={addInstructionRow}>
-          + Lägg till instruktionssteg
-        </button>
-      </section>
-
-      {/* Valfritt fält: Serveringstips */}
-      <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>5. Serveringstips (Valfritt)</h2>
-
-        <div className={styles.fieldGroup}>
-          <label htmlFor="recipe-serving-tips" className={styles.label}>
-            Serveringstips
-          </label>
-          <textarea
-            id="recipe-serving-tips"
-            className={styles.textarea}
-            value={servingTips}
-            onChange={(e) => setServingTips(e.target.value)}
-            placeholder="t.ex. Toppa gärna gulaschen med en klick crème fraiche, lite ajvar och färsk persilja..."
-            rows={3}
-          />
-        </div>
-      </section>
+        )}
+      </fieldset>
 
       {/* Knappar */}
       <div className={styles.formActions}>
         <button
           type="button"
           className={styles.cancelBtn}
-          onClick={onCancel}
+          onClick={(event) => {
+            event.currentTarget.focus();
+            onCancel();
+          }}
           disabled={isSubmitting}
         >
           Avbryt
@@ -566,7 +712,7 @@ export default function RecipeForm({
         <button
           type="submit"
           className={styles.submitBtn}
-          disabled={isSubmitting}
+          disabled={isSubmitting || saveBlocked}
           aria-busy={isSubmitting}
         >
           {isSubmitting ? 'Sparar...' : isEditing ? 'Spara ändringar' : 'Skapa recept'}

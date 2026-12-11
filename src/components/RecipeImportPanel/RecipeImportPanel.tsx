@@ -1,6 +1,6 @@
 // src/components/RecipeImportPanel/RecipeImportPanel.tsx
 // Formulärkomponent för att importera receptinformation från en extern webbadress (URL)
-import { useState, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import Button from '../Button/Button';
 import { importRecipeFromUrl } from '../../services/recipeImporter';
 import type { ImportedRecipeDraft } from '../../utils/recipeImportParser';
@@ -15,23 +15,56 @@ export default function RecipeImportPanel({ onImported, onCancel }: RecipeImport
   const [url, setUrl] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [wasCancelled, setWasCancelled] = useState(false);
+  const currentRequest = useRef<AbortController | null>(null);
+  const urlInput = useRef<HTMLInputElement>(null);
+
+  useLayoutEffect(() => () => {
+    // Ignorera svaret även om tjänsten hinner svara efter avmonteringen.
+    currentRequest.current?.abort();
+    currentRequest.current = null;
+  }, []);
+
+  useLayoutEffect(() => {
+    if (errorMessage || wasCancelled) urlInput.current?.focus();
+  }, [errorMessage, wasCancelled]);
+
+  function cancelImport() {
+    currentRequest.current?.abort();
+    currentRequest.current = null;
+    setIsLoading(false);
+    setWasCancelled(true);
+  }
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    if (isLoading) return;
+    if (currentRequest.current) return;
 
+    const request = new AbortController();
+    currentRequest.current = request;
     setErrorMessage(null);
+    setWasCancelled(false);
     setIsLoading(true);
 
-    const result = await importRecipeFromUrl(url);
-    setIsLoading(false);
-
-    if (!result.ok) {
-      setErrorMessage(result.message);
-      return;
+    try {
+      const result = await importRecipeFromUrl(url, request.signal);
+      if (currentRequest.current !== request) return;
+      if (!result.ok) {
+        if (result.cancelled) setWasCancelled(true);
+        else setErrorMessage(result.message);
+        return;
+      }
+      onImported(result.draft, result.missingFields);
+    } catch {
+      if (currentRequest.current === request) {
+        setErrorMessage('Ett oväntat fel uppstod vid importen. Försök igen.');
+      }
+    } finally {
+      if (currentRequest.current === request) {
+        currentRequest.current = null;
+        setIsLoading(false);
+      }
     }
-
-    onImported(result.draft, result.missingFields);
   };
 
   return (
@@ -67,6 +100,7 @@ export default function RecipeImportPanel({ onImported, onCancel }: RecipeImport
           <div className={styles.inputRow}>
             <input
               id="import-recipe-url"
+              ref={urlInput}
               type="url"
               className={styles.input}
               value={url}
@@ -76,7 +110,7 @@ export default function RecipeImportPanel({ onImported, onCancel }: RecipeImport
               }}
               placeholder="https://exempel.se/recept/kramig-pasta"
               disabled={isLoading}
-              aria-describedby="import-url-help"
+              aria-describedby={errorMessage ? 'import-url-help import-url-error' : 'import-url-help'}
               aria-invalid={Boolean(errorMessage)}
               required
             />
@@ -101,15 +135,16 @@ export default function RecipeImportPanel({ onImported, onCancel }: RecipeImport
 
         {/* Tydligt felmeddelande */}
         {errorMessage && (
-          <div className={styles.errorBox} role="alert">
+          <div id="import-url-error" className={styles.errorBox} role="alert">
             <span aria-hidden="true">⚠️</span>
             <span>{errorMessage}</span>
           </div>
         )}
+        {wasCancelled && <p role="status">Hämtningen avbröts.</p>}
 
         <div className={styles.actions}>
-          <Button type="button" variant="secondary" onClick={onCancel} disabled={isLoading}>
-            Avbryt
+          <Button type="button" variant="secondary" onClick={isLoading ? cancelImport : onCancel}>
+            {isLoading ? 'Avbryt hämtning' : 'Avbryt'}
           </Button>
         </div>
       </form>
