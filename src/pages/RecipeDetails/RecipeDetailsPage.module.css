@@ -114,7 +114,7 @@
 
 .metaLabel {
   font-size: var(--font-size-xs);
-  color: var(--color-text-light);
+  color: var(--color-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -137,8 +137,8 @@
   display: inline-flex;
   padding-block: 3px;
   padding-inline: var(--space-xs);
-  background-color: var(--color-accent-lavender);
-  color: #3b3252;
+  background-color: var(--color-label-lavender-bg);
+  color: var(--color-label-lavender-text);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
   border-radius: var(--radius-full);
@@ -147,7 +147,9 @@
 }
 
 .occasionBadge:hover {
-  background-color: var(--color-accent-pink);
+  background-color: var(--color-label-pink-bg);
+  color: var(--color-label-pink-text);
+  opacity: 1;
 }
 
 /* Receptbild */

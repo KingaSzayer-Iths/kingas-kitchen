@@ -104,7 +104,7 @@
   font-size: var(--font-size-xs);
   padding-block: 2px;
   padding-inline: var(--space-xs);
-  background-color: var(--color-accent-pink);
-  color: #5c3545;
+  background-color: var(--color-label-pink-bg);
+  color: var(--color-label-pink-text);
   border-radius: var(--radius-sm);
 }

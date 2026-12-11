@@ -67,8 +67,8 @@
 .badgeCategory {
   padding-block: 2px;
   padding-inline: var(--space-xs);
-  background-color: var(--color-accent-pink);
-  color: #5c3545;
+  background-color: var(--color-label-pink-bg);
+  color: var(--color-label-pink-text);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   border-radius: var(--radius-sm);
@@ -77,8 +77,8 @@
 .badgeDifficulty {
   padding-block: 2px;
   padding-inline: var(--space-xs);
-  background-color: var(--color-accent-green);
-  color: #2b3d2b;
+  background-color: var(--color-label-green-bg);
+  color: var(--color-label-green-text);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
   border-radius: var(--radius-sm);

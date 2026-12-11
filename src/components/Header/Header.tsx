@@ -149,7 +149,7 @@ export default function Header() {
                   }
                   onClick={closeMenu}
                 >
-                  <span aria-hidden="true">⚙</span> Admin
+                  <span aria-hidden="true">⚙︎</span> Admin
                 </NavLink>
               </li>
             )}

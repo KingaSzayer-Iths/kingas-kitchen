@@ -194,8 +194,14 @@
 
 .adminLink {
   margin-block-start: var(--space-xs);
-  background-color: var(--color-accent-green);
-  color: #2b3d2b;
+  background-color: var(--color-label-green-bg);
+  color: var(--color-label-green-text);
+}
+
+.adminLink:hover {
+  background-color: var(--color-label-pink-bg);
+  color: var(--color-label-pink-text);
+  opacity: 1;
 }
 
 /* Utloggningsknapp för administratören */
