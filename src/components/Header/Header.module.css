@@ -274,6 +274,37 @@
   border-radius: var(--radius-sm);
 }
 
+@media print {
+  .header:not(:has(~ main [data-print-recipe])) {
+    display: none;
+  }
+
+  /* Låt den ordinarie logotypen ligga kvar överst i receptutskriften. */
+  .header {
+    position: static;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .header :is(.headerSearch, .hamburger, .nav) {
+    display: none;
+  }
+
+  .header .logo {
+    color: var(--color-raw-plum);
+  }
+
+  .header .logoIcon {
+    background-color: var(--color-raw-pink);
+    print-color-adjust: exact;
+  }
+
+  .header .logoSubtitle {
+    color: var(--color-login-text-muted);
+  }
+}
+
 /* Desktop-vy: från 75rem (1200px) och uppåt */
 @media (min-width: 75rem) {
   .hamburger {

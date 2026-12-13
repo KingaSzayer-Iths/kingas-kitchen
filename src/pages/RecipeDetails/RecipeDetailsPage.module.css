@@ -3,6 +3,7 @@
 
 .page {
   padding-block: var(--space-xl) var(--space-3xl);
+  container: recipe-details / inline-size;
 }
 
 /* Brödsmulor */
@@ -29,6 +30,8 @@
 
 .breadcrumbCurrent {
   color: var(--color-text);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   font-weight: var(--font-weight-medium);
 }
 
@@ -54,35 +57,8 @@
   line-height: 1.15;
   margin-block-end: 0;
   flex: 1;
-  min-width: 280px;
-}
-
-.headerActions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-}
-
-.printButton {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2xs);
-  padding-block: var(--space-xs);
-  padding-inline: var(--space-md);
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
-  color: var(--color-text);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  box-shadow: var(--shadow-sm);
-  cursor: pointer;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast);
-}
-
-.printButton:hover {
-  background-color: var(--color-accent-pink);
-  border-color: var(--color-border-hover);
+  min-inline-size: min(100%, 17.5rem);
+  overflow-wrap: anywhere;
 }
 
 .description {
@@ -95,10 +71,10 @@
 
 /* Metadata-kort */
 .metaBar {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: center;
-  gap: var(--space-md);
+  gap: var(--space-xs);
   padding: var(--space-md);
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -107,9 +83,42 @@
 }
 
 .metaItem {
+  grid-column: span 2;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  text-align: center;
+  min-inline-size: 0;
+  gap: 0.125rem;
+  overflow-wrap: anywhere;
+}
+
+.metaItem:first-child {
+  grid-column: span 6;
+}
+
+.metaItem:last-child {
+  grid-column: span 4;
+  min-inline-size: 0;
+}
+
+@container recipe-details (min-width: 37rem) {
+  .metaBar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-md);
+  }
+
+  .metaItem,
+  .metaItem:first-child,
+  .metaItem:last-child {
+    grid-column: auto;
+  }
+}
+
+@container recipe-details (min-width: 62rem) {
+  .metaBar {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
 }
 
 .metaLabel {
@@ -174,14 +183,14 @@
 /* Tvåkolumnslayout för ingredienser och instruktioner */
 .contentGrid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-xl);
   align-items: start;
 }
 
 @media (min-width: 860px) {
   .contentGrid {
-    grid-template-columns: 1fr 1.35fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
   }
 }
 
@@ -205,45 +214,6 @@
   border-block-end: 1px solid var(--color-border);
 }
 
-.stepsList {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-lg);
-  list-style: none;
-  counter-reset: recipe-step;
-}
-
-.stepItem {
-  position: relative;
-  display: flex;
-  gap: var(--space-md);
-  align-items: flex-start;
-}
-
-.stepNumber {
-  counter-increment: recipe-step;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: var(--radius-full);
-  background-color: var(--color-accent-pink);
-  color: var(--color-primary);
-  font-weight: var(--font-weight-bold);
-  font-size: var(--font-size-sm);
-  flex-shrink: 0;
-  margin-block-start: 2px;
-}
-
-.stepText {
-  flex: 1;
-  font-size: var(--font-size-base);
-  line-height: var(--line-height-relaxed);
-  color: var(--color-text);
-  margin-block-end: 0;
-}
-
 /* Sektion för Serveringstips */
 .servingTipsContainer {
   margin-block-start: var(--space-xl);
@@ -265,7 +235,6 @@
 }
 
 /* Skärmdolda utskriftselement */
-.printHeader,
 .printMetaContainer,
 .printFooterContainer,
 .printDivider {
@@ -280,6 +249,7 @@
 
 @media print {
   .page {
+    container-type: normal;
     padding: 0 !important;
     max-width: 100% !important;
     margin: 0 !important;
@@ -288,31 +258,12 @@
   /* Dölj navigation, knappar och onödiga element vid utskrift */
   .breadcrumbs,
   .fetchError,
-  .headerActions,
   .description,
   .metaBar,
   .occasionsList,
-  :global(.header),
   :global(footer),
   :global(.skip-link) {
     display: none !important;
-  }
-
-  /* Utskriftens topp: KINGA'S KITCHEN */
-  /* .printHeader {
-    display: block !important;
-    text-align: center;
-    margin-block-end: 1mm;
-  } */
-
-  .printBrand {
-    font-family: var(--font-body);
-    font-size: 8.5pt !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.12em;
-    color: #625a80 !important;
-    text-transform: uppercase;
-    margin: 0 !important;
   }
 
   /* Receptets titel: Centrerad och i grön accentfärg */
@@ -329,7 +280,7 @@
 
   .title {
     font-size: 19pt !important;
-    color: var(--color-accent-green-dark) !important;
+    color: var(--color-admin-action) !important;
     text-align: center !important;
     margin-block-end: 2.5mm !important;
     line-height: 1.2 !important;
@@ -387,7 +338,7 @@
   /* Tvåkolumnslayout: Ingredienser & Gör så här */
   .contentGrid {
     display: grid !important;
-    grid-template-columns: 1fr 1.35fr !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) !important;
     gap: 7mm !important;
     align-items: start !important;
     margin-block-start: 2mm !important;
@@ -404,45 +355,10 @@
 
   .instructionsTitle {
     font-size: 13pt !important;
-    color: var(--color-accent-green-dark) !important;
+    color: var(--color-admin-action) !important;
     padding: 0 !important;
     border: none !important;
     margin-block-end: 2.5mm !important;
-  }
-
-  .stepsList {
-    gap: 2.5mm !important;
-  }
-
-  .stepItem {
-    display: flex !important;
-    gap: 1.5mm !important;
-    align-items: flex-start !important;
-    page-break-inside: avoid;
-    break-inside: avoid;
-  }
-
-  .stepNumber {
-    width: auto !important;
-    height: auto !important;
-    background: transparent !important;
-    color: #333 !important;
-    font-weight: 700 !important;
-    font-size: 9.5pt !important;
-    border-radius: 0 !important;
-    margin: 0 !important;
-    margin-inline-end: 1mm !important;
-    flex-shrink: 0 !important;
-  }
-
-  .stepNumber::after {
-    content: '.';
-  }
-
-  .stepText {
-    font-size: 9.5pt !important;
-    line-height: 1.35 !important;
-    color: #222 !important;
   }
 
   /* Serveringstips vid utskrift */
@@ -482,6 +398,7 @@
   }
 
   body {
+    color-scheme: light;
     background: #ffffff !important;
     color: #000000 !important;
   }

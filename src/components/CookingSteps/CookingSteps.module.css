@@ -1,0 +1,106 @@
+.progress {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.progress p,
+.instruction {
+  margin: 0;
+}
+
+.list {
+  display: grid;
+  gap: var(--space-sm);
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  align-items: start;
+  gap: var(--space-sm);
+  padding: var(--space-sm);
+  border-radius: var(--radius-md);
+  background-color: var(--checklist-row-bg, var(--color-bg));
+}
+
+.instruction {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.control {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+}
+
+.control > * {
+  grid-area: 1 / 1;
+}
+
+.number {
+  color: var(--color-checklist-line);
+  font-size: 0.75rem;
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  pointer-events: none;
+}
+
+@media screen {
+  .control,
+  .instruction {
+    line-height: var(--line-height-relaxed);
+  }
+
+  .control {
+    /* Centrera cirkeln inom instruktionens första rad. */
+    min-block-size: 1lh;
+  }
+
+  .control input:checked + .number {
+    visibility: hidden;
+  }
+}
+
+@media print {
+  .progress {
+    display: none;
+  }
+
+  .list {
+    gap: 2.5mm;
+  }
+
+  .list li {
+    break-inside: avoid;
+  }
+
+  .card {
+    gap: 1.5mm;
+    padding: 0;
+    background: transparent;
+    color: #222;
+    font-size: 9.5pt;
+    line-height: 1.35;
+  }
+
+  .number {
+    min-inline-size: 2.5ch;
+    color: inherit;
+    font: inherit;
+    font-weight: var(--font-weight-bold);
+  }
+
+  .number::after {
+    content: '.';
+  }
+
+  .instruction {
+    line-height: inherit;
+  }
+}

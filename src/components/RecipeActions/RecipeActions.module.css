@@ -1,0 +1,76 @@
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-block-size: 2.75rem;
+  max-inline-size: 100%;
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  color: var(--color-primary);
+  background-color: var(--color-surface);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.action:hover,
+.action[aria-pressed='true'] {
+  color: var(--color-primary-on-tint);
+  background-color: var(--color-accent-pink);
+}
+
+.action svg {
+  inline-size: 1.15em;
+  block-size: 1.15em;
+  flex: none;
+}
+
+.dialog {
+  inline-size: min(30rem, calc(100% - 2rem));
+  max-block-size: calc(100dvh - 2rem);
+  margin: auto;
+  padding: var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  background-color: var(--color-surface);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.linkField {
+  display: block;
+  inline-size: 100%;
+  margin-block: var(--space-xs) var(--space-md);
+  padding: var(--space-xs);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg);
+}
+
+.status {
+  margin-block: var(--space-xs) 0;
+  overflow-wrap: anywhere;
+}
+
+.status:empty {
+  margin-block: 0;
+}
+
+@media print {
+  .actions,
+  .dialog {
+    display: none;
+  }
+}

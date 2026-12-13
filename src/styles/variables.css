@@ -48,6 +48,9 @@
   --color-accent-green-dark-hover: #437d5e;
   --color-admin-action: #437d5e;
   --color-admin-action-hover: #38664d;
+  --color-checklist-line: light-dark(var(--color-admin-action), var(--color-accent-green-dark));
+  --color-checklist-fill: light-dark(var(--color-raw-green), var(--color-admin-action));
+  --color-checklist-completed: light-dark(#e7f0e7, var(--color-raw-sage-dark));
 
   /* Färgpalett – Administratörens inloggningssida */
   --color-login-brand: #245638;

@@ -93,6 +93,10 @@
   border-block-start: 1px solid var(--color-border);
 }
 
+.shareSelection {
+  margin-inline-start: auto;
+}
+
 .count {
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);

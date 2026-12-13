@@ -1,69 +1,53 @@
 // src/pages/RecipeDetails/RecipeDetailsPage.tsx
 // Detaljsida för enskilt recept med portionsomräkning, checklista och utskriftsfunktion
 import { useParams, Link } from 'react-router-dom';
+import { useState, type ReactNode } from 'react';
 import { useRecipes } from '../../context/RecipeContext';
+import { CATEGORIES } from '../../data/categories';
+import { buildRecipeCatalogHref, findCatalogOption } from '../../utils/recipeSearchParams';
 import IngredientList from '../../components/IngredientList/IngredientList';
-import FavoriteButton from '../../components/FavoriteButton/FavoriteButton';
+import RecipeActions from '../../components/RecipeActions/RecipeActions';
+import CookingSteps from '../../components/CookingSteps/CookingSteps';
 import Rating from '../../components/Rating/Rating';
 import RecipeImage from '../../components/RecipeImage/RecipeImage';
+import RecipeFetchNotice from '../../components/RecipeFetchNotice/RecipeFetchNotice';
+import { getRecipeFetchStatus } from '../../utils/recipeFetchStatus';
+import { getPortionLimits } from '../../utils/recipePortions';
+import type { Recipe } from '../../types/recipe';
 import styles from './RecipeDetailsPage.module.css';
 
 export default function RecipeDetailsPage() {
   const { slug } = useParams<{ slug: string }>();
-  const { getRecipeBySlug, isLoading, error, refreshRecipes } = useRecipes();
+  const recipeContext = useRecipes();
+  const { getRecipeBySlug, refreshRecipes } = recipeContext;
+  const fetchStatus = getRecipeFetchStatus(recipeContext);
 
   // Leta upp receptet baserat på url:ens slug
   const recipe = getRecipeBySlug(slug || '');
 
-  // Visar laddnings- eller feltillstånd innan receptet markeras som saknat
-  if (isLoading && !recipe) {
-    return (
-      <div
-        className="container"
-        style={{ paddingBlock: 'var(--space-3xl)', textAlign: 'center' }}
-        role="status"
-        aria-busy="true"
-      >
-        <p>Hämtar recept...</p>
-      </div>
-    );
-  }
-
-  const fetchError = error && (
-    <div
-      className={recipe ? styles.fetchError : 'container'}
-      style={recipe ? undefined : { paddingBlock: 'var(--space-3xl)', textAlign: 'center' }}
-      role="alert"
-    >
-      <h2>Kunde inte hämta receptet</h2>
-      <p>{error}</p>
-      <button
-        type="button"
-        onClick={() => void refreshRecipes()}
-        style={{
-          marginBlockStart: 'var(--space-md)',
-          paddingBlock: 'var(--space-xs)',
-          paddingInline: 'var(--space-md)',
-          borderRadius: 'var(--radius-full)',
-          border: '1px solid var(--color-primary)',
-          background: 'transparent',
-          color: 'var(--color-primary)',
-          cursor: 'pointer',
-          fontWeight: 'var(--font-weight-semibold)',
-        }}
-      >
-        Försök igen
-      </button>
-    </div>
+  const fetchNotice = (
+    <RecipeFetchNotice
+      status={fetchStatus}
+      className={styles.fetchError}
+      heading={recipe ? 'h2' : 'h1'}
+      onRetry={() => void refreshRecipes()}
+    />
   );
 
   if (!recipe) {
-    if (fetchError) return fetchError;
-
     return (
       <div className="container" style={{ paddingBlock: 'var(--space-3xl)', textAlign: 'center' }}>
-        <h2>Receptet kunde inte hittas</h2>
-        <p>Vi hittade tyvärr inget recept med adressen "{slug}".</p>
+        {fetchStatus === 'ready' ? (
+          <>
+            <h1>Receptet kunde inte hittas</h1>
+            <p>Vi hittade tyvärr inget recept med den här adressen.</p>
+          </>
+        ) : (
+          <>
+            {(fetchStatus === 'loading' || fetchStatus === 'refreshing') && <h1>Recept</h1>}
+            {fetchNotice}
+          </>
+        )}
         <Link
           to="/recept"
           style={{
@@ -79,17 +63,17 @@ export default function RecipeDetailsPage() {
     );
   }
 
-  const handlePrint = () => {
-    window.print();
-  };
+  return <RecipeContent key={recipe.id} recipe={recipe} fetchNotice={fetchNotice} />;
+}
+
+function RecipeContent({ recipe, fetchNotice }: { recipe: Recipe; fetchNotice: ReactNode }) {
+  const [selectedServings, setServings] = useState(() => getPortionLimits(recipe.servings).initial);
+  const servings = Math.min(selectedServings, getPortionLimits(recipe.servings).max);
+  const category = findCatalogOption(CATEGORIES, recipe.category);
+  const subcategory = category?.subcategoryOptions.find(({ name }) => name === recipe.subcategory);
 
   return (
-    <article className={`container ${styles.page}`}>
-      {/* Endast synligt vid utskrift: översta varumärkesrad */}
-      <div className={styles.printHeader} aria-hidden="true">
-        <p className={styles.printBrand}>KINGA'S KITCHEN</p>
-      </div>
-
+    <article className={`container ${styles.page}`} data-print-recipe>
       {/* Brödsmulor (Breadcrumbs) */}
       <nav aria-label="Brödsmulor" className={styles.breadcrumbs}>
         <Link to="/" className={styles.breadcrumbLink}>
@@ -101,7 +85,7 @@ export default function RecipeDetailsPage() {
         </Link>
         <span aria-hidden="true">/</span>
         <Link
-          to={`/recept?kategori=${encodeURIComponent(recipe.category)}`}
+          to={buildRecipeCatalogHref({ category: recipe.category })}
           className={styles.breadcrumbLink}
         >
           {recipe.category}
@@ -112,26 +96,13 @@ export default function RecipeDetailsPage() {
         </span>
       </nav>
 
-      {fetchError}
+      {fetchNotice}
 
       {/* Receptrubrik & åtgärder */}
       <header className={styles.recipeHeader}>
         <div className={styles.titleRow}>
           <h1 className={styles.title}>{recipe.title}</h1>
-
-          <div className={styles.headerActions}>
-            <button
-              type="button"
-              className={styles.printButton}
-              onClick={handlePrint}
-              aria-label="Skriv ut recept"
-              title="Skriv ut detta recept"
-            >
-              <span aria-hidden="true">🖨</span> Skriv ut
-            </button>
-
-            <FavoriteButton recipeId={recipe.id} recipeTitle={recipe.title} size="md" />
-          </div>
+          <RecipeActions id={recipe.id} title={recipe.title} slug={recipe.slug} />
         </div>
 
         <p className={styles.description}>{recipe.description}</p>
@@ -141,7 +112,12 @@ export default function RecipeDetailsPage() {
           <div className={styles.metaItem}>
             <span className={styles.metaLabel}>Kategori</span>
             <span className={styles.metaValue}>
-              {recipe.category} ({recipe.subcategory})
+              {recipe.category}{' '}
+              ({subcategory ? (
+                <Link to={buildRecipeCatalogHref({ category: category?.slug, subcategory: subcategory.slug })}>
+                  {subcategory.name}
+                </Link>
+              ) : recipe.subcategory})
             </span>
           </div>
 
@@ -180,7 +156,7 @@ export default function RecipeDetailsPage() {
             {recipe.occasions.map((occ) => (
               <Link
                 key={occ}
-                to={`/recept?tillfalle=${encodeURIComponent(occ)}`}
+                to={buildRecipeCatalogHref({ occasion: occ })}
                 className={styles.occasionBadge}
               >
                 {occ}
@@ -206,7 +182,7 @@ export default function RecipeDetailsPage() {
       {/* Utskrifts-metadata och avgränsningslinje */}
       <div className={styles.printMetaContainer} aria-hidden="true">
         <p className={styles.printMeta}>
-          Tillagningstid: {recipe.totalTimeMinutes} min &nbsp;·&nbsp; Portioner: {recipe.servings} &nbsp;·&nbsp; Svårighetsgrad: {recipe.difficulty}
+          Förberedelse: {recipe.prepTimeMinutes} min · Tillagning: {recipe.cookTimeMinutes} min · Totaltid: {recipe.totalTimeMinutes} min · Portioner: {servings} · Svårighetsgrad: {recipe.difficulty}
         </p>
         <hr className={styles.printDivider} />
       </div>
@@ -217,6 +193,8 @@ export default function RecipeDetailsPage() {
         <IngredientList
           ingredients={recipe.ingredients}
           baseServings={recipe.servings}
+          servings={servings}
+          onServingsChange={setServings}
         />
 
         {/* Höger kolumn: Gör så här (numrerade steg) */}
@@ -225,16 +203,7 @@ export default function RecipeDetailsPage() {
             Gör så här
           </h2>
 
-          <ol className={styles.stepsList}>
-            {recipe.instructions.map((step, index) => (
-              <li key={index} className={styles.stepItem}>
-                <span className={styles.stepNumber} aria-hidden="true">
-                  {index + 1}
-                </span>
-                <p className={styles.stepText}>{step}</p>
-              </li>
-            ))}
-          </ol>
+          <CookingSteps instructions={recipe.instructions} />
 
           {/* Valfri sektion: Serveringstips */}
           {recipe.servingTips && recipe.servingTips.trim().length > 0 && (

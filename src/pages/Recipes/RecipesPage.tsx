@@ -7,13 +7,14 @@ import { CATEGORIES } from '../../data/categories';
 import { OCCASIONS } from '../../data/occasions';
 import { filterRecipes } from '../../utils/recipeSearch';
 import {
-  DEFAULT_RECIPE_SORT, RECIPE_DIFFICULTIES, parseRecipeSearchParams, serializeRecipeSearchParams,
+  DEFAULT_RECIPE_SORT, RECIPE_DIFFICULTIES, buildRecipeCatalogHref, parseRecipeSearchParams, serializeRecipeSearchParams,
   type RecipeSearchInput,
 } from '../../utils/recipeSearchParams';
 import { RECIPE_SORT_LABELS, sortCatalogRecipes } from '../../utils/sorting';
 import RecipeCard from '../../components/RecipeCard/RecipeCard';
 import RecipeFetchNotice from '../../components/RecipeFetchNotice/RecipeFetchNotice';
 import SearchBar from '../../components/SearchBar/SearchBar';
+import ShareButton from '../../components/RecipeActions/ShareButton';
 import { getRecipeFetchStatus } from '../../utils/recipeFetchStatus';
 import styles from './RecipesPage.module.css';
 
@@ -211,6 +212,9 @@ export default function RecipesPage({ onResetSearch }: { onResetSearch: () => vo
               Återställ alla filter
             </button>
           )}
+          <div className={styles.shareSelection}>
+            <ShareButton path={buildRecipeCatalogHref(filters)} title="Recepturval – Kingas Kitchen" label="Dela recepturval" />
+          </div>
         </div>
       </section>
 
