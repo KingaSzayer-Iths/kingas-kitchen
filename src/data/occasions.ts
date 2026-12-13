@@ -2,7 +2,7 @@
 // Central definition av alla 11 tillfällen enligt specifikationen
 import type { OccasionInfo } from '../types/recipe';
 
-export const OCCASIONS: OccasionInfo[] = [
+export const OCCASIONS = [
   {
     id: 'Vardagsmiddag',
     slug: 'vardagsmiddag',
@@ -80,4 +80,4 @@ export const OCCASIONS: OccasionInfo[] = [
     description: 'Stämningsfulla festmenyer, lyxiga förrätter och eleganta desserter.',
     imageUrl: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=800&q=80',
   },
-];
+] as const satisfies readonly OccasionInfo[];

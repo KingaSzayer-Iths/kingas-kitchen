@@ -2,14 +2,21 @@
 // Central definition av huvudkategorier och underkategorier
 import type { CategoryInfo } from '../types/recipe';
 
-export const CATEGORIES: CategoryInfo[] = [
+type CategoryDefinition = Omit<CategoryInfo, 'subcategories'> & {
+  subcategoryOptions: readonly { slug: string; name: string }[];
+};
+
+const categoryDefinitions = [
   {
     id: 'Förrätter',
     slug: 'forratter',
     name: 'Förrätter',
     description: 'Smakrika aptitretare, från kalla snittar till varma pajer och toast.',
     imageUrl: 'https://images.unsplash.com/photo-1541529086526-db283c563270?auto=format&fit=crop&w=800&q=80',
-    subcategories: ['Kalla', 'Varma'] as const,
+    subcategoryOptions: [
+      { slug: 'kalla', name: 'Kalla' },
+      { slug: 'varma', name: 'Varma' },
+    ],
   },
   {
     id: 'Huvudrätter',
@@ -17,7 +24,14 @@ export const CATEGORIES: CategoryInfo[] = [
     name: 'Huvudrätter',
     description: 'Mättande favoriter med kyckling, fisk, kött, pasta och vegetariskt.',
     imageUrl: '/images/recipes/kramig-kycklingpasta.webp',
-    subcategories: ['Kyckling', 'Fisk', 'Nötkött', 'Fläskkött', 'Vegetariskt', 'Pasta'] as const,
+    subcategoryOptions: [
+      { slug: 'kyckling', name: 'Kyckling' },
+      { slug: 'fisk', name: 'Fisk' },
+      { slug: 'notkott', name: 'Nötkött' },
+      { slug: 'flaskkott', name: 'Fläskkött' },
+      { slug: 'vegetariskt', name: 'Vegetariskt' },
+      { slug: 'pasta', name: 'Pasta' },
+    ],
   },
   {
     id: 'Soppor',
@@ -25,7 +39,12 @@ export const CATEGORIES: CategoryInfo[] = [
     name: 'Soppor',
     description: 'Värmande och fylliga soppor för både vardag och fest.',
     imageUrl: 'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=80',
-    subcategories: ['Vegetariska', 'Kyckling', 'Fisk', 'Kött'] as const,
+    subcategoryOptions: [
+      { slug: 'vegetariska', name: 'Vegetariska' },
+      { slug: 'kyckling', name: 'Kyckling' },
+      { slug: 'fisk', name: 'Fisk' },
+      { slug: 'kott', name: 'Kött' },
+    ],
   },
   {
     id: 'Grytor',
@@ -33,7 +52,12 @@ export const CATEGORIES: CategoryInfo[] = [
     name: 'Grytor',
     description: 'Långkok och mustiga grytor som blir ännu godare dagen efter.',
     imageUrl: 'https://images.unsplash.com/photo-1547928576-a4a33237cbc3?auto=format&fit=crop&w=800&q=80',
-    subcategories: ['Kött', 'Fisk', 'Kyckling', 'Vegetariskt'] as const,
+    subcategoryOptions: [
+      { slug: 'kott', name: 'Kött' },
+      { slug: 'fisk', name: 'Fisk' },
+      { slug: 'kyckling', name: 'Kyckling' },
+      { slug: 'vegetariskt', name: 'Vegetariskt' },
+    ],
   },
   {
     id: 'Efterrätter',
@@ -41,7 +65,13 @@ export const CATEGORIES: CategoryInfo[] = [
     name: 'Efterrätter',
     description: 'Ljuvliga sötsaker, pajer, tårtor och svalkande desserter.',
     imageUrl: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&w=800&q=80',
-    subcategories: ['Tårtor', 'Kakor', 'Pajer', 'Småkakor', 'Glass och parfait'] as const,
+    subcategoryOptions: [
+      { slug: 'tartor', name: 'Tårtor' },
+      { slug: 'kakor', name: 'Kakor' },
+      { slug: 'pajer', name: 'Pajer' },
+      { slug: 'smakakor', name: 'Småkakor' },
+      { slug: 'glass-och-parfait', name: 'Glass och parfait' },
+    ],
   },
   {
     id: 'Grillat',
@@ -49,7 +79,13 @@ export const CATEGORIES: CategoryInfo[] = [
     name: 'Grillat',
     description: 'Bästa recepten för grillen – från saftiga spett till grillade grönsaker.',
     imageUrl: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=800&q=80',
-    subcategories: ['Kyckling', 'Nötkött', 'Fläskkött', 'Fisk', 'Grönsaker'] as const,
+    subcategoryOptions: [
+      { slug: 'kyckling', name: 'Kyckling' },
+      { slug: 'notkott', name: 'Nötkött' },
+      { slug: 'flaskkott', name: 'Fläskkött' },
+      { slug: 'fisk', name: 'Fisk' },
+      { slug: 'gronsaker', name: 'Grönsaker' },
+    ],
   },
   {
     id: 'Buffé',
@@ -57,7 +93,13 @@ export const CATEGORIES: CategoryInfo[] = [
     name: 'Buffé',
     description: 'Färgglada och lättlagade rätter som passar många gäster.',
     imageUrl: 'https://images.unsplash.com/photo-1533777857889-4be7c70b33f7?auto=format&fit=crop&w=800&q=80',
-    subcategories: ['Kyckling', 'Ost', 'Korv', 'Frukt', 'Smårätter'] as const,
+    subcategoryOptions: [
+      { slug: 'kyckling', name: 'Kyckling' },
+      { slug: 'ost', name: 'Ost' },
+      { slug: 'korv', name: 'Korv' },
+      { slug: 'frukt', name: 'Frukt' },
+      { slug: 'smaratter', name: 'Smårätter' },
+    ],
   },
   {
     id: 'Bakning',
@@ -65,6 +107,17 @@ export const CATEGORIES: CategoryInfo[] = [
     name: 'Bakning',
     description: 'Doftande surdegsbröd, fluffiga bullar, muffins och småkakor.',
     imageUrl: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=80',
-    subcategories: ['Bröd', 'Bullar', 'Muffins', 'Småkakor'] as const,
+    subcategoryOptions: [
+      { slug: 'brod', name: 'Bröd' },
+      { slug: 'bullar', name: 'Bullar' },
+      { slug: 'muffins', name: 'Muffins' },
+      { slug: 'smakakor', name: 'Småkakor' },
+    ],
   },
-];
+] as const satisfies readonly CategoryDefinition[];
+
+// Befintliga vyer och validering läser fortfarande svenska namn för underkategorier.
+export const CATEGORIES = categoryDefinitions.map((definition) => ({
+  ...definition,
+  subcategories: definition.subcategoryOptions.map<string>(({ name }) => name),
+}));
