@@ -52,11 +52,11 @@ a {
   color: var(--color-primary);
   text-decoration-line: underline;
   text-underline-offset: 0.2em;
-  transition: color var(--transition-fast), opacity var(--transition-fast);
+  transition: color var(--transition-fast);
 }
 
-a:hover {
-  opacity: 0.85;
+a:where(:hover) {
+  color: var(--color-primary-hover);
 }
 
 /* Tillgänglig tangentbordsfokus enligt WCAG 2.2 AA */

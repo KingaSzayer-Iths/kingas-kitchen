@@ -60,6 +60,7 @@
 
 .secondary:hover:not(:disabled) {
   background-color: var(--color-accent-pink);
+  color: var(--button-secondary-color, var(--color-primary-on-tint));
   box-shadow: var(--shadow-sm);
 }
 
