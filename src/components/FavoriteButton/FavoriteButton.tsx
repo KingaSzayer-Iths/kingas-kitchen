@@ -8,6 +8,7 @@ interface FavoriteButtonProps {
   recipeTitle: string;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
+  showLabel?: boolean;
 }
 
 export default function FavoriteButton({
@@ -15,6 +16,7 @@ export default function FavoriteButton({
   recipeTitle,
   size = 'md',
   className = '',
+  showLabel = false,
 }: FavoriteButtonProps) {
   const { isFavorite, toggleFavorite } = useRecipeInteractions();
   const active = isFavorite(recipeId);
@@ -29,22 +31,28 @@ export default function FavoriteButton({
   return (
     <button
       type="button"
-      className={`${styles.button} ${styles[size]} ${active ? styles.active : ''} ${className}`}
+      className={showLabel ? className : `${styles.button} ${styles[size]} ${active ? styles.active : ''} ${className}`}
       onClick={handleClick}
       aria-pressed={active}
       aria-label={
-        active ? `Ta bort ${recipeTitle} från favoriter` : `Spara ${recipeTitle} som favorit`
+        showLabel
+          ? active ? `Sparat recept. Ta bort ${recipeTitle} från favoriter` : `Spara recept: ${recipeTitle}`
+          : active ? `Ta bort ${recipeTitle} från favoriter` : `Spara ${recipeTitle} som favorit`
       }
       title={active ? 'Ta bort från favoriter' : 'Spara som favorit'}
     >
       <svg
-        className={styles.icon}
+        className={showLabel ? undefined : styles.icon}
         viewBox="0 0 24 24"
+        fill={showLabel ? (active ? 'currentColor' : 'none') : undefined}
+        stroke={showLabel ? 'currentColor' : undefined}
+        strokeWidth={showLabel ? 2 : undefined}
         aria-hidden="true"
         focusable="false"
       >
         <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
       </svg>
+      {showLabel && (active ? 'Sparat recept' : 'Spara recept')}
     </button>
   );
 }

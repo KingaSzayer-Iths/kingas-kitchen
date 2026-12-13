@@ -3,10 +3,14 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useRecipes } from '../../context/RecipeContext';
 import RecipeCard from '../RecipeCard/RecipeCard';
+import RecipeFetchNotice from '../RecipeFetchNotice/RecipeFetchNotice';
+import { getRecipeFetchStatus } from '../../utils/recipeFetchStatus';
 import styles from './FeaturedCarousel.module.css';
 
 export default function FeaturedCarousel() {
-  const { recipes, isLoading, error, refreshRecipes } = useRecipes();
+  const recipeContext = useRecipes();
+  const { recipes, refreshRecipes } = recipeContext;
+  const fetchStatus = getRecipeFetchStatus(recipeContext);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [visibleCount, setVisibleCount] = useState(2);
 
@@ -97,32 +101,24 @@ export default function FeaturedCarousel() {
           )}
         </div>
 
-        {/* Karusellvy, laddning eller fel */}
-        {!isLoading && error && (
-          <div role="alert">
-            <p>{error}</p>
-            <button
-              type="button"
-              className={styles.arrowButton}
-              style={{ width: 'auto', paddingInline: 'var(--space-md)' }}
-              onClick={() => void refreshRecipes()}
-            >
-              Försök igen
-            </button>
-          </div>
-        )}
-        {isLoading ? (
-          <p role="status" aria-busy="true">
-            Hämtar utvalda recept...
-          </p>
-        ) : featuredRecipes.length === 0 ? (
-          !error && <p role="status">Det finns inga utvalda recept just nu.</p>
+        <RecipeFetchNotice
+          status={fetchStatus}
+          heading="h3"
+          loadingText="Hämtar utvalda recept…"
+          onRetry={() => void refreshRecipes()}
+        />
+        {featuredRecipes.length === 0 ? (
+          fetchStatus === 'ready' && <p role="status">Det finns inga utvalda recept just nu.</p>
         ) : (
           <div className={styles.viewport}>
             <div className={styles.track} style={transformStyle}>
-              {featuredRecipes.map((recipe) => (
-                <div key={recipe.id} className={styles.slide}>
-                  <RecipeCard recipe={recipe} />
+              {featuredRecipes.map((recipe, index) => (
+                <div
+                  key={recipe.id}
+                  className={styles.slide}
+                  inert={index < currentIndex || index >= currentIndex + visibleCount}
+                >
+                  <RecipeCard recipe={recipe} heading="h3" />
                 </div>
               ))}
             </div>

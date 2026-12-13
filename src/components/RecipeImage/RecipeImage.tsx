@@ -13,7 +13,12 @@ interface RecipeImageProps {
   height?: string | number;
 }
 
-export default function RecipeImage({
+export default function RecipeImage(props: RecipeImageProps) {
+  // En ändrad bildadress får ett nytt laddningstillstånd.
+  return <RecipeImageSource key={props.src} {...props} />;
+}
+
+function RecipeImageSource({
   src,
   alt,
   className = '',
@@ -27,7 +32,12 @@ export default function RecipeImage({
   // Om bilden misslyckas med att ladda eller src saknas, visa fallback-vy
   if (hasError || !src) {
     return (
-      <div className={`${styles.fallback} ${className}`} aria-label={alt || 'Bild saknas'}>
+      <div
+        className={`${styles.fallback} ${className}`}
+        role={alt ? 'img' : undefined}
+        aria-label={alt || undefined}
+        aria-hidden={alt ? undefined : true}
+      >
         <span className={styles.fallbackIcon} aria-hidden="true">
           👩‍🍳
         </span>

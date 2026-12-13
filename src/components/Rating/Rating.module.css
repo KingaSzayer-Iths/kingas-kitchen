@@ -1,5 +1,5 @@
 /* src/components/Rating/Rating.module.css */
-/* Tillgänglig stjärnbetygskomponent med hover-effekt */
+/* Stjärnorna visas över radiosvarens klickytor. */
 
 .container {
   display: inline-flex;
@@ -10,14 +10,17 @@
 .starsList {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  flex-wrap: wrap;
+  gap: 0.125rem;
 }
 
-.starButton {
-  padding: 2px;
+.star {
+  position: relative;
+  min-inline-size: 1.5rem;
+  min-block-size: 1.5rem;
+  padding: 0.125rem;
   background: transparent;
   border-radius: var(--radius-sm);
-  cursor: pointer;
   color: #d1ccd8;
   display: inline-flex;
   align-items: center;
@@ -25,12 +28,28 @@
   transition: transform var(--transition-fast), color var(--transition-fast);
 }
 
-.starButton:hover:not(:disabled) {
-  transform: scale(1.2);
+.radio {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
 }
 
-.starButton:disabled {
+.radio:disabled {
   cursor: default;
+}
+
+.star:has(.radio:focus-visible) {
+  outline: 0.1875rem solid var(--color-focus-ring);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .star:has(.radio:not(:disabled):hover) {
+    transform: scale(1.2);
+  }
 }
 
 .filled {
@@ -38,24 +57,25 @@
 }
 
 .icon {
-  width: 1.15rem;
-  height: 1.15rem;
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
   fill: currentColor;
+  pointer-events: none;
 }
 
 .sm .icon {
-  width: 0.95rem;
-  height: 0.95rem;
+  inline-size: 0.95rem;
+  block-size: 0.95rem;
 }
 
 .md .icon {
-  width: 1.25rem;
-  height: 1.25rem;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
 }
 
 .scoreText {
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-muted);
-  margin-inline-start: 4px;
+  margin-inline-start: 0.25rem;
 }

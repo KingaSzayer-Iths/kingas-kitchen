@@ -5,18 +5,16 @@ import { Link } from 'react-router-dom';
 import { useRecipes } from '../../context/RecipeContext';
 import { useRecipeInteractions } from '../../context/RecipeInteractionContext';
 import { sortRecipesAlphabetically } from '../../utils/sorting';
+import { getRecipeFetchStatus } from '../../utils/recipeFetchStatus';
 import RecipeCard from '../../components/RecipeCard/RecipeCard';
+import RecipeFetchNotice from '../../components/RecipeFetchNotice/RecipeFetchNotice';
 import styles from './FavoritesPage.module.css';
 
 export default function FavoritesPage() {
-  const { recipes, isLoading, error, refreshRecipes } = useRecipes();
-  const { favorites, clearFavorites } = useRecipeInteractions();
-
-  // Hämta alla recept vars id finns i favorites-listan
-  const favoriteRecipes = useMemo(() => {
-    const matched = recipes.filter((r) => favorites.includes(r.id));
-    return sortRecipesAlphabetically(matched);
-  }, [recipes, favorites]);
+  const recipeContext = useRecipes();
+  const fetchStatus = getRecipeFetchStatus(recipeContext);
+  const { favoriteRecipes, clearFavorites } = useRecipeInteractions();
+  const sortedFavorites = useMemo(() => sortRecipesAlphabetically(favoriteRecipes), [favoriteRecipes]);
 
   const handleClearAll = () => {
     if (window.confirm('Är du säker på att du vill ta bort alla dina sparade favoriter?')) {
@@ -49,36 +47,23 @@ export default function FavoritesPage() {
         </p>
       </header>
 
-      {/* Receptlista, laddning, fel eller tomt läge */}
-      {!isLoading && error && (
-        <div className={styles.emptyState} role="alert">
-          <h2 className={styles.emptyTitle}>Det gick inte att hämta recepten</h2>
-          <p className={styles.emptyText}>{error}</p>
-          <button
-            type="button"
-            className={styles.clearButton}
-            onClick={() => void refreshRecipes()}
-          >
-            Försök igen
-          </button>
-        </div>
-      )}
-      {isLoading ? (
-        <div className={styles.emptyState} role="status" aria-busy="true">
-          <p className={styles.emptyText}>Hämtar dina favoritrecept...</p>
-        </div>
-      ) : favoriteRecipes.length > 0 ? (
+      <RecipeFetchNotice
+        status={fetchStatus}
+        loadingText="Hämtar dina favoritrecept…"
+        onRetry={() => void recipeContext.refreshRecipes()}
+      />
+      {sortedFavorites.length > 0 ? (
         <div className={styles.grid}>
-          {favoriteRecipes.map((recipe) => (
+          {sortedFavorites.map((recipe) => (
             <RecipeCard key={recipe.id} recipe={recipe} />
           ))}
         </div>
-      ) : !error && (
+      ) : fetchStatus === 'ready' && (
         <div className={styles.emptyState}>
           <div className={styles.emptyIcon} aria-hidden="true">
             ♥
           </div>
-          <h2 className={styles.emptyTitle}>Inga sparade favoriter än</h2>
+          <h2 className={styles.emptyTitle}>Inga tillgängliga favoritrecept</h2>
           <p className={styles.emptyText}>
             När du bläddrar bland recepten kan du klicka på hjärtat på de recept du gillar bäst. Då
             sparas de automatiskt här i din webbläsare!

@@ -1,12 +1,14 @@
 // src/context/RecipeInteractionContext.tsx
-// Context för att hantera favoriter och betyg med automatisk synkning till localStorage
-import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
-
-const FAVORITES_STORAGE_KEY = 'kingas_kitchen_favorites';
-const RATINGS_STORAGE_KEY = 'kingas_kitchen_ratings';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useRecipes } from './RecipeContext';
+import type { Recipe } from '../types/recipe';
+import {
+  FAVORITES_STORAGE_KEY, RATINGS_STORAGE_KEY, isRating, isRecipeId,
+  parseFavorites, parseRatings, readStoredInteraction, writeStoredInteraction,
+} from './recipeInteractionStorage';
 
 interface RecipeInteractionContextType {
-  favorites: string[];
+  favoriteRecipes: Recipe[];
   isFavorite: (recipeId: string) => boolean;
   toggleFavorite: (recipeId: string) => void;
   clearFavorites: () => void;
@@ -16,79 +18,85 @@ interface RecipeInteractionContextType {
 
 const RecipeInteractionContext = createContext<RecipeInteractionContextType | undefined>(undefined);
 
-function getStoredJson<T>(key: string, defaultValue: T): T {
-  try {
-    const item = localStorage.getItem(key);
-    return item ? (JSON.parse(item) as T) : defaultValue;
-  } catch (error) {
-    console.warn(`Kunde inte läsa ${key} från localStorage:`, error);
-    return defaultValue;
+function useStoredInteraction<T>(
+  key: string,
+  parse: (raw: string | null) => T,
+  serialize: (value: T) => string,
+) {
+  const [value, setValue] = useState(() => parse(readStoredInteraction(key) ?? null));
+  const current = useRef(value);
+  const hasUnsavedChanges = useRef(false);
+
+  useEffect(() => {
+    function sync(event: StorageEvent) {
+      if (event.key !== key && event.key !== null) return;
+      try {
+        if (event.storageArea !== window.localStorage) return;
+      } catch {
+        return;
+      }
+
+      // Läs om värdet ifall en nyare skrivning redan har passerat den köade händelsen.
+      const latest = readStoredInteraction(key);
+      const next = parse(latest === undefined ? event.newValue : latest);
+      current.current = next;
+      hasUnsavedChanges.current = false;
+      setValue(next);
+    }
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, [key, parse]);
+
+  function update(change: (previous: T) => T) {
+    const stored = readStoredInteraction(key);
+    const previous = stored === undefined || hasUnsavedChanges.current ? current.current : parse(stored);
+    const next = change(previous);
+    if (next !== previous) {
+      const serialized = serialize(next);
+      // Skriv bara efter en användaråtgärd och en lyckad läsning.
+      hasUnsavedChanges.current = stored === undefined ||
+        (serialized !== stored && !writeStoredInteraction(key, serialized));
+    }
+    current.current = next;
+    setValue(next);
   }
+
+  return { value, update };
 }
 
 export function RecipeInteractionProvider({ children }: { children: ReactNode }) {
-  // Favoriter lagrade som array av recept-id
-  const [favorites, setFavorites] = useState<string[]>(() =>
-    getStoredJson<string[]>(FAVORITES_STORAGE_KEY, [])
+  const { recipes } = useRecipes();
+  const { value: favorites, update: updateFavorites } = useStoredInteraction(
+    FAVORITES_STORAGE_KEY, parseFavorites, JSON.stringify,
   );
-
-  // Betyg lagrade som objekt: { [recipeId]: betygMellan1och5 }
-  const [ratings, setRatings] = useState<Record<string, number>>(() =>
-    getStoredJson<Record<string, number>>(RATINGS_STORAGE_KEY, {})
+  const { value: ratings, update: updateRatings } = useStoredInteraction(
+    RATINGS_STORAGE_KEY, parseRatings, (value) => JSON.stringify(Object.fromEntries(value)),
   );
+  const favoriteIds = useMemo(() => new Set(favorites), [favorites]);
+  const favoriteRecipes = useMemo(() => recipes.filter(({ id }) => favoriteIds.has(id)), [recipes, favoriteIds]);
 
-  // Spara favoriter till localStorage vid ändring
-  useEffect(() => {
-    try {
-      localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites));
-    } catch (error) {
-      console.warn('Kunde inte spara favoriter till localStorage:', error);
-    }
-  }, [favorites]);
-
-  // Spara betyg till localStorage vid ändring
-  useEffect(() => {
-    try {
-      localStorage.setItem(RATINGS_STORAGE_KEY, JSON.stringify(ratings));
-    } catch (error) {
-      console.warn('Kunde inte spara betyg till localStorage:', error);
-    }
-  }, [ratings]);
-
-  const isFavorite = (recipeId: string): boolean => {
-    return favorites.includes(recipeId);
-  };
-
-  const toggleFavorite = (recipeId: string) => {
-    setFavorites((prev) =>
-      prev.includes(recipeId) ? prev.filter((id) => id !== recipeId) : [...prev, recipeId]
-    );
-  };
-
-  const clearFavorites = () => {
-    setFavorites([]);
-  };
-
-  const getRating = (recipeId: string, defaultRating: number = 0): number => {
-    return ratings[recipeId] !== undefined ? ratings[recipeId] : defaultRating;
-  };
-
-  const setRating = (recipeId: string, rating: number) => {
-    setRatings((prev) => ({
-      ...prev,
-      [recipeId]: rating,
-    }));
-  };
+  function toggleFavorite(recipeId: string) {
+    if (!isRecipeId(recipeId)) return;
+    // Knappen uttrycker ett val utifrån det användaren ser i den här fliken.
+    const shouldBeFavorite = !favoriteIds.has(recipeId);
+    updateFavorites((latest) => {
+      if (latest.includes(recipeId) === shouldBeFavorite) return latest;
+      return shouldBeFavorite ? [...latest, recipeId] : latest.filter((id) => id !== recipeId);
+    });
+  }
 
   return (
     <RecipeInteractionContext.Provider
       value={{
-        favorites,
-        isFavorite,
+        favoriteRecipes,
+        isFavorite: (recipeId) => favoriteIds.has(recipeId),
         toggleFavorite,
-        clearFavorites,
-        getRating,
-        setRating,
+        clearFavorites: () => updateFavorites((latest) => latest.length === 0 ? latest : []),
+        getRating: (recipeId, defaultRating = 0) => ratings.get(recipeId) ?? defaultRating,
+        setRating: (recipeId, rating) => {
+          if (!isRecipeId(recipeId) || !isRating(rating)) return;
+          updateRatings((latest) => latest.get(recipeId) === rating ? latest : new Map(latest).set(recipeId, rating));
+        },
       }}
     >
       {children}

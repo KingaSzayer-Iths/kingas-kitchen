@@ -1,5 +1,6 @@
 // src/components/RecipeCard/RecipeCard.tsx
 // Återanvändbart receptkort med bild, betyg, favoritknapp och metadata
+import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import type { Recipe } from '../../types/recipe';
 import FavoriteButton from '../FavoriteButton/FavoriteButton';
@@ -9,44 +10,41 @@ import styles from './RecipeCard.module.css';
 
 interface RecipeCardProps {
   recipe: Recipe;
+  heading?: 'h2' | 'h3';
 }
 
-export default function RecipeCard({ recipe }: RecipeCardProps) {
+export default function RecipeCard({ recipe, heading: Heading = 'h2' }: RecipeCardProps) {
+  const titleId = useId();
+
   return (
-    <article className={styles.card} aria-labelledby={`recipe-title-${recipe.id}`}>
-      {/* Bild med fast aspect ratio för optimal prestanda och CLS-skydd */}
-      <div className={styles.imageContainer}>
-        <RecipeImage
-          src={recipe.imageUrl}
-          alt={recipe.imageAlt}
-          className={styles.image}
-          fallbackText={recipe.title}
-          loading="lazy"
-          width="400"
-          height="250"
-        />
-        {/* Favoritknapp i bildens övre hörn */}
-        <div className={styles.favoriteButton}>
-          <FavoriteButton recipeId={recipe.id} recipeTitle={recipe.title} size="sm" />
+    <article className={styles.card} aria-labelledby={titleId}>
+      <Link to={`/recept/${recipe.slug}`} className={styles.recipeLink} aria-labelledby={titleId}>
+        <div className={styles.imageContainer}>
+          <RecipeImage
+            src={recipe.imageUrl}
+            alt=""
+            className={styles.image}
+            fallbackText={recipe.title}
+            loading="lazy"
+            width="400"
+            height="250"
+          />
         </div>
+        <div className={styles.linkContent}>
+          <div className={styles.badges}>
+            <span className={styles.badgeCategory}>{recipe.category}</span>
+            <span className={styles.badgeDifficulty}>{recipe.difficulty}</span>
+          </div>
+          <Heading id={titleId} className={styles.title}>{recipe.title}</Heading>
+        </div>
+      </Link>
+
+      {/* Hjärtat täcker bildens hörn men är en egen knapp. */}
+      <div className={styles.favoriteButton}>
+        <FavoriteButton recipeId={recipe.id} recipeTitle={recipe.title} size="sm" />
       </div>
 
-      {/* Kortinnehåll */}
       <div className={styles.content}>
-        {/* Kategorimärken */}
-        <div className={styles.badges}>
-          <span className={styles.badgeCategory}>{recipe.category}</span>
-          <span className={styles.badgeDifficulty}>{recipe.difficulty}</span>
-        </div>
-
-        {/* Titel med länk till receptets detaljsida */}
-        <h3 id={`recipe-title-${recipe.id}`} className={styles.title}>
-          <Link to={`/recept/${recipe.slug}`} className={styles.titleLink}>
-            {recipe.title}
-          </Link>
-        </h3>
-
-        {/* Kort beskrivning */}
         <p className={styles.description}>{recipe.description}</p>
 
         {/* Metadata och betyg */}
@@ -61,7 +59,7 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
             </span>
           </div>
 
-          <Rating recipeId={recipe.id} defaultRating={recipe.defaultRating} size="sm" />
+          <Rating recipeId={recipe.id} recipeTitle={recipe.title} defaultRating={recipe.defaultRating} size="sm" />
         </div>
       </div>
     </article>

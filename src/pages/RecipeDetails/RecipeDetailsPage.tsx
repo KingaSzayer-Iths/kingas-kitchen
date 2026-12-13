@@ -167,7 +167,7 @@ export default function RecipeDetailsPage() {
 
           <div className={styles.metaItem}>
             <span className={styles.metaLabel}>Ditt betyg</span>
-            <Rating recipeId={recipe.id} defaultRating={recipe.defaultRating} size="md" />
+            <Rating recipeId={recipe.id} recipeTitle={recipe.title} defaultRating={recipe.defaultRating} size="md" />
           </div>
         </div>
 

@@ -14,7 +14,7 @@ export default function Header() {
   const [signOutError, setSignOutError] = useState('');
   const location = useLocation();
   const navigate = useNavigate();
-  const { favorites } = useRecipeInteractions();
+  const { favoriteRecipes } = useRecipeInteractions();
 
   // Hämtar administratörens inloggningsstatus
   const { isAdmin, isLoading, signOut } = useAuth();
@@ -129,12 +129,12 @@ export default function Header() {
             <li>
               <NavLink to="/favoriter" className={getNavLinkClass} onClick={closeMenu}>
                 <span aria-hidden="true">♥</span> Favoriter
-                {favorites.length > 0 && (
+                {favoriteRecipes.length > 0 && (
                   <span
                     className={styles.favoritesBadge}
-                    aria-label={`${favorites.length} sparade favoriter`}
+                    aria-label={`${favoriteRecipes.length} sparade favoriter`}
                   >
-                    {favorites.length}
+                    {favoriteRecipes.length}
                   </span>
                 )}
               </NavLink>
