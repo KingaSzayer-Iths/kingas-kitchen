@@ -2,6 +2,7 @@
 // Sida som visar alla 11 tillfällen med direktlänkar till filtrerade recept
 import { Link } from 'react-router-dom';
 import { OCCASIONS } from '../../data/occasions';
+import { buildRecipeCatalogHref } from '../../utils/recipeSearchParams';
 import styles from './OccasionsPage.module.css';
 
 export default function OccasionsPage() {
@@ -18,7 +19,7 @@ export default function OccasionsPage() {
         {OCCASIONS.map((occ) => (
           <Link
             key={occ.id}
-            to={`/recept?tillfalle=${encodeURIComponent(occ.name)}`}
+            to={buildRecipeCatalogHref({ occasion: occ.slug })}
             className={styles.card}
             aria-label={`Visa recept för ${occ.name}`}
           >

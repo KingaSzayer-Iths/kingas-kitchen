@@ -2,6 +2,7 @@
 /* Responsiv header med sökfält, navigering, favoritbadge och mobile-first design */
 
 .header {
+  container: site-header / inline-size;
   position: sticky;
   inset-block-start: 0;
   z-index: 100;
@@ -17,7 +18,7 @@
   justify-content: space-between;
   min-height: 4.5rem;
   padding-block: var(--space-xs);
-  gap: var(--space-md);
+  gap: min(var(--space-md), 4vw);
 }
 
 /* Logotyp */
@@ -31,24 +32,27 @@
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-bold);
   letter-spacing: -0.02em;
-  flex-shrink: 0;
+  min-inline-size: 0;
 }
 
 .logoIcon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  flex: none;
+  inline-size: min(2.25rem, 13vw);
+  block-size: min(2.25rem, 13vw);
   background-color: var(--color-accent-pink);
   color: var(--color-primary);
   border-radius: var(--radius-full);
-  font-size: 1.15rem;
+  font-size: min(1.15rem, 8vw);
 }
 
 .logoText {
   display: flex;
   flex-direction: column;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .logoTitle {
@@ -62,6 +66,17 @@
   font-weight: var(--font-weight-regular);
   letter-spacing: 0.05em;
   text-transform: uppercase;
+}
+
+.logo:hover {
+  color: var(--color-primary-hover);
+}
+
+/* Ge logotyptext och menyknapp plats även med förstorad text. */
+@container site-header (inline-size < 12rem) {
+  .logoIcon {
+    display: none;
+  }
 }
 
 /* Sökfält i header på desktop */
@@ -84,8 +99,9 @@
   justify-content: center;
   align-items: center;
   gap: 5px;
-  width: 2.75rem;
-  height: 2.75rem;
+  flex: none;
+  inline-size: min(2.75rem, 20vw);
+  block-size: min(2.75rem, 20vw);
   padding: 0;
   background: transparent;
   border-radius: var(--radius-sm);
@@ -120,7 +136,11 @@
   position: absolute;
   inset-block-start: 100%;
   inset-inline-start: 0;
-  width: 100%;
+  inline-size: 100%;
+  max-block-size: max(0px, calc(var(--menu-viewport-end, 100dvh) - 100%));
+  overflow: auto;
+  overscroll-behavior-block: contain;
+  scroll-padding-block: var(--space-xs);
   background-color: var(--color-surface);
   border-block-end: 1px solid var(--color-border);
   box-shadow: var(--shadow-md);
@@ -136,7 +156,8 @@
 }
 
 .mobileSearch {
-  width: 100%;
+  inline-size: 100%;
+  flex: none;
 }
 
 @media (min-width: 75rem) {
@@ -166,13 +187,13 @@
 
 .navLink:hover {
   background-color: var(--color-accent-pink);
-  color: var(--color-primary);
+  color: var(--color-primary-on-tint);
 }
 
 /* Aktiv länk */
 .navLinkActive {
   background-color: var(--color-accent-lavender);
-  color: var(--color-primary);
+  color: var(--color-primary-on-tint);
   font-weight: var(--font-weight-bold);
 }
 
@@ -265,6 +286,8 @@
     flex-direction: row;
     align-items: center;
     width: auto;
+    max-block-size: none;
+    overflow: visible;
     background: transparent;
     border: none;
     box-shadow: none;

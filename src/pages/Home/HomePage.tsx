@@ -5,6 +5,7 @@ import Hero from '../../components/Hero/Hero';
 import CategoryCarousel from '../../components/CategoryCarousel/CategoryCarousel';
 import FeaturedCarousel from '../../components/FeaturedCarousel/FeaturedCarousel';
 import { OCCASIONS } from '../../data/occasions';
+import { buildRecipeCatalogHref } from '../../utils/recipeSearchParams';
 import styles from './HomePage.module.css';
 
 export default function HomePage() {
@@ -37,7 +38,7 @@ export default function HomePage() {
 
           <div className={styles.occasionsGrid}>
             {highlightedOccasions.map((occ) => (
-              <Link key={occ.id} to="/tillfallen" className={styles.occasionCard}>
+              <Link key={occ.id} to={buildRecipeCatalogHref({ occasion: occ.slug })} className={styles.occasionCard}>
                 <img
                   src={occ.imageUrl}
                   alt={occ.name}

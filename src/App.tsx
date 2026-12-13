@@ -1,6 +1,7 @@
 
 // src/App.tsx
 // Huvudkomponent med routing och globala Providers
+import { useState } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { RecipeProvider } from './context/RecipeContext';
@@ -23,6 +24,7 @@ import NotFoundPage from './pages/NotFound/NotFoundPage';
 // Hanterar sidornas gemensamma layout
 function AppLayout() {
   const { pathname } = useLocation();
+  const [headerSearchKey, setHeaderSearchKey] = useState(0);
 
   // Inloggningssidan använder en separat helskärmslayout
   const isLoginPage = /^\/login\/?$/i.test(pathname);
@@ -35,13 +37,16 @@ function AppLayout() {
       </a>
 
       {/* Visar sidheadern på alla sidor utom inloggningssidan */}
-      {!isLoginPage && <Header />}
+      {!isLoginPage && <Header searchResetKey={headerSearchKey} />}
 
       {/* Huvudinnehåll */}
       <main id="main-content" tabIndex={-1} style={{ outline: 'none' }}>
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route path="/recept" element={<RecipesPage />} />
+          <Route
+            path="/recept"
+            element={<RecipesPage onResetSearch={() => setHeaderSearchKey((key) => key + 1)} />}
+          />
           <Route path="/recept/:slug" element={<RecipeDetailsPage />} />
           <Route path="/kategorier" element={<CategoriesPage />} />
           <Route path="/tillfallen" element={<OccasionsPage />} />

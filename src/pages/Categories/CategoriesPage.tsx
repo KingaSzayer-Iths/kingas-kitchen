@@ -2,6 +2,7 @@
 // Sida som listar alla 8 huvudkategorier med deras underkategorier och direktlänkar till filtrerade recept
 import { Link } from 'react-router-dom';
 import { CATEGORIES } from '../../data/categories';
+import { buildRecipeCatalogHref } from '../../utils/recipeSearchParams';
 import styles from './CategoriesPage.module.css';
 
 export default function CategoriesPage() {
@@ -16,36 +17,40 @@ export default function CategoriesPage() {
 
       <div className={styles.grid}>
         {CATEGORIES.map((cat) => (
-          <Link
-            key={cat.id}
-            to={`/recept?kategori=${encodeURIComponent(cat.name)}`}
-            className={styles.card}
-            aria-label={`Visa alla recept inom ${cat.name}`}
-          >
-            <div className={styles.imageWrapper}>
-              <img
-                src={cat.imageUrl}
-                alt={cat.name}
-                className={styles.image}
-                loading="lazy"
-                width="400"
-                height="250"
-              />
-            </div>
-
-            <div className={styles.content}>
-              <h2 className={styles.cardTitle}>{cat.name}</h2>
-              <p className={styles.description}>{cat.description}</p>
-
-              <div className={styles.subcategoriesList}>
-                {cat.subcategories.map((sub) => (
-                  <span key={sub} className={styles.subBadge}>
-                    {sub}
-                  </span>
-                ))}
+          <article key={cat.id} className={styles.card}>
+            <Link
+              to={buildRecipeCatalogHref({ category: cat.slug })}
+              className={styles.cardLink}
+              aria-label={`Visa alla recept inom ${cat.name}`}
+            >
+              <div className={styles.imageWrapper}>
+                <img
+                  src={cat.imageUrl}
+                  alt=""
+                  className={styles.image}
+                  loading="lazy"
+                  width="400"
+                  height="250"
+                />
               </div>
+              <div className={styles.content}>
+                <h2 className={styles.cardTitle}>{cat.name}</h2>
+                <p className={styles.description}>{cat.description}</p>
+              </div>
+            </Link>
+            <div className={styles.subcategoriesList}>
+              {cat.subcategoryOptions.map(({ slug, name }) => (
+                <Link
+                  key={slug}
+                  className={styles.subBadge}
+                  to={buildRecipeCatalogHref({ category: cat.slug, subcategory: slug })}
+                  aria-label={`Visa recept inom ${cat.name}: ${name}`}
+                >
+                  {name}
+                </Link>
+              ))}
             </div>
-          </Link>
+          </article>
         ))}
       </div>
     </div>

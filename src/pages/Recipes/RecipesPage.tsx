@@ -1,112 +1,81 @@
 // src/pages/Recipes/RecipesPage.tsx
 // Receptsida med sökning, kategorifiltrering, tillfällesfiltrering och svensk alfabetisk sortering
-import { useState, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import { useRecipes } from '../../context/RecipeContext';
 import { CATEGORIES } from '../../data/categories';
 import { OCCASIONS } from '../../data/occasions';
-import { sortRecipesAlphabetically, sortRecipesByNewest } from '../../utils/sorting';
+import { filterRecipes } from '../../utils/recipeSearch';
+import {
+  DEFAULT_RECIPE_SORT, RECIPE_DIFFICULTIES, parseRecipeSearchParams, serializeRecipeSearchParams,
+  type RecipeSearchInput,
+} from '../../utils/recipeSearchParams';
+import { RECIPE_SORT_LABELS, sortCatalogRecipes } from '../../utils/sorting';
 import RecipeCard from '../../components/RecipeCard/RecipeCard';
+import RecipeFetchNotice from '../../components/RecipeFetchNotice/RecipeFetchNotice';
 import SearchBar from '../../components/SearchBar/SearchBar';
+import { getRecipeFetchStatus } from '../../utils/recipeFetchStatus';
 import styles from './RecipesPage.module.css';
 
-export default function RecipesPage() {
-  const { recipes, isLoading, error, refreshRecipes } = useRecipes();
+function getSearchInput(state: unknown): string | undefined {
+  if (state && typeof state === 'object' && 'recipeSearchInput' in state &&
+      typeof state.recipeSearchInput === 'string') return state.recipeSearchInput;
+  return undefined;
+}
+
+export default function RecipesPage({ onResetSearch }: { onResetSearch: () => void }) {
+  const recipeContext = useRecipes();
+  const { recipes, hasLoaded, refreshRecipes } = recipeContext;
+  const fetchStatus = getRecipeFetchStatus(recipeContext);
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const filters = useMemo(() => parseRecipeSearchParams(searchParams), [searchParams]);
+  const category = CATEGORIES.find(({ slug }) => slug === filters.category);
+  const sortedRecipes = useMemo(() => sortCatalogRecipes(filterRecipes(recipes, filters), filters.sort), [recipes, filters]);
+  const statusRef = useRef<HTMLDivElement>(null);
+  const isEditingSearch = useRef(false);
 
-  // Synka initialt filter från URL (t.ex. /recept?kategori=Soppor)
-  const initialCategory = searchParams.get('kategori') || '';
-  const initialOccasion = searchParams.get('tillfalle') || '';
+  const historyInput = navigationType === 'POP' ? undefined : getSearchInput(location.state);
+  // Behåll fältets råtext under inmatning. Recepturvalet styrs alltid av URL:en.
+  const [draft, setDraft] = useState({ key: location.key, value: historyInput ?? filters.query });
+  if (draft.key !== location.key) {
+    setDraft({ key: location.key, value: historyInput ?? filters.query });
+  }
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
-  const [selectedOccasion, setSelectedOccasion] = useState(initialOccasion);
-  const [selectedDifficulty, setSelectedDifficulty] = useState('');
-  const [sortBy, setSortBy] = useState<'alpha' | 'time' | 'newest'>('alpha');
+  useLayoutEffect(() => {
+    if (historyInput === undefined) isEditingSearch.current = false;
+  }, [location.key, historyInput]);
 
-  // Hantera ändring av kategori och uppdatera URL
-  const handleCategoryChange = (cat: string) => {
-    setSelectedCategory(cat);
-    if (cat) {
-      searchParams.set('kategori', cat);
-    } else {
-      searchParams.delete('kategori');
-    }
-    setSearchParams(searchParams);
-  };
+  function finishSearch() {
+    isEditingSearch.current = false;
+  }
 
-  // Hantera ändring av tillfälle och uppdatera URL
-  const handleOccasionChange = (occ: string) => {
-    setSelectedOccasion(occ);
-    if (occ) {
-      searchParams.set('tillfalle', occ);
-    } else {
-      searchParams.delete('tillfalle');
-    }
-    setSearchParams(searchParams);
-  };
+  function changeSearch(value: string) {
+    setDraft({ key: location.key, value });
+    const next = serializeRecipeSearchParams({ ...filters, query: value });
+    if (next.toString() === searchParams.toString()) return;
 
-  const handleResetFilters = () => {
-    setSearchQuery('');
-    setSelectedCategory('');
-    setSelectedOccasion('');
-    setSelectedDifficulty('');
-    setSortBy('alpha');
-    setSearchParams({});
-  };
+    // Första ändringen skapar en historikpost, följande tecken ersätter den.
+    setSearchParams(next, { replace: isEditingSearch.current, state: { recipeSearchInput: value } });
+    isEditingSearch.current = true;
+  }
 
-  // Filtrera recepten i realtid
-  const filteredRecipes = useMemo(() => {
-    return recipes.filter((recipe) => {
-      // Söksträng matchar titel, kategori, underkategori eller ingrediens
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchesTitle = recipe.title.toLowerCase().includes(q);
-        const matchesCat = recipe.category.toLowerCase().includes(q);
-        const matchesSubcat = recipe.subcategory.toLowerCase().includes(q);
-        const matchesIng = recipe.ingredients.some((ing) => ing.name.toLowerCase().includes(q));
-        if (!matchesTitle && !matchesCat && !matchesSubcat && !matchesIng) {
-          return false;
-        }
-      }
+  function changeFilters(input: RecipeSearchInput) {
+    finishSearch();
+    setSearchParams(serializeRecipeSearchParams(input));
+  }
 
-      // Kategori
-      if (selectedCategory && recipe.category !== selectedCategory) {
-        return false;
-      }
-
-      // Tillfälle
-      if (selectedOccasion && !recipe.occasions.includes(selectedOccasion as any)) {
-        return false;
-      }
-
-      // Svårighetsgrad
-      if (selectedDifficulty && recipe.difficulty !== selectedDifficulty) {
-        return false;
-      }
-
-      return true;
-    });
-  }, [recipes, searchQuery, selectedCategory, selectedOccasion, selectedDifficulty]);
-
-  // Sortera recepten
-  const sortedRecipes = useMemo(() => {
-    if (sortBy === 'time') {
-      return [...filteredRecipes].sort((a, b) => a.totalTimeMinutes - b.totalTimeMinutes);
-    }
-    if (sortBy === 'newest') {
-      return sortRecipesByNewest(filteredRecipes);
-    }
-    // Standard: Svensk bokstavsordning (A–Ö)
-    return sortRecipesAlphabetically(filteredRecipes);
-  }, [filteredRecipes, sortBy]);
+  function handleResetFilters() {
+    setDraft({ key: location.key, value: '' });
+    changeFilters({});
+    statusRef.current?.focus();
+    onResetSearch();
+  }
 
   const hasActiveFilters =
-    Boolean(searchQuery) ||
-    Boolean(selectedCategory) ||
-    Boolean(selectedOccasion) ||
-    Boolean(selectedDifficulty) ||
-    sortBy !== 'alpha';
+    Boolean(filters.query || filters.category || filters.subcategory || filters.occasion || filters.difficulty) ||
+    filters.sort !== DEFAULT_RECIPE_SORT;
 
   return (
     <div className="container" style={{ paddingBlock: 'var(--space-2xl)' }}>
@@ -120,8 +89,15 @@ export default function RecipesPage() {
       {/* Filterpanel */}
       <section className={styles.filterPanel} aria-label="Filtrera och sortera recept">
         <SearchBar
-          placeholder="Sök recept, kategori eller ingrediens..."
-          onSearchChange={setSearchQuery}
+          label="Sök i receptkatalogen"
+          query={draft.value}
+          suggestions={sortedRecipes}
+          onSearchChange={changeSearch}
+          onSearchEnd={finishSearch}
+          onShowResults={() => {
+            finishSearch();
+            statusRef.current?.focus();
+          }}
         />
 
         <div className={styles.filterRow}>
@@ -133,17 +109,34 @@ export default function RecipesPage() {
             <select
               id="filter-category"
               className={styles.select}
-              value={selectedCategory}
-              onChange={(e) => handleCategoryChange(e.target.value)}
+              value={filters.category ?? ''}
+              onChange={(e) => changeFilters({ ...filters, category: e.target.value })}
             >
               <option value="">Alla kategorier</option>
               {CATEGORIES.map((cat) => (
-                <option key={cat.id} value={cat.name}>
+                <option key={cat.id} value={cat.slug}>
                   {cat.name}
                 </option>
               ))}
             </select>
           </div>
+
+          {category && (
+            <div className={styles.filterGroup}>
+              <label htmlFor="filter-subcategory" className={styles.filterLabel}>Underkategori</label>
+              <select
+                id="filter-subcategory"
+                className={styles.select}
+                value={filters.subcategory ?? ''}
+                onChange={(e) => changeFilters({ ...filters, subcategory: e.target.value })}
+              >
+                <option value="">Alla underkategorier</option>
+                {category.subcategoryOptions.map(({ slug, name }) => (
+                  <option key={slug} value={slug}>{name}</option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {/* Tillfälle */}
           <div className={styles.filterGroup}>
@@ -153,12 +146,12 @@ export default function RecipesPage() {
             <select
               id="filter-occasion"
               className={styles.select}
-              value={selectedOccasion}
-              onChange={(e) => handleOccasionChange(e.target.value)}
+              value={filters.occasion ?? ''}
+              onChange={(e) => changeFilters({ ...filters, occasion: e.target.value })}
             >
               <option value="">Alla tillfällen</option>
               {OCCASIONS.map((occ) => (
-                <option key={occ.id} value={occ.name}>
+                <option key={occ.id} value={occ.slug}>
                   {occ.name}
                 </option>
               ))}
@@ -173,13 +166,13 @@ export default function RecipesPage() {
             <select
               id="filter-difficulty"
               className={styles.select}
-              value={selectedDifficulty}
-              onChange={(e) => setSelectedDifficulty(e.target.value)}
+              value={filters.difficulty ?? ''}
+              onChange={(e) => changeFilters({ ...filters, difficulty: e.target.value })}
             >
               <option value="">Alla nivåer</option>
-              <option value="Lätt">Lätt</option>
-              <option value="Medel">Medel</option>
-              <option value="Avancerad">Avancerad</option>
+              {RECIPE_DIFFICULTIES.map(({ slug, name }) => (
+                <option key={slug} value={slug}>{name}</option>
+              ))}
             </select>
           </div>
 
@@ -191,21 +184,23 @@ export default function RecipesPage() {
             <select
               id="filter-sort"
               className={styles.select}
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
+              value={filters.sort}
+              onChange={(e) => changeFilters({ ...filters, sort: e.target.value })}
             >
-              <option value="alpha">Bokstavsordning (A–Ö)</option>
-              <option value="time">Kortast tillagningstid</option>
-              <option value="newest">Nyast först</option>
+              {Object.entries(RECIPE_SORT_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
             </select>
           </div>
         </div>
 
         {/* Statusrad */}
-        <div className={styles.statusBar}>
-          <span className={styles.count} aria-live="polite">
-            Visar <strong>{sortedRecipes.length}</strong> av {recipes.length} recept
-          </span>
+        <div ref={statusRef} tabIndex={-1} className={styles.statusBar}>
+          {hasLoaded && (
+            <span className={styles.count} aria-live="polite">
+              Visar <strong>{sortedRecipes.length}</strong> av {recipes.length} recept
+            </span>
+          )}
 
           {hasActiveFilters && (
             <button
@@ -219,32 +214,14 @@ export default function RecipesPage() {
         </div>
       </section>
 
-      {/* Receptlista, laddning, fel eller tomt resultat */}
-      {!isLoading && error && (
-        <div className={styles.emptyState} role="alert">
-          <h2 className={styles.emptyTitle}>Det gick inte att hämta recepten</h2>
-          <p className={styles.emptyText}>{error}</p>
-          <button
-            type="button"
-            className={styles.resetButton}
-            onClick={() => void refreshRecipes()}
-            style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-semibold)' }}
-          >
-            Försök igen
-          </button>
-        </div>
-      )}
-      {isLoading ? (
-        <div className={styles.emptyState} role="status" aria-busy="true">
-          <p className={styles.emptyText}>Hämtar recept...</p>
-        </div>
-      ) : sortedRecipes.length > 0 ? (
+      <RecipeFetchNotice status={fetchStatus} onRetry={() => void refreshRecipes()} />
+      {sortedRecipes.length > 0 ? (
         <div className={styles.grid}>
           {sortedRecipes.map((recipe) => (
             <RecipeCard key={recipe.id} recipe={recipe} />
           ))}
         </div>
-      ) : error ? null : recipes.length === 0 ? (
+      ) : fetchStatus !== 'ready' ? null : recipes.length === 0 ? (
         <div className={styles.emptyState} role="status">
           <h2 className={styles.emptyTitle}>Inga recept ännu</h2>
           <p className={styles.emptyText}>

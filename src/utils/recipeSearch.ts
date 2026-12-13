@@ -1,0 +1,35 @@
+import { CATEGORIES } from '../data/categories';
+import { OCCASIONS } from '../data/occasions';
+import type { Recipe } from '../types/recipe';
+import { findCatalogOption, RECIPE_DIFFICULTIES, type RecipeSearchFilters } from './recipeSearchParams';
+
+function normalizeSearchText(text: string): string {
+  return text.normalize('NFC').toLocaleLowerCase('sv').trim().replace(/\s+/gu, ' ');
+}
+
+function matchesSearch(recipe: Recipe, query: string): boolean {
+  if (!query) return true;
+  const fields = [recipe.title, recipe.category, recipe.subcategory, ...recipe.ingredients.map(({ name }) => name)];
+  return fields.some((field) => normalizeSearchText(field).includes(query));
+}
+
+export function searchRecipes(recipes: readonly Recipe[], query: string): Recipe[] {
+  const normalizedQuery = normalizeSearchText(query);
+  return recipes.filter((recipe) => matchesSearch(recipe, normalizedQuery));
+}
+
+export function filterRecipes(recipes: readonly Recipe[], filters: RecipeSearchFilters): Recipe[] {
+  const category = findCatalogOption(CATEGORIES, filters.category);
+  const subcategory = category?.subcategoryOptions.find(({ slug }) => slug === filters.subcategory);
+  const occasion = findCatalogOption(OCCASIONS, filters.occasion);
+  const difficulty = findCatalogOption(RECIPE_DIFFICULTIES, filters.difficulty);
+  const query = normalizeSearchText(filters.query);
+
+  return recipes.filter((recipe) =>
+    (!category || recipe.category === category.name) &&
+    (!subcategory || recipe.subcategory === subcategory.name) &&
+    (!occasion || recipe.occasions.includes(occasion.name)) &&
+    (!difficulty || recipe.difficulty === difficulty.name) &&
+    matchesSearch(recipe, query)
+  );
+}

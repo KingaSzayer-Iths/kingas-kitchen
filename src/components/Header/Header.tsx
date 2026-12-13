@@ -1,19 +1,21 @@
 // src/components/Header/Header.tsx
 // Huvudnavigation med integrerat sökfält, favoritbadge och hamburgermeny
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useRecipeInteractions } from '../../context/RecipeInteractionContext';
 import SearchBar from '../SearchBar/SearchBar';
 import styles from './Header.module.css';
 
-export default function Header() {
+export default function Header({ searchResetKey }: { searchResetKey: number }) {
   const [isOpen, setIsOpen] = useState(false);
   // Hanterar utloggning och eventuella fel
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState('');
   const location = useLocation();
   const navigate = useNavigate();
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const navRef = useRef<HTMLElement>(null);
   const { favoriteRecipes } = useRecipeInteractions();
 
   // Hämtar administratörens inloggningsstatus
@@ -24,11 +26,32 @@ export default function Header() {
     setIsOpen(false);
   }, [location.pathname]);
 
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const viewport = window.visualViewport;
+    if (!isOpen || !nav || !viewport) return;
+
+    // Det synliga utrymmet kan krympa när skärmtangentbordet öppnas.
+    const updateMenuHeight = () => {
+      nav.style.setProperty('--menu-viewport-end', `${viewport.offsetTop + viewport.height}px`);
+    };
+    updateMenuHeight();
+    viewport.addEventListener('resize', updateMenuHeight);
+    viewport.addEventListener('scroll', updateMenuHeight);
+    return () => {
+      viewport.removeEventListener('resize', updateMenuHeight);
+      viewport.removeEventListener('scroll', updateMenuHeight);
+      nav.style.removeProperty('--menu-viewport-end');
+    };
+  }, [isOpen]);
+
   // Stäng mobilmenyn vid Escape-tryck
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && isOpen) {
+      if (event.key === 'Escape' && !event.defaultPrevented && !event.isComposing && event.keyCode !== 229 && isOpen) {
+        event.preventDefault();
         setIsOpen(false);
+        menuButtonRef.current?.focus();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -61,7 +84,12 @@ export default function Header() {
 
   return (
     <header
+      id="site-header"
       className={`${styles.header} ${!isLoading && isAdmin ? styles.headerAdmin : ''}`}
+      onBlur={(event) => {
+        // En öppen mobilmeny får inte täcka den kontroll som tar emot fokus.
+        if (isOpen && !event.currentTarget.contains(event.relatedTarget)) closeMenu();
+      }}
     >
       <div className={`container ${styles.inner}`}>
         {/* Logotyp */}
@@ -77,11 +105,12 @@ export default function Header() {
 
         {/* Direkt sökfält på desktop */}
         <div className={styles.headerSearch}>
-          <SearchBar placeholder="Sök recept eller ingrediens..." />
+          <SearchBar key={searchResetKey} label="Sök recept i sidhuvudet" placeholder="Sök recept eller ingrediens..." />
         </div>
 
         {/* Hamburgarknapp för mobil */}
         <button
+          ref={menuButtonRef}
           type="button"
           className={`${styles.hamburger} ${isOpen ? styles.hamburgerOpen : ''}`}
           onClick={toggleMenu}
@@ -96,13 +125,14 @@ export default function Header() {
 
         {/* Navigationsmeny */}
         <nav
+          ref={navRef}
           id="primary-navigation"
           className={`${styles.nav} ${isOpen ? styles.navOpen : ''}`}
           aria-label="Huvudmeny"
         >
           {/* Sökfält inuti mobilmenyn för mobila besökare */}
           <div className={styles.mobileSearch}>
-            <SearchBar placeholder="Sök recept..." />
+            <SearchBar key={searchResetKey} label="Sök recept i mobilmenyn" placeholder="Sök recept..." onNavigate={closeMenu} popupInFlow />
           </div>
 
           <ul className={styles.navList}>

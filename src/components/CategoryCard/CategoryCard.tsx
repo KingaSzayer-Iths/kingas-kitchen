@@ -2,6 +2,7 @@
 // Kategorikort med bild, namn och länk till kategorin
 import { Link } from 'react-router-dom';
 import type { CategoryInfo } from '../../types/recipe';
+import { buildRecipeCatalogHref } from '../../utils/recipeSearchParams';
 import styles from './CategoryCard.module.css';
 
 interface CategoryCardProps {
@@ -11,7 +12,7 @@ interface CategoryCardProps {
 export default function CategoryCard({ category }: CategoryCardProps) {
   return (
     <Link
-      to={`/kategorier`}
+      to={buildRecipeCatalogHref({ category: category.slug })}
       className={styles.card}
       aria-label={`Visa recept i kategorin ${category.name}`}
     >
