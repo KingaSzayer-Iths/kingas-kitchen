@@ -1,15 +1,18 @@
 // src/components/CategoryCarousel/CategoryCarousel.tsx
 // Tillgänglig kategorikarusell med auto-växling, paus vid hover/fokus och reduced motion-stöd
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { CATEGORIES } from '../../data/categories';
 import CategoryCard from '../CategoryCard/CategoryCard';
 import styles from './CategoryCarousel.module.css';
 
+const AUTO_ADVANCE_INTERVAL_MS = 3400;
+
 export default function CategoryCarousel() {
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const [hasFocus, setHasFocus] = useState(false);
   const [visibleCount, setVisibleCount] = useState(4);
-  const timerRef = useRef<number | null>(null);
+  const isPaused = isHovered || hasFocus;
 
   // Beräkna hur många kort som syns baserat på fönsterbredd
   useEffect(() => {
@@ -40,23 +43,26 @@ export default function CategoryCarousel() {
     }
   }, [maxIndex, currentIndex]);
 
-  // Automatisk växling var 4:e sekund (pausas vid hover, fokus eller reduced-motion)
+  // Pausa automatisk växling vid hover, fokus eller minskad rörelse.
   useEffect(() => {
-    // Kontrollera om användaren har aktiverat minskad rörelse
+    if (isPaused || maxIndex === 0) return;
     const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const prefersReducedMotion = mediaQuery.matches;
+    let timer: number | undefined;
 
-    if (isPaused || prefersReducedMotion || maxIndex === 0) {
-      if (timerRef.current) clearInterval(timerRef.current);
-      return;
-    }
+    const syncTimer = () => {
+      window.clearInterval(timer);
+      if (!mediaQuery.matches) {
+        timer = window.setInterval(() => {
+          setCurrentIndex((prev) => (prev >= maxIndex ? 0 : prev + 1));
+        }, AUTO_ADVANCE_INTERVAL_MS);
+      }
+    };
 
-    timerRef.current = window.setInterval(() => {
-      setCurrentIndex((prev) => (prev >= maxIndex ? 0 : prev + 1));
-    }, 4000);
-
+    syncTimer();
+    mediaQuery.addEventListener('change', syncTimer);
     return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
+      mediaQuery.removeEventListener('change', syncTimer);
+      window.clearInterval(timer);
     };
   }, [isPaused, maxIndex]);
 
@@ -79,10 +85,12 @@ export default function CategoryCarousel() {
       className={styles.section}
       aria-roledescription="carousel"
       aria-label="Receptkategorier"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
-      onFocusCapture={() => setIsPaused(true)}
-      onBlurCapture={() => setIsPaused(false)}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onFocusCapture={() => setHasFocus(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setHasFocus(false);
+      }}
     >
       <div className="container">
         <div className={styles.header}>

@@ -4,10 +4,12 @@
 .section {
   padding-block: var(--space-2xl);
   border-block-end: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
 }
 
 .header {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
   margin-block-end: var(--space-lg);
@@ -18,6 +20,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2xs);
+  min-inline-size: 0;
 }
 
 .sectionBadge {
@@ -39,6 +42,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-xs);
+  margin-inline-start: auto;
 }
 
 .arrowButton {
@@ -76,7 +80,7 @@
 .track {
   display: flex;
   gap: var(--space-md);
-  transition: transform 450ms cubic-bezier(0.25, 1, 0.5, 1);
+  transition: transform 375ms cubic-bezier(0.25, 1, 0.5, 1);
   will-change: transform;
 }
 
