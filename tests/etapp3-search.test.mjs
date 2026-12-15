@@ -78,6 +78,21 @@ const recipes = [
 
 const ids = (results) => results.map(({ id }) => id);
 
+test('Fest-filtret matchar äldre och nya sparvärden tillsammans med övriga filter', () => {
+  const fixture = [
+    { ...recipes[0], id: 'legacy', occasions: ['Sommarfest', 'Påsk'] },
+    { ...recipes[0], id: 'current', occasions: ['Fest'] },
+    { ...recipes[0], id: 'both', occasions: ['Sommarfest', 'Fest'] },
+    { ...recipes[1], id: 'other-category', occasions: ['Fest'] },
+    { ...recipes[0], id: 'other-occasion', occasions: ['Fika'] },
+  ];
+  assert.deepEqual(ids(filterRecipes(fixture, parseRecipeSearchParams('tillfalle=sommarfest&kategori=soppor&q=ärtsoppa'))),
+    ['legacy', 'current', 'both']);
+  assert.deepEqual(fixture.map(({ occasions }) => occasions), [
+    ['Sommarfest', 'Påsk'], ['Fest'], ['Sommarfest', 'Fest'], ['Fest'], ['Fika'],
+  ]);
+});
+
 test('Förslagspilar väljer ändpunkter och går runt utan att ge index för tom lista', () => {
   assert.equal(getNextOptionIndex('ArrowDown', -1, 3), 0);
   assert.equal(getNextOptionIndex('ArrowUp', -1, 3), 2);

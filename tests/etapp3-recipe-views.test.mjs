@@ -69,6 +69,7 @@ before(async () => {
     Header: 'components/Header/Header', Featured: 'components/FeaturedCarousel/FeaturedCarousel',
     Recipes: 'pages/Recipes/RecipesPage', Favorites: 'pages/Favorites/FavoritesPage',
     Details: 'pages/RecipeDetails/RecipeDetailsPage',
+    Home: 'pages/Home/HomePage', Occasions: 'pages/Occasions/OccasionsPage',
   })) {
     modules[name] = (await vite.ssrLoadModule(`/src/${path}.tsx`)).default;
   }
@@ -203,6 +204,27 @@ function getRadio(html, star) {
   return html.match(/<input\b[^>]*type="radio"[^>]*>/g)
     ?.find(input => input.includes(`aria-label="${star} av 5 stjärnor"`)) ?? '';
 }
+
+test('Startsidan behåller sitt tillfällesurval när tillfällesöversikten visar tretton val', () => {
+  const home = render(modules.Home);
+  const overview = render(modules.Occasions, { state: { ...ready, recipes: [] } });
+  const linkedOccasions = (html) => Array.from(html.matchAll(/href="\/recept\?tillfalle=([^"]+)"/g), ([, slug]) => slug);
+  assert.deepEqual(linkedOccasions(home), ['vardagsmiddag', 'helgmiddag', 'frukost', 'brunch']);
+  assert.deepEqual(linkedOccasions(overview), [
+    'frukost', 'brunch', 'fika', 'vardagsmiddag', 'helgmiddag', 'romantisk-middag', 'buffe',
+    'fodelsedag', 'fest', 'pask', 'midsommar', 'jul', 'nyar',
+  ]);
+  assert.equal((overview.match(/<img\b/g) ?? []).length, 11);
+  assert.equal((overview.match(/>Kingas Kitchen<\/span>/g) ?? []).length, 2);
+});
+
+test('Receptdetaljer visar en enda Fest-länk när båda sparvärdena finns', () => {
+  const recipe = { ...recipes[0], occasions: ['Sommarfest', 'Fika', 'Fest'] };
+  const html = render(modules.Details, { path: '/recept/dillsoppa', state: { ...ready, recipes: [recipe] } });
+  assert.equal((html.match(/href="\/recept\?tillfalle=fest"[^>]*>Fest<\/a>/g) ?? []).length, 1);
+  assert.match(html, /href="\/recept\?tillfalle=fika"[^>]*>Fika<\/a>/);
+  assert.doesNotMatch(html, /Sommarfest/);
+});
 
 test('Favoriter valideras, dubbletter tas bort och befintliga ID-format bevaras', () => {
   assert.deepEqual(storage.parseFavorites('["test-1","test-1",""," ","äldre-id","__proto__",4,null,{}]'),

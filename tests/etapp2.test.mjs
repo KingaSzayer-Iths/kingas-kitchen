@@ -298,6 +298,40 @@ try {
     assert.equal(requests.length, 0);
   });
 
+  await test('Sommarfest bevaras vid redigering men kan inte läggas till som nytt sparvärde', async () => {
+    mockAdmin(ADMIN_USER_ID);
+    const saved = mapRowToRecipe({ ...row, occasions: ['Sommarfest', 'Brunch'] });
+    const edited = { ...fields, occasions: ['Sommarfest', 'Brunch', 'Fika'] };
+    const prepared = prepareRecipeForm(edited, { existingClassification: saved });
+    assert.equal(prepareRecipeForm(edited).issues[0].field, 'occasions');
+    assert.deepEqual(prepared.data.occasions, edited.occasions);
+    const input = { ...saved, ...prepared.data };
+    await assert.rejects(() => service.createRecipe(input), { code: 'INVALID_DATA' });
+    await assert.rejects(() => service.updateRecipe(input, { ...saved, id: 'other-id' }), { code: 'INVALID_DATA' });
+    mockRequest = async (request, requestUrl) => {
+      if (request.method !== 'POST' || requestUrl.pathname !== '/rest/v1/rpc/update_recipe') return blockRequest();
+      const payload = await request.json();
+      assert.deepEqual(payload.p_recipe.occasions, edited.occasions);
+      return Response.json(payload.p_recipe);
+    };
+    assert.deepEqual((await service.updateRecipe(input, saved)).occasions, edited.occasions);
+    assert.equal(requests.filter(({ method }) => method === 'POST').length, 1);
+  });
+
+  await test('CREATE skickar både tomma tillfälleslistor och aktuella sparvärden som arrayer', async () => {
+    mockAdmin(ADMIN_USER_ID);
+    const expected = [[], ['Fest', 'Romantisk middag']];
+    const received = [];
+    mockRequest = async (request, requestUrl) => {
+      if (request.method !== 'POST' || requestUrl.pathname !== '/rest/v1/rpc/create_recipe') return blockRequest();
+      const payload = await request.json();
+      received.push(payload.p_recipe.occasions);
+      return Response.json(payload.p_recipe);
+    };
+    for (const occasions of expected) await service.createRecipe({ ...writeInput, occasions });
+    assert.deepEqual(received, expected);
+  });
+
   await test('Tom sida trots återstående rader avvisas vid både publik och privat hämtning', async () => {
     mockAdmin(ADMIN_USER_ID);
     for (const [table, item, getRows] of [
