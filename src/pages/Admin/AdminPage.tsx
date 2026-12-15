@@ -13,14 +13,12 @@ import Button from '../../components/Button/Button';
 import type { ImportedRecipeDraft } from '../../utils/recipeImportParser';
 import type { Recipe, RecipeWriteData } from '../../types/recipe';
 import type { RecipeFormIssue } from '../../components/RecipeForm/recipeFormData';
+import { scrollPageTo } from '../../utils/pageScroll';
 import { createRecipeSourceLoader, type RecipeSourcesState } from './recipeSources';
 import { checkRecipeSave, checkUncertainCreate, createRecipeOperationLock } from './recipeSaveChecks';
 import styles from './AdminPage.module.css';
 
-function scrollAdminToTop() {
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  window.scrollTo({ top: 0, behavior: reduceMotion ? 'instant' : 'smooth' });
-}
+const SAVE_FEEDBACK_MS = 8000;
 
 export default function AdminPage() {
   const { isAdmin, user } = useAuth();
@@ -47,7 +45,7 @@ function AdminRecipes() {
     missingFields: string[];
   } | null>(null);
   const [deletingRecipe, setDeletingRecipe] = useState<Recipe | null>(null);
-  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ id: number; message: string; duration: number } | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -62,11 +60,12 @@ function AdminRecipes() {
   const isActive = useRef(false);
   const [operationLock] = useState(createRecipeOperationLock);
   const createId = useRef<string>(undefined);
-  const feedbackTimer = useRef<number>(undefined);
+  const feedbackId = useRef(0);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const createButton = useRef<HTMLButtonElement>(null);
   const importButton = useRef<HTMLButtonElement>(null);
   const returnTarget = useRef<'create' | 'import' | { recipeId: string }>('create');
-  const focusAfterFormClose = useRef(false);
+  const focusAfterFormClose = useRef<'saved' | 'opener'>(undefined);
   const restoreListFocus = useCallback(() => createButton.current?.focus(), []);
   const observeRecipeTable = useCallback((container: HTMLDivElement | null) => {
     if (!container) return;
@@ -88,8 +87,15 @@ function AdminRecipes() {
 
   useLayoutEffect(() => {
     if (view === 'list' && focusAfterFormClose.current) {
-      focusAfterFormClose.current = false;
-      restoreFormFocus();
+      const target = focusAfterFormClose.current;
+      focusAfterFormClose.current = undefined;
+      if (target === 'saved') {
+        // På samma route behöver scrollen återställas när formuläret har stängts.
+        titleRef.current?.focus({ preventScroll: true });
+        scrollPageTo(0);
+      } else {
+        restoreFormFocus();
+      }
     }
   }, [view, restoreFormFocus]);
 
@@ -103,14 +109,17 @@ function AdminRecipes() {
       active = false;
       isActive.current = false;
       sourceLoader.cancel();
-      window.clearTimeout(feedbackTimer.current);
     };
   }, [sourceLoader]);
 
-  const showFeedback = (msg: string) => {
-    window.clearTimeout(feedbackTimer.current);
-    setFeedbackMessage(msg);
-    feedbackTimer.current = window.setTimeout(() => setFeedbackMessage(null), 5000);
+  useLayoutEffect(() => {
+    if (!feedback) return;
+    const timer = window.setTimeout(() => setFeedback(null), feedback.duration);
+    return () => window.clearTimeout(timer);
+  }, [feedback]);
+
+  const showFeedback = (message: string, duration = 5000) => {
+    setFeedback({ id: ++feedbackId.current, message, duration });
   };
 
   const resetFormState = () => {
@@ -132,7 +141,7 @@ function AdminRecipes() {
     setEditingRecipe(recipe);
     setView('edit');
     void sourceLoader.load();
-    scrollAdminToTop();
+    scrollPageTo(0);
   };
 
   // Starta skapande av nytt recept
@@ -141,7 +150,7 @@ function AdminRecipes() {
     returnTarget.current = 'create';
     resetFormState();
     setView('create');
-    scrollAdminToTop();
+    scrollPageTo(0);
   };
 
   // Starta import av recept via länk
@@ -150,7 +159,7 @@ function AdminRecipes() {
     returnTarget.current = 'import';
     resetFormState();
     setView('import');
-    scrollAdminToTop();
+    scrollPageTo(0);
   };
 
   // Överför importerad data till receptformuläret för manuell granskning
@@ -159,13 +168,13 @@ function AdminRecipes() {
     resetFormState();
     setImportedDraft({ id: generateRecipeId(), data: draft, missingFields });
     setView('create');
-    scrollAdminToTop();
+    scrollPageTo(0);
     showFeedback('Receptinformation har hämtats! Granska och anpassa uppgifterna innan du sparar.');
   };
 
-  const closeForm = () => {
+  const closeForm = (saved = false) => {
     // När en dialog stänger formuläret återställer dialogen fokus.
-    focusAfterFormClose.current = !confirmDiscard;
+    focusAfterFormClose.current = saved ? 'saved' : confirmDiscard ? undefined : 'opener';
     resetFormState();
     setView('list');
   };
@@ -201,9 +210,11 @@ function AdminRecipes() {
       if (!editId && !createId.current) createId.current = generateRecipeId();
       const saved = editId ? await updateRecipe(editId, data) : await addRecipe(data, createId.current);
       if (isActive.current) {
-        returnTarget.current = { recipeId: saved.id };
-        closeForm();
-        showFeedback(editId ? `Receptet ”${saved.title}” har uppdaterats!` : `Receptet ”${saved.title}” har skapats!`);
+        closeForm(true);
+        showFeedback(
+          editId ? `Receptet ”${saved.title}” har uppdaterats!` : `Receptet ”${saved.title}” har skapats!`,
+          SAVE_FEEDBACK_MS,
+        );
         if (data.importedFromUrl) void sourceLoader.load();
       }
       return [];
@@ -315,7 +326,7 @@ function AdminRecipes() {
     <div className={`container ${styles.page}`}>
       <header className={styles.header}>
         <div className={styles.titleRow}>
-          <h1 className={styles.title}>Receptadministration</h1>
+          <h1 className={styles.title} ref={titleRef} tabIndex={-1}>Receptadministration</h1>
 
           {view !== 'list' && (
             <button
@@ -332,6 +343,12 @@ function AdminRecipes() {
           )}
         </div>
 
+        <div className={feedback ? styles.feedback : 'visually-hidden'} role="status" aria-atomic="true">
+          {feedback && (
+            <span key={feedback.id}><span aria-hidden="true">✓ </span>{feedback.message}</span>
+          )}
+        </div>
+
         {/* Informationsruta om säkerhet och datalagring i Supabase */}
         <div className={styles.noticeBanner}>
           <span className={styles.noticeIcon} aria-hidden="true">
@@ -343,12 +360,6 @@ function AdminRecipes() {
             inloggad administratör kan skapa, redigera och radera recept.
           </div>
         </div>
-
-        {feedbackMessage && (
-          <div className={styles.feedback} role="status">
-            ✓ {feedbackMessage}
-          </div>
-        )}
 
         {view !== 'list' && recipesWarning}
         {(view === 'list' || view === 'import') && sources.status === 'error' && (
@@ -559,7 +570,7 @@ function AdminRecipes() {
           cancelLabel="Fortsätt redigera"
           initialFocus="cancel"
           onRestoreFallbackFocus={restoreFormFocus}
-          onConfirm={closeForm}
+          onConfirm={() => closeForm()}
           onCancel={() => setConfirmDiscard(false)}
         />
       )}
