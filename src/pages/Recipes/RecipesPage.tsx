@@ -33,6 +33,7 @@ export default function RecipesPage({ onResetSearch }: { onResetSearch: () => vo
   const navigationType = useNavigationType();
   const filters = useMemo(() => parseRecipeSearchParams(searchParams), [searchParams]);
   const category = CATEGORIES.find(({ slug }) => slug === filters.category);
+  const legacySubcategory = category?.legacySubcategories.find(({ slug }) => slug === filters.subcategory);
   const sortedRecipes = useMemo(() => sortCatalogRecipes(filterRecipes(recipes, filters), filters.sort), [recipes, filters]);
   const statusRef = useRef<HTMLDivElement>(null);
   const isEditingSearch = useRef(false);
@@ -132,8 +133,11 @@ export default function RecipesPage({ onResetSearch }: { onResetSearch: () => vo
                 onChange={(e) => changeFilters({ ...filters, subcategory: e.target.value })}
               >
                 <option value="">Alla underkategorier</option>
-                {category.subcategoryOptions.map(({ slug, name }) => (
-                  <option key={slug} value={slug}>{name}</option>
+                {legacySubcategory && (
+                  <option value={legacySubcategory.slug}>{legacySubcategory.name} (äldre urval)</option>
+                )}
+                {category.subcategoryOptions.map(({ id, slug, name }) => (
+                  <option key={id} value={slug}>{name}</option>
                 ))}
               </select>
             </div>

@@ -1,7 +1,8 @@
 // src/pages/Categories/CategoriesPage.tsx
-// Sida som listar alla 8 huvudkategorier med deras underkategorier och direktlänkar till filtrerade recept
+// Kategorier och direktlänkar till filtrerade recept
 import { Link } from 'react-router-dom';
 import { CATEGORIES } from '../../data/categories';
+import RecipeImage from '../../components/RecipeImage/RecipeImage';
 import { buildRecipeCatalogHref } from '../../utils/recipeSearchParams';
 import styles from './CategoriesPage.module.css';
 
@@ -24,8 +25,8 @@ export default function CategoriesPage() {
               aria-label={`Visa alla recept inom ${cat.name}`}
             >
               <div className={styles.imageWrapper}>
-                <img
-                  src={cat.imageUrl}
+                <RecipeImage
+                  src={cat.imageUrl ?? ''}
                   alt=""
                   className={styles.image}
                   loading="lazy"
@@ -39,9 +40,9 @@ export default function CategoriesPage() {
               </div>
             </Link>
             <div className={styles.subcategoriesList}>
-              {cat.subcategoryOptions.map(({ slug, name }) => (
+              {cat.subcategoryOptions.map(({ id, slug, name }) => (
                 <Link
-                  key={slug}
+                  key={id}
                   className={styles.subBadge}
                   to={buildRecipeCatalogHref({ category: cat.slug, subcategory: slug })}
                   aria-label={`Visa recept inom ${cat.name}: ${name}`}

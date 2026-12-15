@@ -1,7 +1,7 @@
 import { CATEGORIES } from '../data/categories';
 import { OCCASIONS } from '../data/occasions';
 import type { Recipe } from '../types/recipe';
-import { findCatalogOption, RECIPE_DIFFICULTIES, type RecipeSearchFilters } from './recipeSearchParams';
+import { findCatalogOption, findSubcategoryFilter, RECIPE_DIFFICULTIES, type RecipeSearchFilters } from './recipeSearchParams';
 
 function normalizeSearchText(text: string): string {
   return text.normalize('NFC').toLocaleLowerCase('sv').trim().replace(/\s+/gu, ' ');
@@ -20,14 +20,19 @@ export function searchRecipes(recipes: readonly Recipe[], query: string): Recipe
 
 export function filterRecipes(recipes: readonly Recipe[], filters: RecipeSearchFilters): Recipe[] {
   const category = findCatalogOption(CATEGORIES, filters.category);
-  const subcategory = category?.subcategoryOptions.find(({ slug }) => slug === filters.subcategory);
+  const subcategory = findSubcategoryFilter(category, filters.subcategory);
+  // Äldre länkar till snävare urval behåller sin avgränsning.
+  const legacyMatches = category?.legacySubcategories
+    .filter((entry) => entry.kind !== 'separate' && entry.target === subcategory?.slug)
+    .map(({ value }) => value) ?? [];
+  const subcategoryValues = subcategory ? new Set([subcategory.value, ...legacyMatches]) : undefined;
   const occasion = findCatalogOption(OCCASIONS, filters.occasion);
   const difficulty = findCatalogOption(RECIPE_DIFFICULTIES, filters.difficulty);
   const query = normalizeSearchText(filters.query);
 
   return recipes.filter((recipe) =>
-    (!category || recipe.category === category.name) &&
-    (!subcategory || recipe.subcategory === subcategory.name) &&
+    (!category || recipe.category === category.value) &&
+    (!subcategoryValues || subcategoryValues.has(recipe.subcategory)) &&
     (!occasion || recipe.occasions.includes(occasion.name)) &&
     (!difficulty || recipe.difficulty === difficulty.name) &&
     matchesSearch(recipe, query)

@@ -1,11 +1,12 @@
 import { normalizeUrlForComparison } from '../../utils/recipeImportParser';
 import { RecipeValidationError, validateRecipeWriteData } from '../../utils/recipeMapper';
-import type { Ingredient, RecipeWriteData } from '../../types/recipe';
+import type { Ingredient, MainCategory, Recipe, RecipeWriteData } from '../../types/recipe';
 
 export type IngredientInput = Omit<Ingredient, 'amount'> & { amount: string; rowId: string };
 export type RecipeFormValues = Omit<
-  RecipeWriteData, 'prepTimeMinutes' | 'cookTimeMinutes' | 'totalTimeMinutes' | 'servings' | 'ingredients'
+  RecipeWriteData, 'category' | 'prepTimeMinutes' | 'cookTimeMinutes' | 'totalTimeMinutes' | 'servings' | 'ingredients'
 > & {
+  category: MainCategory | '';
   prepTimeMinutes: string;
   cookTimeMinutes: string;
   servings: string;
@@ -30,7 +31,10 @@ export function containsPrivateRecipeUrl(value: string, privateUrls: readonly st
   return createPrivateRecipeUrlCheck(privateUrls)(value);
 }
 
-export function checkPublicRecipeFields(data: RecipeWriteData, privateUrls: readonly string[]): RecipeFormIssue[] {
+export function checkPublicRecipeFields(
+  data: Omit<RecipeWriteData, 'category'> & { category: string },
+  privateUrls: readonly string[],
+): RecipeFormIssue[] {
   const containsPrivateUrl = createPrivateRecipeUrlCheck(privateUrls);
   const publicFields = [
     { field: 'title', label: 'Titeln', values: [data.title] },
@@ -64,6 +68,7 @@ export function prepareRecipeForm(
     privateUrls?: string[];
     savedIngredientIds?: ReadonlySet<string>;
     savedInstructionIndexes?: ReadonlySet<number>;
+    existingClassification?: Pick<Recipe, 'category' | 'subcategory'>;
   } = {}
 ): { data: RecipeWriteData; issues?: never } | { data?: never; issues: RecipeFormIssue[] } {
   const issues: RecipeFormIssue[] = [];
@@ -89,7 +94,7 @@ export function prepareRecipeForm(
 
   const prepTimeMinutes = readInteger(values.prepTimeMinutes);
   const cookTimeMinutes = readInteger(values.cookTimeMinutes);
-  const data: RecipeWriteData = {
+  const data = {
     ...values,
     title: values.title.trim(),
     slug: values.slug,
@@ -107,13 +112,19 @@ export function prepareRecipeForm(
   };
 
   issues.push(...checkPublicRecipeFields(data, options.privateUrls ?? []));
-  if (issues.length > 0) return { issues };
-
   try {
-    validateRecipeWriteData(data);
-    return { data };
+    validateRecipeWriteData(data, options.existingClassification);
+    return issues.length > 0 ? { issues } : { data };
   } catch (error) {
     if (!(error instanceof RecipeValidationError)) throw error;
-    return { issues: [{ field: error.field, message: error.message }] };
+    const invalidSavedStep = error.field === 'instructions'
+      ? values.instructions.findIndex((step, index) => !step.trim() && options.savedInstructionIndexes?.has(index))
+      : -1;
+    const field = invalidSavedStep >= 0 ? `instruction-${invalidSavedStep}` : error.field;
+    if (!issues.some((issue) => issue.field === field) &&
+        !(field === 'ingredients' && issues.some((issue) => issue.field?.startsWith('ingredient-')))) {
+      issues.push({ field, message: error.message });
+    }
+    return { issues };
   }
 }

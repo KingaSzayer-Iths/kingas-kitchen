@@ -2,7 +2,7 @@
 // Konvertering och runtime-validering mellan applikationens receptmodell (camelCase)
 // och Supabase-databasens format (snake_case).
 
-import { CATEGORIES } from '../data/categories';
+import { findCategoryByValue } from '../data/categories';
 import { OCCASIONS } from '../data/occasions';
 import { validateRecipeUrl } from './recipeImportParser';
 import { isRecipeServings, isRecipeTime } from './recipeNumbers';
@@ -23,7 +23,6 @@ import type {
   RecipeSourceInsert,
 } from '../types/database';
 
-const VALID_MAIN_CATEGORIES = new Set<string>(CATEGORIES.map((category) => category.name));
 const VALID_OCCASIONS = new Set<string>(OCCASIONS.map((occasion) => occasion.name));
 const VALID_DIFFICULTIES: readonly Difficulty[] = ['Lätt', 'Medel', 'Avancerad'];
 
@@ -46,7 +45,7 @@ function isStringArray(value: unknown): value is string[] {
 }
 
 function isMainCategory(value: string): value is MainCategory {
-  return VALID_MAIN_CATEGORIES.has(value);
+  return findCategoryByValue(value) !== undefined;
 }
 
 function isOccasion(value: string): value is Occasion {
@@ -266,8 +265,10 @@ export function inspectRecipeRowDomainIssues(
   if (!isMainCategory(row.category)) {
     warnings.push('okänd huvudkategori');
   } else {
-    const catInfo = CATEGORIES.find((c) => c.name === row.category);
-    if (catInfo && row.subcategory && !catInfo.subcategories.includes(row.subcategory)) {
+    const catInfo = findCategoryByValue(row.category);
+    if (catInfo && row.subcategory &&
+        !catInfo.subcategoryOptions.some(({ value }) => value === row.subcategory) &&
+        !catInfo.legacySubcategories.some(({ value }) => value === row.subcategory)) {
       warnings.push(
         'underkategorin matchar inte huvudkategorin'
       );
@@ -327,7 +328,10 @@ export function inspectRecipeRowDomainIssues(
 /**
  * Validerar receptdata strikt innan sparning (CREATE/UPDATE) mot databasen.
  */
-export function validateRecipeForWrite(recipe: RecipeWriteInput): void {
+export function validateRecipeForWrite(
+  recipe: RecipeWriteInput,
+  existing?: Pick<Recipe, 'id' | 'category' | 'subcategory'>,
+): void {
   if (!isPlainObject(recipe) || typeof recipe.id !== 'string' || !recipe.id.trim()) {
     throw new RecipeValidationError('Receptets ID saknas.');
   }
@@ -338,7 +342,7 @@ export function validateRecipeForWrite(recipe: RecipeWriteInput): void {
   ) {
     throw new RecipeValidationError('Receptet saknar ett giltigt skapandedatum.');
   }
-  validateRecipeWriteData(recipe);
+  validateRecipeWriteData(recipe, existing?.id === recipe.id ? existing : undefined);
 }
 
 export function isValidRecipeImageUrl(value: string): boolean {
@@ -354,7 +358,10 @@ export function isValidRecipeImageUrl(value: string): boolean {
   }
 }
 
-export function validateRecipeWriteData(recipe: RecipeWriteData): void {
+export function validateRecipeWriteData(
+  recipe: Omit<RecipeWriteData, 'category'> & { category: string },
+  existing?: Pick<Recipe, 'category' | 'subcategory'>,
+): asserts recipe is RecipeWriteData {
   if (!isPlainObject(recipe)) {
     throw new RecipeValidationError('Receptdata saknas eller har fel format.');
   }
@@ -368,15 +375,24 @@ export function validateRecipeWriteData(recipe: RecipeWriteData): void {
   if (typeof recipe.description !== 'string' || !recipe.description.trim()) {
     throw new RecipeValidationError('Receptet måste ha en beskrivning.', 'description');
   }
-  if (typeof recipe.category !== 'string' || !isMainCategory(recipe.category)) {
+  if (typeof recipe.imageUrl !== 'string' || !isValidRecipeImageUrl(recipe.imageUrl.trim())) {
+    throw new RecipeValidationError('Ange en relativ bildsökväg eller en giltig HTTP- eller HTTPS-adress.', 'imageUrl');
+  }
+  if (typeof recipe.imageAlt !== 'string') {
+    throw new RecipeValidationError('Bildens alt-text måste vara en textsträng.', 'imageAlt');
+  }
+  const categoryInfo = findCategoryByValue(recipe.category);
+  if (!categoryInfo) {
     throw new RecipeValidationError('Välj en giltig huvudkategori.', 'category');
   }
   if (typeof recipe.subcategory !== 'string' || !recipe.subcategory.trim()) {
-    throw new RecipeValidationError('Receptet måste ha en underkategori.', 'subcategory');
+    throw new RecipeValidationError('Välj en underkategori.', 'subcategory');
   }
 
-  const categoryInfo = CATEGORIES.find((c) => c.name === recipe.category);
-  if (categoryInfo && !categoryInfo.subcategories.includes(recipe.subcategory)) {
+  // Äldre värden får följa med när samma recept behåller sin klassificering.
+  const keepLegacy = existing?.category === recipe.category && existing.subcategory === recipe.subcategory &&
+    categoryInfo.legacySubcategories.some(({ value }) => value === recipe.subcategory);
+  if (!keepLegacy && !categoryInfo.subcategoryOptions.some(({ value }) => value === recipe.subcategory)) {
     throw new RecipeValidationError(
       'Välj en underkategori som hör till huvudkategorin.',
       'subcategory'
@@ -392,12 +408,6 @@ export function validateRecipeWriteData(recipe: RecipeWriteData): void {
 
   if (typeof recipe.difficulty !== 'string' || !isDifficulty(recipe.difficulty)) {
     throw new RecipeValidationError('Välj en giltig svårighetsgrad.', 'difficulty');
-  }
-  if (typeof recipe.imageUrl !== 'string' || !isValidRecipeImageUrl(recipe.imageUrl.trim())) {
-    throw new RecipeValidationError('Ange en relativ bildsökväg eller en giltig HTTP- eller HTTPS-adress.', 'imageUrl');
-  }
-  if (typeof recipe.imageAlt !== 'string') {
-    throw new RecipeValidationError('Bildens alt-text måste vara en textsträng.', 'imageAlt');
   }
   if (typeof recipe.isFeatured !== 'boolean') {
     throw new RecipeValidationError('Fältet för utvalt recept (isFeatured) måste vara sant eller falskt.');

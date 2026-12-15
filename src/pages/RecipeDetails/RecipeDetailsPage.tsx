@@ -3,8 +3,8 @@
 import { useParams, Link } from 'react-router-dom';
 import { useState, type ReactNode } from 'react';
 import { useRecipes } from '../../context/RecipeContext';
-import { CATEGORIES } from '../../data/categories';
-import { buildRecipeCatalogHref, findCatalogOption } from '../../utils/recipeSearchParams';
+import { findCategoryByValue } from '../../data/categories';
+import { buildRecipeCatalogHref, findSubcategoryFilter } from '../../utils/recipeSearchParams';
 import IngredientList from '../../components/IngredientList/IngredientList';
 import RecipeActions from '../../components/RecipeActions/RecipeActions';
 import CookingSteps from '../../components/CookingSteps/CookingSteps';
@@ -69,8 +69,8 @@ export default function RecipeDetailsPage() {
 function RecipeContent({ recipe, fetchNotice }: { recipe: Recipe; fetchNotice: ReactNode }) {
   const [selectedServings, setServings] = useState(() => getPortionLimits(recipe.servings).initial);
   const servings = Math.min(selectedServings, getPortionLimits(recipe.servings).max);
-  const category = findCatalogOption(CATEGORIES, recipe.category);
-  const subcategory = category?.subcategoryOptions.find(({ name }) => name === recipe.subcategory);
+  const category = findCategoryByValue(recipe.category);
+  const subcategory = findSubcategoryFilter(category, recipe.subcategory);
 
   return (
     <article className={`container ${styles.page}`} data-print-recipe>

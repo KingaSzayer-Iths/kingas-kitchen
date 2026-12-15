@@ -5,6 +5,7 @@ import { createServer } from 'vite';
 let server;
 let url;
 let categories;
+let filterRecipes;
 let occasions;
 let unexpectedRequests = 0;
 const originalFetch = globalThis.fetch;
@@ -25,6 +26,7 @@ before(async () => {
   });
   url = await server.ssrLoadModule('/src/utils/recipeSearchParams.ts');
   ({ CATEGORIES: categories } = await server.ssrLoadModule('/src/data/categories.ts'));
+  ({ filterRecipes } = await server.ssrLoadModule('/src/utils/recipeSearch.ts'));
   ({ OCCASIONS: occasions } = await server.ssrLoadModule('/src/data/occasions.ts'));
 });
 
@@ -71,7 +73,7 @@ test('Underkategorier tolkas inom rätt huvudkategori', () => {
       }
     }
   }
-  assert.equal(url.parseRecipeSearchParams('kategori=soppor&underkategori=fisk').subcategory, 'fisk');
+  assert.equal(url.parseRecipeSearchParams('kategori=soppor&underkategori=fisk').subcategory, 'fisksoppor');
   assert.equal(url.parseRecipeSearchParams('kategori=grillat&underkategori=fisk').subcategory, 'fisk');
 });
 
@@ -100,11 +102,12 @@ test('Äldre svenska tillfällesnamn ger motsvarande slug', () => {
   }
 });
 
-test('Uppslag klarar kodade mellanslag och ampersand i syntetiska visningsnamn', () => {
+test('Uppslag klarar kodade mellanslag och ampersand i visningsnamn', () => {
   const option = { slug: 'saser-tillbehor', name: 'Såser & tillbehör' };
   const params = new URLSearchParams('kategori=S%C3%A5ser%20%26%20tillbeh%C3%B6r');
   assert.equal(url.findCatalogOption([option], params.get('kategori')), option);
-  assert.equal(url.parseRecipeSearchParams(params).category, undefined);
+  assert.equal(url.parseRecipeSearchParams(params).category, 'saser-och-tillbehor');
+  assert.equal(url.parseRecipeSearchParams('kategori=Ok%C3%A4nd+%26+ny').category, undefined);
   assert.equal(url.parseRecipeSearchParams('kategori=efterratter&underkategori=Glass+och+parfait').subcategory,
     'glass-och-parfait');
 });
@@ -174,7 +177,7 @@ test('Standardvärden utelämnas ur kataloglänken', () => {
 });
 
 test('Kataloglänken är deterministisk även när indata har olika ordning och form', () => {
-  const expected = '/recept?q=%C3%84rt+%26+%C3%B6rt&kategori=soppor&underkategori=fisk&tillfalle=pask&svarighetsgrad=latt&sortering=kortast-totaltid';
+  const expected = '/recept?q=%C3%84rt+%26+%C3%B6rt&kategori=soppor&underkategori=fisksoppor&tillfalle=pask&svarighetsgrad=latt&sortering=kortast-totaltid';
   assert.equal(url.buildRecipeCatalogHref({
     sort: 'kortast-totaltid', difficulty: 'Lätt', occasion: 'Påsk',
     subcategory: 'Fisk', category: 'Soppor', query: ' Ärt & ört ',
@@ -220,18 +223,24 @@ test('Underkategorisluggar är unika inom huvudkategorin och använder URL-säkr
 });
 
 test('Befintliga kategorier, tillfällen och svenska receptvärden är bevarade', () => {
-  const expectedCategories = [
-    ['Förrätter', 'forratter', ['Kalla', 'Varma']],
-    ['Huvudrätter', 'huvudratter', ['Kyckling', 'Fisk', 'Nötkött', 'Fläskkött', 'Vegetariskt', 'Pasta']],
-    ['Soppor', 'soppor', ['Vegetariska', 'Kyckling', 'Fisk', 'Kött']],
-    ['Grytor', 'grytor', ['Kött', 'Fisk', 'Kyckling', 'Vegetariskt']],
-    ['Efterrätter', 'efterratter', ['Tårtor', 'Kakor', 'Pajer', 'Småkakor', 'Glass och parfait']],
-    ['Grillat', 'grillat', ['Kyckling', 'Nötkött', 'Fläskkött', 'Fisk', 'Grönsaker']],
-    ['Buffé', 'buffe', ['Kyckling', 'Ost', 'Korv', 'Frukt', 'Smårätter']],
-    ['Bakning', 'bakning', ['Bröd', 'Bullar', 'Muffins', 'Småkakor']],
-  ];
-  assert.deepEqual(categories.map(({ name, slug, subcategories }) => [name, slug, subcategories]), expectedCategories);
-  assert.deepEqual(categories.map(({ id }) => id), expectedCategories.map(([name]) => name));
+  assert.deepEqual(categories.map(({ name, slug, value, subcategoryOptions }) => [name, slug, value, subcategoryOptions.length]), [
+    ['Förrätter', 'forratter', 'Förrätter', 5],
+    ['Tilltugg & plockmat', 'tilltugg-och-plockmat', 'Tilltugg & plockmat', 6],
+    ['Huvudrätter', 'huvudratter', 'Huvudrätter', 8],
+    ['Vegetariskt', 'vegetariskt', 'Vegetariskt', 5],
+    ['Grytor', 'grytor', 'Grytor', 4],
+    ['Soppor', 'soppor', 'Soppor', 5],
+    ['Grillat', 'grillat', 'Grillat', 5],
+    ['Buffé', 'buffe', 'Buffé', 5],
+    ['Sallader', 'sallader', 'Sallader', 7],
+    ['Såser & tillbehör', 'saser-och-tillbehor', 'Såser & tillbehör', 8],
+    ['Efterrätter', 'efterratter', 'Efterrätter', 7],
+    ['Bakning', 'bakning', 'Bakning', 10],
+    ['Frukost & brunch', 'frukost-och-brunch', 'Frukost & brunch', 6],
+    ['Drycker', 'drycker', 'Drycker', 5],
+    ['Sylt & inläggningar', 'sylt-och-inlaggningar', 'Sylt & inläggningar', 6],
+  ]);
+  assert.equal(categories.flatMap(({ subcategoryOptions }) => subcategoryOptions).length, 92);
   assert.deepEqual(occasions.map(({ name, slug }) => [name, slug]), [
     ['Vardagsmiddag', 'vardagsmiddag'], ['Helgmiddag', 'helgmiddag'], ['Frukost', 'frukost'],
     ['Brunch', 'brunch'], ['Födelsedag', 'fodelsedag'], ['Sommarfest', 'sommarfest'],
@@ -241,24 +250,109 @@ test('Befintliga kategorier, tillfällen och svenska receptvärden är bevarade'
 });
 
 test('Alla befintliga underkategorier behåller sina uttryckliga URL-identifierare', () => {
-  assert.deepEqual(Object.fromEntries(categories.map(({ slug, subcategoryOptions }) => [
-    slug, subcategoryOptions.map((option) => option.slug),
-  ])), {
-    forratter: ['kalla', 'varma'],
-    huvudratter: ['kyckling', 'fisk', 'notkott', 'flaskkott', 'vegetariskt', 'pasta'],
-    soppor: ['vegetariska', 'kyckling', 'fisk', 'kott'],
-    grytor: ['kott', 'fisk', 'kyckling', 'vegetariskt'],
-    efterratter: ['tartor', 'kakor', 'pajer', 'smakakor', 'glass-och-parfait'],
-    grillat: ['kyckling', 'notkott', 'flaskkott', 'fisk', 'gronsaker'],
-    buffe: ['kyckling', 'ost', 'korv', 'frukt', 'smaratter'],
-    bakning: ['brod', 'bullar', 'muffins', 'smakakor'],
+  const expected = {
+    forratter: [['kalla', 'Kalla', 'alias', 'kalla-forratter'], ['varma', 'Varma', 'alias', 'varma-forratter']],
+    huvudratter: [
+      ['kyckling', 'Kyckling', 'narrow', 'kyckling-och-fagel'], ['fisk', 'Fisk', 'narrow', 'fisk-och-skaldjur'],
+      ['notkott', 'Nötkött', 'narrow', 'kott'], ['flaskkott', 'Fläskkött', 'narrow', 'kott'],
+      ['vegetariskt', 'Vegetariskt', 'separate'], ['pasta', 'Pasta', 'current'],
+    ],
+    soppor: [
+      ['vegetariska', 'Vegetariska', 'separate'], ['kyckling', 'Kyckling', 'separate'],
+      ['fisk', 'Fisk', 'alias', 'fisksoppor'], ['kott', 'Kött', 'alias', 'kottsoppor'],
+    ],
+    grytor: [
+      ['kott', 'Kött', 'alias', 'kottgrytor'], ['fisk', 'Fisk', 'alias', 'fiskgrytor'],
+      ['kyckling', 'Kyckling', 'alias', 'kycklinggrytor'], ['vegetariskt', 'Vegetariskt', 'alias', 'vegetariska-grytor'],
+    ],
+    efterratter: [
+      ['tartor', 'Tårtor', 'separate'], ['kakor', 'Kakor', 'separate'], ['pajer', 'Pajer', 'separate'],
+      ['smakakor', 'Småkakor', 'separate'], ['glass-och-parfait', 'Glass och parfait', 'separate'],
+    ],
+    grillat: [
+      ['kyckling', 'Kyckling', 'current'], ['notkott', 'Nötkött', 'narrow', 'kott'],
+      ['flaskkott', 'Fläskkött', 'narrow', 'kott'], ['fisk', 'Fisk', 'narrow', 'fisk-och-skaldjur'],
+      ['gronsaker', 'Grönsaker', 'current'],
+    ],
+    buffe: [
+      ['kyckling', 'Kyckling', 'separate'], ['ost', 'Ost', 'separate'], ['korv', 'Korv', 'separate'],
+      ['frukt', 'Frukt', 'separate'], ['smaratter', 'Smårätter', 'separate'],
+    ],
+    bakning: [
+      ['brod', 'Bröd', 'narrow', 'brod-och-frallor'], ['bullar', 'Bullar', 'narrow', 'bullar-och-vetebrod'],
+      ['muffins', 'Muffins', 'narrow', 'muffins-och-cupcakes'], ['smakakor', 'Småkakor', 'current'],
+    ],
+  };
+  assert.equal(Object.values(expected).flat().length, 35);
+  assert.equal(categories.flatMap(({ legacySubcategories }) => legacySubcategories).length, 31);
+
+  for (const [categorySlug, cases] of Object.entries(expected)) {
+    const category = categories.find(({ slug }) => slug === categorySlug);
+    for (const [slug, value, kind, target] of cases) {
+      const current = category.subcategoryOptions.find((option) => option.slug === (target ?? slug));
+      const legacy = category.legacySubcategories.find((option) => option.slug === slug);
+      assert.equal(legacy?.kind ?? 'current', kind);
+      assert.equal((legacy ?? current).value, value);
+      const row = { category: category.value, subcategory: value };
+      const other = {
+        ...row,
+        subcategory: category.subcategoryOptions.find((option) => option !== current).value,
+      };
+      const crossCategory = { ...row, category: 'Drycker' };
+      const fixture = [row, other, crossCategory];
+      for (const legacyInput of [slug, value]) {
+        const href = url.buildRecipeCatalogHref({ category: category.name, subcategory: legacyInput });
+        const filters = url.parseRecipeSearchParams(new URL(href, 'https://test.invalid').search);
+        assert.equal(filters.subcategory, kind === 'alias' ? target : slug);
+        assert.deepEqual(filterRecipes(fixture, filters), [row]);
+      }
+      if (target) {
+        const currentRow = { ...row, subcategory: current.value };
+        const narrow = url.parseRecipeSearchParams(`kategori=${categorySlug}&underkategori=${slug}`);
+        assert.deepEqual(filterRecipes([row, currentRow], narrow), kind === 'alias' ? [row, currentRow] : [row]);
+        const broader = url.parseRecipeSearchParams(`kategori=${categorySlug}&underkategori=${target}`);
+        assert.deepEqual(filterRecipes([row, currentRow, crossCategory], broader), [row, currentRow]);
+      }
+    }
+  }
+});
+
+test('Sallader och Vegetariskt har godkänd ordning och stabila identifierare', () => {
+  const options = (slug) => categories.find((category) => category.slug === slug).subcategoryOptions
+    .map(({ name, slug }) => [name, slug]);
+  assert.deepEqual(options('sallader'), [
+    ['Varma sallader', 'varma-sallader'], ['Kalla sallader', 'kalla-sallader'],
+    ['Matiga sallader', 'matiga-sallader'], ['Pastasallader', 'pastasallader'],
+    ['Potatissallader', 'potatissallader'], ['Gröna sallader', 'grona-sallader'],
+    ['Fruktsallader', 'fruktsallader'],
+  ]);
+  assert.deepEqual(options('vegetariskt'), [
+    ['Vegetariska huvudrätter', 'vegetariska-huvudratter'], ['Grönsaksrätter', 'gronsaksratter'],
+    ['Halloumi & ost', 'halloumi-och-ost'], ['Bönor & linser', 'bonor-och-linser'],
+    ['Vegetarisk pasta', 'vegetarisk-pasta'],
+  ]);
+});
+
+test('Alla åtta befintliga bildreferenser behålls och sju kategorier har reservvisning', () => {
+  const image = (name) => `https://images.unsplash.com/${name}?auto=format&fit=crop&w=800&q=80`;
+  assert.deepEqual(Object.fromEntries(categories.filter(({ imageUrl }) => imageUrl)
+    .map(({ slug, imageUrl }) => [slug, imageUrl])), {
+    forratter: image('photo-1541529086526-db283c563270'),
+    huvudratter: '/images/recipes/kramig-kycklingpasta.webp',
+    grytor: image('photo-1547928576-a4a33237cbc3'),
+    soppor: image('photo-1547592166-23ac45744acd'),
+    grillat: image('photo-1555939594-58d7cb561ad1'),
+    buffe: image('photo-1533777857889-4be7c70b33f7'),
+    efterratter: image('photo-1565958011703-44f9829ba187'),
+    bakning: image('photo-1509440159596-0249088772ff'),
   });
+  assert.equal(categories.filter(({ imageUrl }) => !imageUrl).length, 7);
 });
 
 function assertUnambiguousLookup(options) {
   const owners = new Map();
   for (const option of options) {
-    for (const value of [option.slug, option.name, ...(option.aliases ?? [])]) {
+    for (const value of [option.slug, option.name, option.value ?? option.name, ...(option.aliases ?? [])]) {
       const key = value.trim().normalize('NFC');
       assert.ok(!owners.has(key) || owners.get(key) === option, `Tvetydigt URL-värde ${key}`);
       owners.set(key, option);
@@ -269,7 +363,11 @@ function assertUnambiguousLookup(options) {
 test('Sluggar och normaliserade visningsnamn kolliderar inte inom samma uppslag', () => {
   assertUnambiguousLookup(categories);
   assertUnambiguousLookup(occasions);
-  for (const category of categories) assertUnambiguousLookup(category.subcategoryOptions);
+  for (const category of categories) {
+    const options = [...category.subcategoryOptions, ...category.legacySubcategories];
+    assertUnambiguousLookup(options);
+    assert.equal(new Set(options.map(({ id }) => id)).size, options.length);
+  }
   assert.throws(() => assertUnambiguousLookup([
     { slug: 'fisk', name: 'Fisk' },
     { slug: 'fagel', name: ' fisk ' },

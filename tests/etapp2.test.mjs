@@ -9,7 +9,7 @@ const sampleTitle = 'Syntetisk soppa';
 
 const row = {
   id: 'existing-id', title: sampleTitle, slug: 'syntetisk-soppa', description: 'En testsoppa.',
-  category: 'Soppor', subcategory: 'Vegetariska', occasions: ['Vardagsmiddag'],
+  category: 'Soppor', subcategory: 'Grönsakssoppor', occasions: ['Vardagsmiddag'],
   prep_time_minutes: 0, cook_time_minutes: 12, total_time_minutes: 12, servings: 2,
   difficulty: 'Lätt', image_url: '/images/soppa.webp', image_alt: 'Soppa',
   is_featured: false, ingredients: [{ id: 'ing-1', name: 'Vatten' }],
@@ -19,7 +19,7 @@ const row = {
 
 const fields = {
   title: sampleTitle, slug: 'syntetisk-soppa', description: 'En testsoppa.',
-  category: 'Soppor', subcategory: 'Vegetariska', occasions: ['Vardagsmiddag'],
+  category: 'Soppor', subcategory: 'Grönsakssoppor', occasions: ['Vardagsmiddag'],
   prepTimeMinutes: '0', cookTimeMinutes: '12', servings: '2', difficulty: 'Lätt',
   imageUrl: '/images/soppa.webp', imageAlt: 'Soppa', isFeatured: false,
   ingredients: [{ id: 'ing-1', rowId: '0', name: 'Vatten', amount: '0,5', unit: 'dl' }],
@@ -250,6 +250,52 @@ try {
     assert.equal('importedFromUrl' in saved, false);
     assert.deepEqual(await service.getRecipeSources(), sources);
     assert.equal(requests.filter((request) => request.method === 'POST').length, 1);
+  });
+
+  await test('Samtliga nio inventerade kategoripar bevaras genom formulär och simulerad UPDATE', async () => {
+    mockAdmin(ADMIN_USER_ID);
+    const storedPairs = [
+      ['Bakning', 'Bullar'], ['Buffé', 'Smårätter'], ['Efterrätter', 'Kakor'], ['Efterrätter', 'Tårtor'],
+      ['Förrätter', 'Varma'], ['Grillat', 'Fisk'], ['Grytor', 'Kött'],
+      ['Huvudrätter', 'Kyckling'], ['Huvudrätter', 'Pasta'],
+    ];
+    for (const [category, subcategory] of storedPairs) {
+      const savedRow = { ...row, category, subcategory };
+      const savedRecipe = mapRowToRecipe(savedRow);
+      const prepared = prepareRecipeForm({ ...fields, category, subcategory, title: 'Uppdaterad titel' }, {
+        existingClassification: savedRecipe,
+      });
+      assert.equal(prepared.issues, undefined);
+      mockRequest = async (request, requestUrl) => {
+        if (request.method !== 'POST' || requestUrl.pathname !== '/rest/v1/rpc/update_recipe') return blockRequest();
+        const payload = await request.json();
+        assert.equal(payload.p_source_url, null);
+        assert.deepEqual([payload.p_recipe.category, payload.p_recipe.subcategory], [category, subcategory]);
+        assert.equal(payload.p_recipe.title, 'Uppdaterad titel');
+        return Response.json(payload.p_recipe);
+      };
+      const updated = await service.updateRecipe({ ...savedRecipe, ...prepared.data }, savedRecipe);
+      assert.deepEqual([updated.category, updated.subcategory], [category, subcategory]);
+    }
+    assert.equal(requests.filter(({ method }) => method === 'POST').length, 9);
+  });
+
+  await test('Manuella recept och importutkast kräver aktiva och aktuella kategorival', async () => {
+    const draft = { ...fields, importedFromUrl: privateUrl };
+    for (const base of [fields, draft]) {
+      assert.equal(prepareRecipeForm({ ...base, category: '', subcategory: '' }).issues[0].field, 'category');
+      assert.equal(prepareRecipeForm({ ...base, category: 'Sallader', subcategory: '' }).issues[0].field, 'subcategory');
+      assert.equal(prepareRecipeForm({ ...base, category: 'Bakning', subcategory: 'Bröd' }).issues[0].field, 'subcategory');
+      assert.equal(prepareRecipeForm({ ...base, category: 'Sallader', subcategory: 'Varma sallader' }).data.subcategory, 'Varma sallader');
+    }
+    mockAdmin(ADMIN_USER_ID);
+    const legacy = { ...writeInput, category: 'Bakning', subcategory: 'Bröd' };
+    const existing = { ...legacy, subcategory: 'Småkakor' };
+    const mismatchedRecipe = { ...legacy, id: 'another-id' };
+    await assert.rejects(() => service.createRecipe(legacy), { code: 'INVALID_DATA' });
+    await assert.rejects(() => service.updateRecipe(legacy, existing), { code: 'INVALID_DATA' });
+    await assert.rejects(() => service.updateRecipe(legacy, mismatchedRecipe), { code: 'INVALID_DATA' });
+    assert.equal(requests.length, 0);
   });
 
   await test('Tom sida trots återstående rader avvisas vid både publik och privat hämtning', async () => {
@@ -655,11 +701,21 @@ try {
 
     const invalidStep = prepareRecipeForm(fields, { savedInstructionIndexes: new Set([0, 1, 2]), savedIngredientIds });
     assert.equal(invalidStep.data, undefined);
-    assert.equal(invalidStep.issues[0].field, 'instructions');
+    assert.equal(invalidStep.issues[0].field, 'instruction-1');
     const validEdit = prepareRecipeForm({ ...fields, slug: 'Original_Slug', instructions: ['Koka.', ' ', 'Servera.'] },
       { savedInstructionIndexes: new Set([0, 2]), savedIngredientIds });
     assert.equal(validEdit.data.slug, 'Original_Slug');
     assert.deepEqual(validEdit.data.instructions, ['Koka.', 'Servera.']);
+  });
+
+  await test('En tom titel identifieras före omarkerad kategori och ett ogiltigt ingrediensfält', () => {
+    const result = prepareRecipeForm({
+      ...fields, title: '', category: '', subcategory: '',
+      ingredients: [{ ...fields.ingredients[0], amount: '-1' }],
+    });
+    assert.equal(result.data, undefined);
+    assert.ok(result.issues.some(({ field }) => field === 'title'));
+    assert.ok(result.issues.some(({ field }) => field === 'ingredient-0-amount'));
   });
 
   await test('Skrivlåset släpper bara igenom ett CREATE-försök även vid osäkert resultat', async () => {

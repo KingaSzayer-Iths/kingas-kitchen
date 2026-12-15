@@ -1,16 +1,8 @@
 // src/types/recipe.ts
 // TypeScript-modeller för Kingas Kitchen
 
-// De 8 officiella huvudkategorierna
-export type MainCategory =
-  | 'Förrätter'
-  | 'Huvudrätter'
-  | 'Efterrätter'
-  | 'Grytor'
-  | 'Soppor'
-  | 'Grillat'
-  | 'Buffé'
-  | 'Bakning';
+import type { MainCategory } from '../data/categories';
+export type { MainCategory } from '../data/categories';
 
 // Officiella tillfällen
 export type Occasion =
@@ -72,16 +64,6 @@ export type RecipeWriteInput = RecipeWriteData & Pick<Recipe, 'id' | 'createdAt'
 export interface RecipeSource {
   recipeId: string;
   importedFromUrl: string;
-}
-
-// Informationsstruktur för kategorier i menyer och karuseller
-export interface CategoryInfo {
-  id: MainCategory;
-  slug: string;
-  name: MainCategory;
-  description: string;
-  imageUrl: string;
-  subcategories: readonly string[];
 }
 
 // Informationsstruktur för tillfällen

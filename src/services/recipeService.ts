@@ -304,7 +304,10 @@ export async function createRecipe(recipe: RecipeWriteInput): Promise<Recipe> {
 }
 
 // UPDATE – Uppdaterar ett befintligt recept och eventuell intern källa via PostgreSQL-funktion
-export async function updateRecipe(recipe: RecipeWriteInput): Promise<Recipe> {
+export async function updateRecipe(
+  recipe: RecipeWriteInput,
+  existing?: Pick<Recipe, 'id' | 'category' | 'subcategory'>,
+): Promise<Recipe> {
   try {
     await requireAdminSession();
   } catch {
@@ -312,7 +315,7 @@ export async function updateRecipe(recipe: RecipeWriteInput): Promise<Recipe> {
   }
 
   try {
-    validateRecipeForWrite(recipe);
+    validateRecipeForWrite(recipe, existing);
   } catch (err) {
     console.error('Valideringsfel innan uppdatering av recept.');
     if (err instanceof RecipeValidationError) {

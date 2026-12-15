@@ -1,8 +1,9 @@
 // src/components/CategoryCard/CategoryCard.tsx
 // Kategorikort med bild, namn och länk till kategorin
 import { Link } from 'react-router-dom';
-import type { CategoryInfo } from '../../types/recipe';
+import type { CategoryInfo } from '../../data/categories';
 import { buildRecipeCatalogHref } from '../../utils/recipeSearchParams';
+import RecipeImage from '../RecipeImage/RecipeImage';
 import styles from './CategoryCard.module.css';
 
 interface CategoryCardProps {
@@ -17,9 +18,9 @@ export default function CategoryCard({ category }: CategoryCardProps) {
       aria-label={`Visa recept i kategorin ${category.name}`}
     >
       <div className={styles.imageWrapper}>
-        <img
-          src={category.imageUrl}
-          alt={`Kategori ${category.name}`}
+        <RecipeImage
+          src={category.imageUrl ?? ''}
+          alt=""
           className={styles.image}
           loading="lazy"
           width="400"
@@ -30,7 +31,7 @@ export default function CategoryCard({ category }: CategoryCardProps) {
       <div className={styles.content}>
         <h3 className={styles.name}>{category.name}</h3>
         <span className={styles.count}>
-          {category.subcategories.length} underkategorier
+          {category.subcategoryOptions.length} underkategorier
         </span>
       </div>
     </Link>

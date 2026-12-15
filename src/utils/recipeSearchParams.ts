@@ -1,4 +1,4 @@
-import { CATEGORIES } from '../data/categories';
+import { CATEGORIES, type CategoryInfo } from '../data/categories';
 import { OCCASIONS } from '../data/occasions';
 import type { Difficulty } from '../types/recipe';
 
@@ -21,7 +21,7 @@ export const RECIPE_DIFFICULTIES = [
 const sortOptions = ['alfabetiskt', 'nyast', 'kortast-totaltid', 'kortast-tillagningstid'] as const;
 export const DEFAULT_RECIPE_SORT = sortOptions[0];
 
-type CatalogOption = { readonly slug: string; readonly name: string };
+type CatalogOption = { readonly slug: string; readonly name: string; readonly value?: string };
 type CategoryOption = (typeof CATEGORIES)[number];
 type SubcategoryOption = CategoryOption['subcategoryOptions'][number];
 export type RecipeSort = (typeof sortOptions)[number];
@@ -45,12 +45,23 @@ export function findCatalogOption<Option extends CatalogOption>(
   const key = value?.trim().normalize('NFC');
   if (!key) return undefined;
   return options.find((option) => option.slug === key) ??
-    options.find((option) => option.name === key);
+    options.find((option) => option.name === key || option.value === key);
+}
+
+export function findSubcategoryFilter(category?: CategoryInfo, value?: string | null) {
+  if (!category) return undefined;
+  const current = findCatalogOption(category.subcategoryOptions, value);
+  if (current) return current;
+
+  const legacy = findCatalogOption(category.legacySubcategories, value);
+  return legacy?.kind === 'alias'
+    ? category.subcategoryOptions.find(({ slug }) => slug === legacy.target)
+    : legacy;
 }
 
 function resolveRecipeSearchFilters(input: RecipeSearchInput): RecipeSearchFilters {
   const category = findCatalogOption(CATEGORIES, input.category);
-  const subcategory = findCatalogOption<SubcategoryOption>(category?.subcategoryOptions ?? [], input.subcategory);
+  const subcategory = findSubcategoryFilter(category, input.subcategory);
 
   return {
     query: input.query?.trim() ?? '',

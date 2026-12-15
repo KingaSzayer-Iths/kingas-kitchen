@@ -1,7 +1,7 @@
 // src/components/RecipeForm/RecipeForm.tsx
 // Formulär för att skapa och redigera recept med dynamiska ingredienser och instruktioner
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { CATEGORIES } from '../../data/categories';
+import { CATEGORIES, findCategoryByValue } from '../../data/categories';
 import { OCCASIONS } from '../../data/occasions';
 import { generateRecipeId } from '../../context/recipeContextHelpers';
 import { createRecipeSlug, findRecipeDuplicates, titleAcknowledgement } from '../../utils/recipeImportParser';
@@ -49,12 +49,8 @@ export default function RecipeForm({
   const [slug, setSlug] = useState(initialData?.slug ?? '');
   const [slugWasEdited, setSlugWasEdited] = useState(false);
   const [description, setDescription] = useState(initialData?.description || '');
-  const [category, setCategory] = useState<MainCategory>(initialData?.category ?? 'Huvudrätter');
-  const [subcategory, setSubcategory] = useState(
-    initialData?.subcategory ??
-      CATEGORIES.find((c) => c.name === category)?.subcategories[0] ??
-      ''
-  );
+  const [category, setCategory] = useState<MainCategory | ''>(initialData?.category ?? '');
+  const [subcategory, setSubcategory] = useState(initialData?.subcategory ?? '');
   const [selectedOccasions, setSelectedOccasions] = useState<Occasion[]>(
     initialData?.occasions || ['Vardagsmiddag']
   );
@@ -131,12 +127,21 @@ export default function RecipeForm({
   }, [dirty, onDirtyChange]);
 
   useLayoutEffect(() => {
-    if (errors.length > 0) summaryRef.current?.focus();
+    const summary = summaryRef.current;
+    if (!summary || errors.length === 0) return;
+
+    // Följ formulärets ordning även när flera fel rapporteras samtidigt.
+    const firstInvalid = errors.some(({ field }) => field) && summary.closest('form')?.querySelector<HTMLElement>(
+      ':is(input:not([type="hidden"]), select, textarea):not(:disabled):is([aria-invalid="true"], [aria-invalid="true"] *)',
+    );
+    const target = firstInvalid || summary;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'center', behavior: 'instant' });
   }, [errors]);
 
-  function fieldError(field: string) {
+  function fieldError(...fields: string[]) {
     const descriptions = errors.flatMap((error, index) =>
-      error.field === field ? [`${fieldPrefix}-error-${index}`] : []
+      error.field && fields.includes(error.field) ? [`${fieldPrefix}-error-${index}`] : []
     );
     return {
       'aria-invalid': descriptions.length > 0 || undefined,
@@ -145,11 +150,11 @@ export default function RecipeForm({
   }
 
   // När kategori ändras, uppdatera tillgängliga underkategorier automatiskt
-  const handleCategoryChange = (newCat: MainCategory) => {
-    setCategory(newCat);
-    const catInfo = CATEGORIES.find((c) => c.name === newCat);
-    if (catInfo && catInfo.subcategories.length > 0) {
-      setSubcategory(catInfo.subcategories[0]);
+  const handleCategoryChange = (newValue: string) => {
+    const nextCategory = findCategoryByValue(newValue);
+    setCategory(nextCategory?.value ?? '');
+    if (!nextCategory?.subcategoryOptions.some(({ value }) => value === subcategory)) {
+      setSubcategory('');
     }
   };
 
@@ -218,6 +223,9 @@ export default function RecipeForm({
         privateUrls: draftUrls,
         savedIngredientIds: isEditing ? new Set(initialData?.ingredients?.map((row) => row.id)) : undefined,
         savedInstructionIndexes: new Set(instructionRows.flatMap((row, index) => row.saved ? [index] : [])),
+        existingClassification: isEditing && initialData?.category && initialData.subcategory !== undefined
+          ? { category: initialData.category, subcategory: initialData.subcategory }
+          : undefined,
       });
       if (prepared.issues) {
         setErrors(prepared.issues);
@@ -233,7 +241,9 @@ export default function RecipeForm({
     }
   };
 
-  const currentCategoryInfo = CATEGORIES.find((c) => c.name === category);
+  const currentCategoryInfo = findCategoryByValue(category);
+  const currentSubcategory = currentCategoryInfo?.subcategoryOptions.some(({ value }) => value === subcategory);
+  const legacySubcategory = currentCategoryInfo?.legacySubcategories.find(({ value }) => value === subcategory);
   const unknownOccasions = [...new Set(selectedOccasions.filter((value) =>
     !OCCASIONS.some((occasion) => occasion.name === value)
   ))];
@@ -381,12 +391,14 @@ export default function RecipeForm({
                 id="recipe-category"
                 className={styles.select}
                 value={category}
+                required
                 {...fieldError('category')}
-                onChange={(e) => handleCategoryChange(e.target.value as MainCategory)}
+                onChange={(e) => handleCategoryChange(e.target.value)}
               >
-                {!currentCategoryInfo && <option value={category}>{category} (ogiltig kategori)</option>}
+                <option value="">Välj huvudkategori</option>
+                {category && !currentCategoryInfo && <option value={category}>{category} (ogiltig kategori)</option>}
                 {CATEGORIES.map((cat) => (
-                  <option key={cat.id} value={cat.name}>
+                  <option key={cat.id} value={cat.value}>
                     {cat.name}
                   </option>
                 ))}
@@ -401,15 +413,22 @@ export default function RecipeForm({
                 id="recipe-subcategory"
                 className={styles.select}
                 value={subcategory}
+                required
+                disabled={!currentCategoryInfo}
                 {...fieldError('subcategory')}
                 onChange={(e) => setSubcategory(e.target.value)}
               >
-                {!currentCategoryInfo?.subcategories.includes(subcategory) && (
-                  <option value={subcategory}>{subcategory ? `${subcategory} (ogiltig underkategori)` : 'Välj underkategori'}</option>
+                <option value="">Välj underkategori</option>
+                {subcategory && !currentSubcategory && (
+                  <option value={subcategory}>
+                    {legacySubcategory
+                      ? `${legacySubcategory.name} (befintlig klassificering)`
+                      : `${subcategory} (ogiltig underkategori)`}
+                  </option>
                 )}
-                {currentCategoryInfo?.subcategories.map((sub) => (
-                  <option key={sub} value={sub}>
-                    {sub}
+                {currentCategoryInfo?.subcategoryOptions.map(({ id, value, name }) => (
+                  <option key={id} value={value}>
+                    {name}
                   </option>
                 ))}
               </select>
@@ -520,7 +539,7 @@ export default function RecipeForm({
         </section>
 
         {/* Dynamiska ingredienser */}
-        <section className={styles.section} aria-labelledby="recipe-ingredients-heading" {...fieldError('ingredients')}>
+        <section className={styles.section} aria-labelledby="recipe-ingredients-heading">
           <h2 id="recipe-ingredients-heading" className={styles.sectionTitle}>3. Ingredienser</h2>
           <p id="ingredient-unit-help" className={styles.helpText}>Exempel på enheter är g, kg, dl, msk och tsk.</p>
 
@@ -561,7 +580,7 @@ export default function RecipeForm({
                     placeholder="Ingrediensens namn"
                     value={ing.name}
                     onChange={(e) => handleIngredientChange(index, 'name', e.target.value)}
-                    {...fieldError(`ingredient-${ing.rowId}-name`)}
+                    {...fieldError(`ingredient-${ing.rowId}-name`, ...(index === 0 ? ['ingredients'] : []))}
                   />
                 </div>
 
@@ -602,7 +621,7 @@ export default function RecipeForm({
                   placeholder={`Beskriv steg ${index + 1}...`}
                   rows={2}
                   aria-label={`Instruktionssteg ${index + 1}`}
-                  {...fieldError('instructions')}
+                  {...fieldError('instructions', `instruction-${index}`)}
                   required
                 />
 

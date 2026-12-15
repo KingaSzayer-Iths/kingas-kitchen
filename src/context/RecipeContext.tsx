@@ -258,7 +258,7 @@ export function RecipeProvider({ children }: { children: ReactNode }) {
         };
 
         try {
-          const updatedRecipe = await updateRecipeInDb(mergedRecipe);
+          const updatedRecipe = await updateRecipeInDb(mergedRecipe, existing);
           recordConfirmedMutation(coordinatorRef.current);
 
           const nextRecipes = upsertUniqueRecipe(recipesRef.current, updatedRecipe, 'replace');

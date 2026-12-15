@@ -138,9 +138,9 @@ test('Katalogen kombinerar söktext, kategori, underkategori, tillfälle och sv�
 });
 
 test('Byte av huvudkategori behåller en delad underkategori och tar bort en inkompatibel', () => {
-  const filters = parseRecipeSearchParams('kategori=soppor&underkategori=fisk');
+  const filters = parseRecipeSearchParams('kategori=grillat&underkategori=fisk-och-skaldjur');
   assert.equal(buildRecipeCatalogHref({ ...filters, category: 'huvudratter' }),
-    '/recept?kategori=huvudratter&underkategori=fisk');
+    '/recept?kategori=huvudratter&underkategori=fisk-och-skaldjur');
   assert.equal(buildRecipeCatalogHref({ ...filters, category: 'bakning' }), '/recept?kategori=bakning');
   assert.equal(buildRecipeCatalogHref({ ...filters, category: '' }), '/recept');
 });
@@ -197,7 +197,8 @@ test('Äldre svenska länkar och nya kategori-, underkategori- och tillfällesl�
 
 test('Kategorisidan renderar underkategorin som en direktlänk med båda filtren', () => {
   const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(CategoriesPage)));
-  assert.match(html, /<a [^>]*aria-label="Visa recept inom Soppor: Vegetariska"[^>]*href="\/recept\?kategori=soppor&amp;underkategori=vegetariska"[^>]*>Vegetariska<\/a>/);
+  assert.match(html, /<a [^>]*aria-label="Visa recept inom Soppor: Grönsakssoppor"[^>]*href="\/recept\?kategori=soppor&amp;underkategori=gronsakssoppor"[^>]*>Grönsakssoppor<\/a>/);
+  assert.doesNotMatch(html, /Visa recept inom Soppor: Vegetariska/);
 });
 
 test('Sökkomponenten behåller söksemantiken och visar en namngiven egen knapp vid text', () => {
