@@ -59,6 +59,13 @@ export function findSubcategoryFilter(category?: CategoryInfo, value?: string | 
     : legacy;
 }
 
+function findOccasionFilter(value?: string | null) {
+  const key = value?.trim().normalize('NFC');
+  return findCatalogOption(OCCASIONS, key) ?? OCCASIONS.find((option) =>
+    'legacy' in option && (option.legacy.slug === key || option.legacy.value === key)
+  );
+}
+
 function resolveRecipeSearchFilters(input: RecipeSearchInput): RecipeSearchFilters {
   const category = findCatalogOption(CATEGORIES, input.category);
   const subcategory = findSubcategoryFilter(category, input.subcategory);
@@ -67,7 +74,7 @@ function resolveRecipeSearchFilters(input: RecipeSearchInput): RecipeSearchFilte
     query: input.query?.trim() ?? '',
     category: category?.slug,
     subcategory: subcategory?.slug,
-    occasion: findCatalogOption(OCCASIONS, input.occasion)?.slug,
+    occasion: findOccasionFilter(input.occasion)?.slug,
     difficulty: findCatalogOption(RECIPE_DIFFICULTIES, input.difficulty)?.slug,
     sort: sortOptions.find((option) => option === input.sort) ?? DEFAULT_RECIPE_SORT,
   };

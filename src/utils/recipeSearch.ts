@@ -1,5 +1,5 @@
 import { CATEGORIES } from '../data/categories';
-import { OCCASIONS } from '../data/occasions';
+import { OCCASIONS, matchesOccasionValue } from '../data/occasions';
 import type { Recipe } from '../types/recipe';
 import { findCatalogOption, findSubcategoryFilter, RECIPE_DIFFICULTIES, type RecipeSearchFilters } from './recipeSearchParams';
 
@@ -33,7 +33,7 @@ export function filterRecipes(recipes: readonly Recipe[], filters: RecipeSearchF
   return recipes.filter((recipe) =>
     (!category || recipe.category === category.value) &&
     (!subcategoryValues || subcategoryValues.has(recipe.subcategory)) &&
-    (!occasion || recipe.occasions.includes(occasion.name)) &&
+    (!occasion || recipe.occasions.some((value) => matchesOccasionValue(occasion, value))) &&
     (!difficulty || recipe.difficulty === difficulty.name) &&
     matchesSearch(recipe, query)
   );

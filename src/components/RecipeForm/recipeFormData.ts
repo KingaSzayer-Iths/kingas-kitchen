@@ -1,6 +1,6 @@
 import { normalizeUrlForComparison } from '../../utils/recipeImportParser';
 import { RecipeValidationError, validateRecipeWriteData } from '../../utils/recipeMapper';
-import type { Ingredient, MainCategory, Recipe, RecipeWriteData } from '../../types/recipe';
+import type { Ingredient, MainCategory, RecipeClassification, RecipeWriteData } from '../../types/recipe';
 
 export type IngredientInput = Omit<Ingredient, 'amount'> & { amount: string; rowId: string };
 export type RecipeFormValues = Omit<
@@ -68,7 +68,7 @@ export function prepareRecipeForm(
     privateUrls?: string[];
     savedIngredientIds?: ReadonlySet<string>;
     savedInstructionIndexes?: ReadonlySet<number>;
-    existingClassification?: Pick<Recipe, 'category' | 'subcategory'>;
+    existingClassification?: RecipeClassification;
   } = {}
 ): { data: RecipeWriteData; issues?: never } | { data?: never; issues: RecipeFormIssue[] } {
   const issues: RecipeFormIssue[] = [];

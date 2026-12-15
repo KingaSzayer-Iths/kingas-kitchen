@@ -4,6 +4,7 @@ import { useParams, Link } from 'react-router-dom';
 import { useState, type ReactNode } from 'react';
 import { useRecipes } from '../../context/RecipeContext';
 import { findCategoryByValue } from '../../data/categories';
+import { findOccasionByValue } from '../../data/occasions';
 import { buildRecipeCatalogHref, findSubcategoryFilter } from '../../utils/recipeSearchParams';
 import IngredientList from '../../components/IngredientList/IngredientList';
 import RecipeActions from '../../components/RecipeActions/RecipeActions';
@@ -71,6 +72,10 @@ function RecipeContent({ recipe, fetchNotice }: { recipe: Recipe; fetchNotice: R
   const servings = Math.min(selectedServings, getPortionLimits(recipe.servings).max);
   const category = findCategoryByValue(recipe.category);
   const subcategory = findSubcategoryFilter(category, recipe.subcategory);
+  const occasions = new Map(recipe.occasions.map((value) => {
+    const option = findOccasionByValue(value);
+    return [option?.value ?? value, option?.name ?? value] as const;
+  }));
 
   return (
     <article className={`container ${styles.page}`} data-print-recipe>
@@ -148,18 +153,18 @@ function RecipeContent({ recipe, fetchNotice }: { recipe: Recipe; fetchNotice: R
         </div>
 
         {/* Tillfällen */}
-        {recipe.occasions.length > 0 && (
+        {occasions.size > 0 && (
           <div className={styles.occasionsList}>
             <span className={styles.metaLabel} style={{ marginInlineEnd: '4px' }}>
               Passar till:
             </span>
-            {recipe.occasions.map((occ) => (
+            {[...occasions].map(([value, name]) => (
               <Link
-                key={occ}
-                to={buildRecipeCatalogHref({ occasion: occ })}
+                key={value}
+                to={buildRecipeCatalogHref({ occasion: value })}
                 className={styles.occasionBadge}
               >
-                {occ}
+                {name}
               </Link>
             ))}
           </div>

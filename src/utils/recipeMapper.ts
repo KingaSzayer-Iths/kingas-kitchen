@@ -3,11 +3,12 @@
 // och Supabase-databasens format (snake_case).
 
 import { findCategoryByValue } from '../data/categories';
-import { OCCASIONS } from '../data/occasions';
+import { findOccasionByValue } from '../data/occasions';
 import { validateRecipeUrl } from './recipeImportParser';
 import { isRecipeServings, isRecipeTime } from './recipeNumbers';
 import type {
   Recipe,
+  RecipeClassification,
   RecipeSource,
   RecipeWriteData,
   RecipeWriteInput,
@@ -23,7 +24,6 @@ import type {
   RecipeSourceInsert,
 } from '../types/database';
 
-const VALID_OCCASIONS = new Set<string>(OCCASIONS.map((occasion) => occasion.name));
 const VALID_DIFFICULTIES: readonly Difficulty[] = ['Lätt', 'Medel', 'Avancerad'];
 
 export class RecipeValidationError extends Error {
@@ -49,7 +49,7 @@ function isMainCategory(value: string): value is MainCategory {
 }
 
 function isOccasion(value: string): value is Occasion {
-  return VALID_OCCASIONS.has(value);
+  return findOccasionByValue(value) !== undefined;
 }
 
 function isOccasionArray(values: string[]): values is Occasion[] {
@@ -330,7 +330,7 @@ export function inspectRecipeRowDomainIssues(
  */
 export function validateRecipeForWrite(
   recipe: RecipeWriteInput,
-  existing?: Pick<Recipe, 'id' | 'category' | 'subcategory'>,
+  existing?: Pick<Recipe, 'id'> & RecipeClassification,
 ): void {
   if (!isPlainObject(recipe) || typeof recipe.id !== 'string' || !recipe.id.trim()) {
     throw new RecipeValidationError('Receptets ID saknas.');
@@ -360,7 +360,7 @@ export function isValidRecipeImageUrl(value: string): boolean {
 
 export function validateRecipeWriteData(
   recipe: Omit<RecipeWriteData, 'category'> & { category: string },
-  existing?: Pick<Recipe, 'category' | 'subcategory'>,
+  existing?: RecipeClassification,
 ): asserts recipe is RecipeWriteData {
   if (!isPlainObject(recipe)) {
     throw new RecipeValidationError('Receptdata saknas eller har fel format.');
@@ -401,7 +401,11 @@ export function validateRecipeWriteData(
 
   if (
     !Array.isArray(recipe.occasions) ||
-    recipe.occasions.some((occ) => typeof occ !== 'string' || !isOccasion(occ))
+    recipe.occasions.some((value) => {
+      const option = typeof value === 'string' ? findOccasionByValue(value) : undefined;
+      // Ett äldre tillfälle får bara följa med om det redan finns på receptet.
+      return !option || (option.value !== value && !existing?.occasions.includes(value));
+    })
   ) {
     throw new RecipeValidationError('Receptet innehåller ogiltiga tillfällen.', 'occasions');
   }

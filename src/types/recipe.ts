@@ -2,21 +2,9 @@
 // TypeScript-modeller för Kingas Kitchen
 
 import type { MainCategory } from '../data/categories';
+import type { Occasion } from '../data/occasions';
 export type { MainCategory } from '../data/categories';
-
-// Officiella tillfällen
-export type Occasion =
-  | 'Frukost'
-  | 'Brunch'
-  | 'Buffé'
-  | 'Födelsedag'
-  | 'Jul'
-  | 'Påsk'
-  | 'Midsommar'
-  | 'Nyår'
-  | 'Sommarfest'
-  | 'Vardagsmiddag'
-  | 'Helgmiddag';
+export type { Occasion } from '../data/occasions';
 
 // Svårighetsgrad
 export type Difficulty = 'Lätt' | 'Medel' | 'Avancerad';
@@ -60,17 +48,10 @@ export type RecipeWriteData = Omit<Recipe, 'id' | 'createdAt'> & {
 
 export type RecipeWriteInput = RecipeWriteData & Pick<Recipe, 'id' | 'createdAt'>;
 
+export type RecipeClassification = Pick<Recipe, 'category' | 'subcategory' | 'occasions'>;
+
 // Separat typ för administratörens privata receptkällor
 export interface RecipeSource {
   recipeId: string;
   importedFromUrl: string;
-}
-
-// Informationsstruktur för tillfällen
-export interface OccasionInfo {
-  id: Occasion;
-  slug: string;
-  name: Occasion;
-  description: string;
-  imageUrl: string;
 }

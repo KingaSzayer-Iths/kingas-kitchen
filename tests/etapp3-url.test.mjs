@@ -242,11 +242,23 @@ test('Befintliga kategorier, tillfällen och svenska receptvärden är bevarade'
   ]);
   assert.equal(categories.flatMap(({ subcategoryOptions }) => subcategoryOptions).length, 92);
   assert.deepEqual(occasions.map(({ name, slug }) => [name, slug]), [
-    ['Vardagsmiddag', 'vardagsmiddag'], ['Helgmiddag', 'helgmiddag'], ['Frukost', 'frukost'],
-    ['Brunch', 'brunch'], ['Födelsedag', 'fodelsedag'], ['Sommarfest', 'sommarfest'],
-    ['Buffé', 'buffe'], ['Midsommar', 'midsommar'], ['Påsk', 'pask'], ['Jul', 'jul'], ['Nyår', 'nyar'],
+    ['Frukost', 'frukost'], ['Brunch', 'brunch'], ['Fika', 'fika'],
+    ['Vardagsmiddag', 'vardagsmiddag'], ['Helgmiddag', 'helgmiddag'], ['Romantisk middag', 'romantisk-middag'],
+    ['Buffé', 'buffe'], ['Födelsedag', 'fodelsedag'], ['Fest', 'fest'],
+    ['Påsk', 'pask'], ['Midsommar', 'midsommar'], ['Jul', 'jul'], ['Nyår', 'nyar'],
   ]);
-  assert.deepEqual(occasions.map(({ id }) => id), occasions.map(({ name }) => name));
+  assert.deepEqual(occasions.map(({ id }) => id), occasions.map(({ slug, name }) => slug === 'fest' ? 'Sommarfest' : name));
+});
+
+test('Äldre Fest-länkar kan läsas och nya länkar får den stabila Fest-sluggen', () => {
+  for (const value of ['sommarfest', 'Sommarfest', 'fest', 'Fest']) {
+    assert.equal(url.parseRecipeSearchParams(new URLSearchParams({ tillfalle: value })).occasion, 'fest');
+    assert.equal(url.buildRecipeCatalogHref({ occasion: value }), '/recept?tillfalle=fest');
+  }
+  const fest = occasions.find(({ slug }) => slug === 'fest');
+  assert.equal(fest.value, 'Fest');
+  assert.deepEqual(fest.legacy, { slug: 'sommarfest', value: 'Sommarfest' });
+  assert.match(fest.imageUrl, /photo-1555939594-58d7cb561ad1/);
 });
 
 test('Alla befintliga underkategorier behåller sina uttryckliga URL-identifierare', () => {

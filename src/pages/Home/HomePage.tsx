@@ -5,13 +5,18 @@ import Hero from '../../components/Hero/Hero';
 import CategoryCarousel from '../../components/CategoryCarousel/CategoryCarousel';
 import FeaturedCarousel from '../../components/FeaturedCarousel/FeaturedCarousel';
 import { OCCASIONS } from '../../data/occasions';
+import RecipeImage from '../../components/RecipeImage/RecipeImage';
 import { buildRecipeCatalogHref } from '../../utils/recipeSearchParams';
 import styles from './HomePage.module.css';
 
-export default function HomePage() {
-  // Visa ett urval av 4 populära tillfällen på startsidan för en luftig layout
-  const highlightedOccasions = OCCASIONS.slice(0, 4);
+// Startsidan har ett eget urval och följer inte tillfällesregistrets ordning.
+const HIGHLIGHTED_OCCASION_IDS = ['Vardagsmiddag', 'Helgmiddag', 'Frukost', 'Brunch'] as const satisfies
+  readonly (typeof OCCASIONS)[number]['id'][];
+const highlightedOccasions = HIGHLIGHTED_OCCASION_IDS.flatMap((id) =>
+  OCCASIONS.find((occasion) => occasion.id === id) ?? []
+);
 
+export default function HomePage() {
   return (
     <>
       {/* 1. Hero-sektion */}
@@ -39,9 +44,9 @@ export default function HomePage() {
           <div className={styles.occasionsGrid}>
             {highlightedOccasions.map((occ) => (
               <Link key={occ.id} to={buildRecipeCatalogHref({ occasion: occ.slug })} className={styles.occasionCard}>
-                <img
-                  src={occ.imageUrl}
-                  alt={occ.name}
+                <RecipeImage
+                  src={occ.imageUrl ?? ''}
+                  alt=""
                   className={styles.occasionImage}
                   loading="lazy"
                   width="300"

@@ -2,7 +2,7 @@
 // Formulär för att skapa och redigera recept med dynamiska ingredienser och instruktioner
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { CATEGORIES, findCategoryByValue } from '../../data/categories';
-import { OCCASIONS } from '../../data/occasions';
+import { OCCASIONS, findOccasionByValue, matchesOccasionValue } from '../../data/occasions';
 import { generateRecipeId } from '../../context/recipeContextHelpers';
 import { createRecipeSlug, findRecipeDuplicates, titleAcknowledgement } from '../../utils/recipeImportParser';
 import { isValidRecipeImageUrl } from '../../utils/recipeMapper';
@@ -52,7 +52,7 @@ export default function RecipeForm({
   const [category, setCategory] = useState<MainCategory | ''>(initialData?.category ?? '');
   const [subcategory, setSubcategory] = useState(initialData?.subcategory ?? '');
   const [selectedOccasions, setSelectedOccasions] = useState<Occasion[]>(
-    initialData?.occasions || ['Vardagsmiddag']
+    !isEditing && isImported ? [] : initialData?.occasions ?? ['Vardagsmiddag']
   );
   const [prepTimeMinutes, setPrepTimeMinutes] = useState(String(initialData?.prepTimeMinutes ?? (isImported ? '' : 15)));
   const [cookTimeMinutes, setCookTimeMinutes] = useState(String(initialData?.cookTimeMinutes ?? (isImported ? '' : 20)));
@@ -168,10 +168,11 @@ export default function RecipeForm({
   };
 
   // Tillfällen checkbox-hantering
-  const toggleOccasion = (occ: Occasion) => {
-    setSelectedOccasions((prev) =>
-      prev.includes(occ) ? prev.filter((o) => o !== occ) : [...prev, occ]
-    );
+  const toggleOccasion = (occasion: (typeof OCCASIONS)[number]) => {
+    setSelectedOccasions((previous) => {
+      const remaining = previous.filter((value) => !matchesOccasionValue(occasion, value));
+      return remaining.length < previous.length ? remaining : [...previous, occasion.value];
+    });
   };
 
   // Ingrediensrader
@@ -224,7 +225,11 @@ export default function RecipeForm({
         savedIngredientIds: isEditing ? new Set(initialData?.ingredients?.map((row) => row.id)) : undefined,
         savedInstructionIndexes: new Set(instructionRows.flatMap((row, index) => row.saved ? [index] : [])),
         existingClassification: isEditing && initialData?.category && initialData.subcategory !== undefined
-          ? { category: initialData.category, subcategory: initialData.subcategory }
+          ? {
+              category: initialData.category,
+              subcategory: initialData.subcategory,
+              occasions: initialData.occasions ?? [],
+            }
           : undefined,
       });
       if (prepared.issues) {
@@ -245,7 +250,7 @@ export default function RecipeForm({
   const currentSubcategory = currentCategoryInfo?.subcategoryOptions.some(({ value }) => value === subcategory);
   const legacySubcategory = currentCategoryInfo?.legacySubcategories.find(({ value }) => value === subcategory);
   const unknownOccasions = [...new Set(selectedOccasions.filter((value) =>
-    !OCCASIONS.some((occasion) => occasion.name === value)
+    !findOccasionByValue(value)
   ))];
   const slugFieldError = fieldError('slug');
   const sourceIssue = fieldError('importedFromUrl');
@@ -442,15 +447,19 @@ export default function RecipeForm({
                 <label key={occ.id} className={styles.checkboxItem}>
                   <input
                     type="checkbox"
-                    checked={selectedOccasions.includes(occ.name)}
-                    onChange={() => toggleOccasion(occ.name)}
+                    checked={selectedOccasions.some((value) => matchesOccasionValue(occ, value))}
+                    onChange={() => toggleOccasion(occ)}
                   />
                   <span>{occ.name}</span>
                 </label>
               ))}
               {unknownOccasions.map((occasion) => (
                 <label key={occasion} className={styles.checkboxItem}>
-                  <input type="checkbox" checked onChange={() => toggleOccasion(occasion)} />
+                  <input
+                    type="checkbox"
+                    checked
+                    onChange={() => setSelectedOccasions((previous) => previous.filter((value) => value !== occasion))}
+                  />
                   <span>{occasion || 'Tomt tillfälle'} (ogiltigt tillfälle, avmarkera för att ta bort)</span>
                 </label>
               ))}

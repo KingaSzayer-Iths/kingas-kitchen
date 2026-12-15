@@ -10,7 +10,7 @@ import {
   validateRecipeForWrite,
   RecipeValidationError,
 } from '../utils/recipeMapper';
-import type { Recipe, RecipeSource, RecipeWriteInput } from '../types/recipe';
+import type { Recipe, RecipeClassification, RecipeSource, RecipeWriteInput } from '../types/recipe';
 
 const DEFAULT_PAGE_SIZE = 500;
 const MAX_PAGINATION_PAGES = 200;
@@ -306,7 +306,7 @@ export async function createRecipe(recipe: RecipeWriteInput): Promise<Recipe> {
 // UPDATE – Uppdaterar ett befintligt recept och eventuell intern källa via PostgreSQL-funktion
 export async function updateRecipe(
   recipe: RecipeWriteInput,
-  existing?: Pick<Recipe, 'id' | 'category' | 'subcategory'>,
+  existing?: Pick<Recipe, 'id'> & RecipeClassification,
 ): Promise<Recipe> {
   try {
     await requireAdminSession();

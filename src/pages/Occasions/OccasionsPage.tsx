@@ -1,7 +1,8 @@
 // src/pages/Occasions/OccasionsPage.tsx
-// Sida som visar alla 11 tillfällen med direktlänkar till filtrerade recept
+// Tillfällen med direktlänkar till filtrerade recept
 import { Link } from 'react-router-dom';
 import { OCCASIONS } from '../../data/occasions';
+import RecipeImage from '../../components/RecipeImage/RecipeImage';
 import { buildRecipeCatalogHref } from '../../utils/recipeSearchParams';
 import styles from './OccasionsPage.module.css';
 
@@ -23,9 +24,9 @@ export default function OccasionsPage() {
             className={styles.card}
             aria-label={`Visa recept för ${occ.name}`}
           >
-            <img
-              src={occ.imageUrl}
-              alt={occ.name}
+            <RecipeImage
+              src={occ.imageUrl ?? ''}
+              alt=""
               className={styles.image}
               loading="lazy"
               width="400"
