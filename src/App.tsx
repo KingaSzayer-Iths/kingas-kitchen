@@ -8,6 +8,7 @@ import { RecipeProvider } from './context/RecipeContext';
 import { RecipeInteractionProvider } from './context/RecipeInteractionContext';
 import Header from './components/Header/Header';
 import Footer from './components/Footer/Footer';
+import PageScroll from './components/PageScroll/PageScroll';
 import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute';
 
 // Sidvyer
@@ -31,6 +32,7 @@ function AppLayout() {
 
   return (
     <>
+      <PageScroll />
       {/* Tillgänglighetslänk för skärmläsare och tangentbordsnavigering */}
       <a href="#main-content" className="skip-link">
         Hoppa till huvudinnehåll
