@@ -111,13 +111,13 @@ function RecipeContent({ recipe, fetchNotice }: { recipe: Recipe; fetchNotice: R
         <div className={styles.metaBar}>
           <div className={styles.metaItem}>
             <span className={styles.metaLabel}>Kategori</span>
-            <span className={styles.metaValue}>
-              {recipe.category}{' '}
-              ({subcategory ? (
+            <span className={`${styles.metaValue} ${styles.categoryValue}`}>
+              <span>{recipe.category}</span>
+              {subcategory ? (
                 <Link to={buildRecipeCatalogHref({ category: category?.slug, subcategory: subcategory.slug })}>
                   {subcategory.name}
                 </Link>
-              ) : recipe.subcategory})
+              ) : <span>{recipe.subcategory}</span>}
             </span>
           </div>
 
