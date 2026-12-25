@@ -11,6 +11,7 @@ import RecipeImportPanel from '../../components/RecipeImportPanel/RecipeImportPa
 import ConfirmDialog from '../../components/ConfirmDialog/ConfirmDialog';
 import Button from '../../components/Button/Button';
 import type { ImportedRecipeDraft } from '../../utils/recipeImportParser';
+import type { RecipeTagId } from '../../data/tags';
 import type { Recipe, RecipeWriteData } from '../../types/recipe';
 import type { RecipeFormIssue } from '../../components/RecipeForm/recipeFormData';
 import { scrollPageTo } from '../../utils/pageScroll';
@@ -43,6 +44,7 @@ function AdminRecipes() {
     id: string;
     data: ImportedRecipeDraft;
     missingFields: string[];
+    suggestedTagIds: RecipeTagId[];
   } | null>(null);
   const [deletingRecipe, setDeletingRecipe] = useState<Recipe | null>(null);
   const [feedback, setFeedback] = useState<{ id: number; message: string; duration: number } | null>(null);
@@ -163,10 +165,10 @@ function AdminRecipes() {
   };
 
   // Överför importerad data till receptformuläret för manuell granskning
-  const handleImportSuccess = (draft: ImportedRecipeDraft, missingFields: string[]) => {
+  const handleImportSuccess = (draft: ImportedRecipeDraft, missingFields: string[], suggestedTagIds: RecipeTagId[]) => {
     if (!isActive.current) return;
     resetFormState();
-    setImportedDraft({ id: generateRecipeId(), data: draft, missingFields });
+    setImportedDraft({ id: generateRecipeId(), data: draft, missingFields, suggestedTagIds });
     setView('create');
     scrollPageTo(0);
     showFeedback('Receptinformation har hämtats! Granska och anpassa uppgifterna innan du sparar.');
@@ -408,6 +410,7 @@ function AdminRecipes() {
             key={importedDraft?.id ?? 'new-recipe'}
             initialData={importedDraft?.data}
             requestedUrl={importedDraft?.data.requestedUrl}
+            suggestedTagIds={importedDraft?.suggestedTagIds}
             recipes={recipes}
             sources={sources}
             onRetrySources={() => void sourceLoader.load()}

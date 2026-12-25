@@ -3,11 +3,12 @@
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import Button from '../Button/Button';
 import { importRecipeFromUrl } from '../../services/recipeImporter';
+import type { RecipeTagId } from '../../data/tags';
 import type { ImportedRecipeDraft } from '../../utils/recipeImportParser';
 import styles from './RecipeImportPanel.module.css';
 
 interface RecipeImportPanelProps {
-  onImported: (draft: ImportedRecipeDraft, missingFields: string[]) => void;
+  onImported: (draft: ImportedRecipeDraft, missingFields: string[], suggestedTagIds: RecipeTagId[]) => void;
   onCancel: () => void;
 }
 
@@ -54,7 +55,7 @@ export default function RecipeImportPanel({ onImported, onCancel }: RecipeImport
         else setErrorMessage(result.message);
         return;
       }
-      onImported(result.draft, result.missingFields);
+      onImported(result.draft, result.missingFields, result.suggestedTagIds);
     } catch {
       if (currentRequest.current === request) {
         setErrorMessage('Ett oväntat fel uppstod vid importen. Försök igen.');

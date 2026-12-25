@@ -3,7 +3,9 @@
 // XSS-sanering av text/bilder, ingrediensparsning och dubblettkontroll.
 
 import type { Ingredient, Recipe, RecipeSource, RecipeWriteData } from '../types/recipe';
+import type { RecipeTagId } from '../data/tags';
 import { isRecipeServings, isRecipeTime } from './recipeNumbers';
+import { suggestRecipeTags } from './recipeTagSuggestions';
 
 export type ImportedRecipeDraft = Partial<RecipeWriteData> & {
   title: string;
@@ -17,6 +19,7 @@ export type ImportedRecipeDraft = Partial<RecipeWriteData> & {
 export interface ParsedRecipeResult {
   draft: ImportedRecipeDraft;
   missingFields: string[];
+  suggestedTagIds: RecipeTagId[];
 }
 
 const KNOWN_UNITS = new Set([
@@ -573,7 +576,7 @@ export function buildImportedRecipeDraft(
     importedFromUrl: finalUrl,
   };
 
-  return { draft, missingFields };
+  return { draft, missingFields, suggestedTagIds: suggestRecipeTags(recipeNode) };
 }
 
 /**

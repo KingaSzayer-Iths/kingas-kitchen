@@ -1,11 +1,11 @@
 import {
   buildImportedRecipeDraft,
   validateRecipeUrl,
-  type ImportedRecipeDraft,
+  type ParsedRecipeResult,
 } from '../utils/recipeImportParser';
 
 export type RecipeImportOutcome =
-  | { ok: true; draft: ImportedRecipeDraft; missingFields: string[] }
+  | ({ ok: true } & ParsedRecipeResult)
   | { ok: false; message: string; cancelled?: true };
 
 const CLIENT_TIMEOUT_MS = 12000;
@@ -105,6 +105,7 @@ export async function importRecipeFromUrl(
       ok: true,
       draft: { ...parsed.draft, requestedUrl: urlCheck.normalizedUrl },
       missingFields: parsed.missingFields,
+      suggestedTagIds: parsed.suggestedTagIds,
     };
   } catch {
     if (signal?.aborted) return { ok: false, cancelled: true, message: 'Hämtningen avbröts.' };

@@ -17,6 +17,7 @@ interface RecipeFormProps {
   recipes: Recipe[];
   sources: RecipeSourcesState;
   requestedUrl?: string;
+  suggestedTagIds?: readonly RecipeTagId[];
   onRetrySources: () => void;
   onSubmit: (recipeData: RecipeWriteData, acknowledgedTitle?: string) => Promise<RecipeFormIssue[]>;
   onDirtyChange: (dirty: boolean) => void;
@@ -30,6 +31,7 @@ export default function RecipeForm({
   recipes,
   sources,
   requestedUrl,
+  suggestedTagIds = [],
   onRetrySources,
   onSubmit,
   onDirtyChange,
@@ -40,6 +42,7 @@ export default function RecipeForm({
   // Endast befintliga sparade recept har id; importerade utkast behandlas som nya recept
   const isEditing = Boolean(initialData?.id);
   const isImported = Boolean(initialData?.importedFromUrl);
+  const importTagSuggestions = !isEditing && isImported ? suggestedTagIds : [];
   const fieldPrefix = useId();
   const summaryRef = useRef<HTMLDivElement>(null);
   const submitLock = useRef(false);
@@ -490,6 +493,7 @@ export default function RecipeForm({
             <legend className={styles.label}>Recepttaggar (valfritt)</legend>
             <p id={`${fieldPrefix}-tag-help`} className={styles.helpText}>
               Välj de taggar som passar receptet.
+              {importTagSuggestions.length > 0 && ' Taggar märkta Förslag kommer från importen. Välj själv vilka du vill använda.'}
             </p>
             <div className={styles.tagGroups}>
               {recipeTagGroups.map((group) => (
@@ -505,7 +509,12 @@ export default function RecipeForm({
                           checked={selectedTagIds.includes(tag.id)}
                           onChange={() => toggleTag(tag.id)}
                         />
-                        <span>{tag.labelSv}</span>
+                        <span>
+                          {tag.labelSv}
+                          {importTagSuggestions.includes(tag.id) && (
+                            <span className={styles.tagSuggestion}> Förslag</span>
+                          )}
+                        </span>
                       </label>
                     ))}
                   </div>

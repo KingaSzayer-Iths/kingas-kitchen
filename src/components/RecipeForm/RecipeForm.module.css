@@ -198,6 +198,17 @@
   accent-color: var(--color-primary);
 }
 
+.tagSuggestion {
+  display: inline-block;
+  margin-inline-start: var(--space-2xs);
+  padding-inline: var(--space-2xs);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-label-green-bg);
+  color: var(--color-label-green-text);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
 /* Dynamisk ingredienslista */
 .dynamicList {
   display: flex;
