@@ -437,12 +437,14 @@ Ett recept ska kunna tillhöra en kategori och flera tillfällen samtidigt.
 
 ### Etapp 3B – status och återstående arbete
 
-Verifieringsstatus den 25 december 2026. Arbetet med 15 huvudkategorier, 92 underkategorier och 13 tillfällen är godkänt. Äldre klassificeringar och sparvärdet Sommarfest bevaras. Paket 7 är committat och pushat, paket 8:s schemaverifiering är avslutad och paket 9:s taggregister, datastöd och additiva produktionsmigration är implementerade. Samtliga skrivskyddade efterkontroller av migrationen är godkända. Se [verifieringsrapporten i README](README.md#recepttaggar--verifierad-produktionsmigration-paket-9).
+Verifieringsstatus den 25 december 2026. Arbetet med 15 huvudkategorier, 92 underkategorier och 13 tillfällen är godkänt. Äldre klassificeringar och sparvärdet Sommarfest bevaras. Paket 7 är committat och pushat, paket 8:s schemaverifiering är avslutad och paket 9:s taggregister, datastöd och additiva produktionsmigration är slutgodkända och committade lokalt. Samtliga skrivskyddade efterkontroller av migrationen är godkända. Se [verifieringsrapporten i README](README.md#recepttaggar--verifierad-produktionsmigration-paket-9).
+
+Taggväljaren i Admin är implementerad med 21 frivilliga taggar. Samtliga 162 applikationstester, manuella responsivitets- och tillgänglighetskontroller, tre kontroller av osparade ändringar och sex funktionella produktionskontroller har passerat. Det syntetiska testreceptet är borttaget och slutlig SQL88 bekräftar 15 bevarade recept, 6 privata källor, 0 föräldralösa källor, 15 tomma tagglistor och oförändrade datafingeravtryck. Se [taggväljarens verifieringsresultat](README.md#taggväljare-i-admin--verifierade-sparflöden).
 
 Återstående arbete inom den godkända omfattningen för Etapp 3B:
 
-- Slutlig avstämning av paket 9, inklusive överenskommen hantering av eventuella funktionella skrivtester i produktionen och en separat godkänd Git-checkpoint.
-- Taggväljare i Admin med möjlighet att välja flera frivilliga taggar per recept. Befintliga taggar ska bevaras när andra receptfält redigeras.
+- Separat godkänd lokal Git-checkpoint och slutligt avslut av taggväljarpaketet i Admin. Push till GitHub kräver separat godkännande.
+- Planerad mindre förbättring i Admin med en dynamisk recepträknare ovanför tabellen, baserad på den befintliga receptlistan utan extra API-anrop.
 - Taggförslag vid receptimport som administratören kan granska och välja. Ingen automatisk taggtilldelning eller automatisk sparning av importerade recept.
 - Publik visning av sparade taggar och taggfiltrering i receptsamlingen, med stöd för befintlig sökning, sortering, kategorier och tillfällen.
 - Automatiserade och manuella kontroller av de nya funktionerna, inklusive responsivitet, tangentbordsnavigering, tillgänglighet och framtida språkstöd på svenska, polska och engelska. Tagg-ID:n ska förbli stabila och åtskilda från visningsetiketter.

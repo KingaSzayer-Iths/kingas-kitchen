@@ -74,6 +74,7 @@ Webbplatsen ska inspirera både till snabba vardagsmiddagar och festliga högtid
 
 - ➕ **Skapa nya recept:** Komplett formulär med titel, slug, beskrivning, bild-URL med live-förhandsgranskning, alt-text, kategori, underkategori, tillfällen, tider, portioner och svårighetsgrad.
 - ✏️ **Redigera befintliga recept:** Ändra ingredienser, instruktioner eller information och spara uppdateringen direkt.
+- 🏷️ **Recepttaggar:** Välj bland 21 frivilliga taggar i grupperna Mat & vardag, Tillagningssätt och Säsong. Sparade taggar kan ändras eller rensas och bevaras vid redigering av andra receptfält.
 - 🗑 **Radera recept med bekräftelsedialog:** Säker radering skyddad av en modaldialog (`ConfirmDialog`) som förhindrar oavsiktliga borttagningar.
 - 📑 **Dynamiska fält:** Lägg till eller ta bort hur många ingrediensrader och instruktionssteg som helst.
 - 🔄 **Återställning:** Möjlighet att nollställa till standardrecepten via en återställningsknapp.
@@ -247,6 +248,20 @@ Den installerade migrationsversionens tidigare verifierade SHA-256 är `e81b3d3d
 
 Provåterställningen verifierade applikationsdatabasen med lokal Auth-simulering. En fullständig återställningsverifiering av Supabases hanterade miljö återstår som en separat uppgift. Funktionella skrivtester i produktionen kräver separat godkännande. Återstående taggfunktioner och arbetsordning beskrivs i [projektplanen](PROJECT_PLAN.md#etapp-3b--status-och-återstående-arbete).
 
+### Taggväljare i Admin – verifierade sparflöden
+
+Verifieringsstatus den 25 december 2026. Taggväljaren använder det centrala registret och befintliga RPC-funktioner. Valen jämförs med formulärets ursprungliga taggar, oberoende av klickordning. Oförändrade val utelämnas från UPDATE, medan en avsiktligt rensad lista skickas som `[]`.
+
+| Verifiering | Godkänt resultat |
+| --- | --- |
+| Automatiserade tester | 162/162, inklusive fyra nya taggtester. TypeScript, TypeScript-build, isolerat Vite-produktionsbygge och Git-whitespace godkända. Oxlint gav 0 fel och 7 befintliga varningar. |
+| Manuell responsivitet | Mobil 390 × 844, iPad Mini och laptop. Samtliga tre grupper, checkboxar, tangentbordsnavigering och fokusmarkeringar godkända. |
+| Osparade ändringar | 3/3 kontroller godkända för fortsatt redigering, återställda taggval och förkastade ändringar. |
+| Funktionella produktionsskrivningar | 6/6 kontroller godkända med ett tillfälligt syntetiskt recept utan privat källa. Skapande med taggar, uppdatering av beskrivning utan `tag_ids`, ändrade taggval, uttrycklig rensning, radering och slutlig integritetskontroll. |
+| Slutlig SQL88 | 13/13 kontrollvärden godkända. 15 ursprungliga recept, 6 privata källor, 0 föräldralösa källor och 15 tomma tagglistor. Båda ursprungliga SHA-256-fingeravtrycken matchar SQL84 exakt. |
+
+Det ursprungliga CREATE-anropet fångades inte i Network. Skapandet verifierades genom det sparade receptet och återöppning av formuläret. Ett missat taggval kompletterades genom en ytterligare sparning av samma syntetiska recept. Testreceptet har raderats med verifierat ID och slutkontrollen bekräftar att ursprungliga data är oförändrade.
+
 ---
 
 ## Framtida förbättringar
@@ -254,6 +269,7 @@ Provåterställningen verifierade applikationsdatabasen med lokal Auth-simulerin
 Planerade funktioner för kommande versioner:
 
 - [ ] **Bildlagring i molnet:** Uppladdning av egna receptbilder från dator och mobil via Supabase Storage med behörighetskontroller.
+- [ ] **Recepträknare i Admin:** Visa totalt antal recept ovanför tabellen med den befintliga receptlistan som datakälla, utan extra API-anrop.
 - [ ] **Interaktiv inköpslista:** Lägg till valda ingredienser från recept till en sammanställd inköpslista.
 - [ ] **Personliga kockanteckningar:** Möjlighet att spara egna tips och anpassningar per recept.
 - [ ] **Flerspråkighet (i18n):** Växla mellan svenska, polska och engelska.
