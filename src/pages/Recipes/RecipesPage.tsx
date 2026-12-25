@@ -5,6 +5,7 @@ import { useLocation, useNavigationType, useSearchParams } from 'react-router-do
 import { useRecipes } from '../../context/RecipeContext';
 import { CATEGORIES } from '../../data/categories';
 import { OCCASIONS } from '../../data/occasions';
+import { recipeTagGroups, recipeTags, type RecipeTagId } from '../../data/tags';
 import { filterRecipes } from '../../utils/recipeSearch';
 import {
   DEFAULT_RECIPE_SORT, RECIPE_DIFFICULTIES, buildRecipeCatalogHref, parseRecipeSearchParams, serializeRecipeSearchParams,
@@ -32,6 +33,7 @@ export default function RecipesPage({ onResetSearch }: { onResetSearch: () => vo
   const location = useLocation();
   const navigationType = useNavigationType();
   const filters = useMemo(() => parseRecipeSearchParams(searchParams), [searchParams]);
+  const selectedTagIds = filters.tagIds ?? [];
   const category = CATEGORIES.find(({ slug }) => slug === filters.category);
   const legacySubcategory = category?.legacySubcategories.find(({ slug }) => slug === filters.subcategory);
   const sortedRecipes = useMemo(() => sortCatalogRecipes(filterRecipes(recipes, filters), filters.sort), [recipes, filters]);
@@ -75,9 +77,16 @@ export default function RecipesPage({ onResetSearch }: { onResetSearch: () => vo
     onResetSearch();
   }
 
+  function toggleTag(id: RecipeTagId) {
+    const tagIds = selectedTagIds.includes(id)
+      ? selectedTagIds.filter((selectedId) => selectedId !== id)
+      : [...selectedTagIds, id];
+    changeFilters({ ...filters, tagIds });
+  }
+
   const hasActiveFilters =
     Boolean(filters.query || filters.category || filters.subcategory || filters.occasion || filters.difficulty) ||
-    filters.sort !== DEFAULT_RECIPE_SORT;
+    filters.sort !== DEFAULT_RECIPE_SORT || selectedTagIds.length > 0;
 
   return (
     <div className="container" style={{ paddingBlock: 'var(--space-2xl)' }}>
@@ -198,6 +207,24 @@ export default function RecipesPage({ onResetSearch }: { onResetSearch: () => vo
             </select>
           </div>
         </div>
+
+        <details className={styles.tagFilters}>
+          <summary className={styles.tagSummary}>Taggar ({selectedTagIds.length} valda)</summary>
+          <p className={styles.tagHint}>Recepten måste matcha alla valda taggar.</p>
+          <div className={styles.tagGroups}>
+            {recipeTagGroups.map((group) => (
+              <fieldset key={group.id} className={styles.tagGroup}>
+                <legend>{group.labelSv}</legend>
+                {recipeTags.filter(({ groupId }) => groupId === group.id).map(({ id, labelSv }) => (
+                  <label key={id} className={styles.tagOption}>
+                    <input type="checkbox" value={id} checked={selectedTagIds.includes(id)} onChange={() => toggleTag(id)} />
+                    {labelSv}
+                  </label>
+                ))}
+              </fieldset>
+            ))}
+          </div>
+        </details>
 
         {/* Statusrad */}
         <div ref={statusRef} tabIndex={-1} className={styles.statusBar}>

@@ -6,6 +6,7 @@ import type { Recipe } from '../../types/recipe';
 import FavoriteButton from '../FavoriteButton/FavoriteButton';
 import Rating from '../Rating/Rating';
 import RecipeImage from '../RecipeImage/RecipeImage';
+import RecipeTags from '../RecipeTags/RecipeTags';
 import styles from './RecipeCard.module.css';
 
 interface RecipeCardProps {
@@ -46,6 +47,7 @@ export default function RecipeCard({ recipe, heading: Heading = 'h2' }: RecipeCa
 
       <div className={styles.content}>
         <p className={styles.description}>{recipe.description}</p>
+        <RecipeTags tagIds={recipe.tagIds} maxVisible={3} />
 
         {/* Metadata och betyg */}
         <div className={styles.footer}>

@@ -11,6 +11,7 @@ import RecipeActions from '../../components/RecipeActions/RecipeActions';
 import CookingSteps from '../../components/CookingSteps/CookingSteps';
 import Rating from '../../components/Rating/Rating';
 import RecipeImage from '../../components/RecipeImage/RecipeImage';
+import RecipeTags from '../../components/RecipeTags/RecipeTags';
 import RecipeFetchNotice from '../../components/RecipeFetchNotice/RecipeFetchNotice';
 import { getRecipeFetchStatus } from '../../utils/recipeFetchStatus';
 import { getPortionLimits } from '../../utils/recipePortions';
@@ -169,6 +170,7 @@ function RecipeContent({ recipe, fetchNotice }: { recipe: Recipe; fetchNotice: R
             ))}
           </div>
         )}
+        <RecipeTags tagIds={recipe.tagIds} />
       </header>
 
       {/* Stor receptbild */}

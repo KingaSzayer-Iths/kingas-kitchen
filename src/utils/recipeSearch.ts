@@ -35,6 +35,7 @@ export function filterRecipes(recipes: readonly Recipe[], filters: RecipeSearchF
     (!subcategoryValues || subcategoryValues.has(recipe.subcategory)) &&
     (!occasion || recipe.occasions.some((value) => matchesOccasionValue(occasion, value))) &&
     (!difficulty || recipe.difficulty === difficulty.name) &&
+    (filters.tagIds ?? []).every((id) => recipe.tagIds?.includes(id)) &&
     matchesSearch(recipe, query)
   );
 }

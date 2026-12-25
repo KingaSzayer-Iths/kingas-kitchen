@@ -1,5 +1,6 @@
 import { CATEGORIES, type CategoryInfo } from '../data/categories';
 import { OCCASIONS } from '../data/occasions';
+import { recipeTags, type RecipeTagId } from '../data/tags';
 import type { Difficulty } from '../types/recipe';
 
 export const RECIPE_SEARCH_PARAMS = {
@@ -9,7 +10,7 @@ export const RECIPE_SEARCH_PARAMS = {
   occasion: 'tillfalle',
   difficulty: 'svarighetsgrad',
   sort: 'sortering',
-  tag: 'tagg', // Reserverad för upprepade taggparametrar i Etapp 3B.
+  tag: 'tagg',
 } as const;
 
 export const RECIPE_DIFFICULTIES = [
@@ -33,10 +34,13 @@ export interface RecipeSearchFilters {
   occasion?: (typeof OCCASIONS)[number]['slug'];
   difficulty?: (typeof RECIPE_DIFFICULTIES)[number]['slug'];
   sort: RecipeSort;
+  tagIds?: RecipeTagId[];
 }
 
 // Länkar kan byggas från både slugs och svenska värden i befintliga recept.
-export type RecipeSearchInput = Partial<Record<keyof RecipeSearchFilters, string | null>>;
+export type RecipeSearchInput = Partial<Record<Exclude<keyof RecipeSearchFilters, 'tagIds'>, string | null>> & {
+  tagIds?: readonly string[] | null;
+};
 
 export function findCatalogOption<Option extends CatalogOption>(
   options: readonly Option[],
@@ -69,6 +73,8 @@ function findOccasionFilter(value?: string | null) {
 function resolveRecipeSearchFilters(input: RecipeSearchInput): RecipeSearchFilters {
   const category = findCatalogOption(CATEGORIES, input.category);
   const subcategory = findSubcategoryFilter(category, input.subcategory);
+  // Registret styr ordningen och utesluter okända eller dubblerade ID:n.
+  const tagIds = recipeTags.filter(({ id }) => input.tagIds?.includes(id)).map(({ id }) => id);
 
   return {
     query: input.query?.trim() ?? '',
@@ -77,6 +83,7 @@ function resolveRecipeSearchFilters(input: RecipeSearchInput): RecipeSearchFilte
     occasion: findOccasionFilter(input.occasion)?.slug,
     difficulty: findCatalogOption(RECIPE_DIFFICULTIES, input.difficulty)?.slug,
     sort: sortOptions.find((option) => option === input.sort) ?? DEFAULT_RECIPE_SORT,
+    ...(tagIds.length ? { tagIds } : {}),
   };
 }
 
@@ -90,6 +97,7 @@ export function parseRecipeSearchParams(search: URLSearchParams | string): Recip
     occasion: params.get(RECIPE_SEARCH_PARAMS.occasion),
     difficulty: params.get(RECIPE_SEARCH_PARAMS.difficulty),
     sort: params.get(RECIPE_SEARCH_PARAMS.sort),
+    tagIds: params.getAll(RECIPE_SEARCH_PARAMS.tag),
   });
 }
 
@@ -102,6 +110,7 @@ export function serializeRecipeSearchParams(input: RecipeSearchInput = {}): URLS
   if (filters.occasion) params.set(RECIPE_SEARCH_PARAMS.occasion, filters.occasion);
   if (filters.difficulty) params.set(RECIPE_SEARCH_PARAMS.difficulty, filters.difficulty);
   if (filters.sort !== DEFAULT_RECIPE_SORT) params.set(RECIPE_SEARCH_PARAMS.sort, filters.sort);
+  filters.tagIds?.forEach((id) => params.append(RECIPE_SEARCH_PARAMS.tag, id));
   return params;
 }
 

@@ -82,6 +82,62 @@
   border-color: var(--color-primary);
 }
 
+.tagFilters {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-sm);
+}
+
+.tagSummary {
+  cursor: pointer;
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-sm);
+}
+
+.tagHint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  margin-block: var(--space-sm);
+}
+
+.tagGroups {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.tagGroup {
+  min-inline-size: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.tagGroup legend {
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-sm);
+  margin-block-end: var(--space-xs);
+}
+
+.tagOption {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-block-size: 2rem;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.tagOption input {
+  flex-shrink: 0;
+  accent-color: var(--color-primary);
+}
+
+@media (min-width: 40rem) {
+  .tagGroups {
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  }
+}
+
 /* Statusrad under filter */
 .statusBar {
   display: flex;
