@@ -4,6 +4,7 @@
 
 import { findCategoryByValue } from '../data/categories';
 import { findOccasionByValue } from '../data/occasions';
+import { isRecipeTagId } from '../data/tags';
 import { validateRecipeUrl } from './recipeImportParser';
 import { isRecipeServings, isRecipeTime } from './recipeNumbers';
 import type {
@@ -25,6 +26,10 @@ import type {
 } from '../types/database';
 
 const VALID_DIFFICULTIES: readonly Difficulty[] = ['Lätt', 'Medel', 'Avancerad'];
+
+function isRecipeTagList(value: unknown): value is NonNullable<Recipe['tagIds']> {
+  return Array.isArray(value) && Array.from(value).every(isRecipeTagId);
+}
 
 export class RecipeValidationError extends Error {
   readonly field?: keyof RecipeWriteData;
@@ -343,6 +348,9 @@ export function validateRecipeForWrite(
     throw new RecipeValidationError('Receptet saknar ett giltigt skapandedatum.');
   }
   validateRecipeWriteData(recipe, existing?.id === recipe.id ? existing : undefined);
+  if (recipe.tagIds !== undefined && !isRecipeTagList(recipe.tagIds)) {
+    throw new RecipeValidationError('Recepttaggar måste vara en lista med giltiga tagg-ID:n.', 'tagIds');
+  }
 }
 
 export function isValidRecipeImageUrl(value: string): boolean {
@@ -498,6 +506,7 @@ export function mapRecipeToRow(recipe: Recipe): RecipeInsert {
     category: recipe.category,
     subcategory: recipe.subcategory,
     occasions: recipe.occasions,
+    ...(recipe.tagIds === undefined ? {} : { tag_ids: recipe.tagIds }),
     prep_time_minutes: recipe.prepTimeMinutes,
     cook_time_minutes: recipe.cookTimeMinutes,
     total_time_minutes: recipe.totalTimeMinutes,
@@ -552,6 +561,10 @@ export function mapRowToRecipeSource(row: RecipeSourceRow): RecipeSource {
 // Konverterar och validerar ett recept från snake_case till camelCase
 export function mapRowToRecipe(row: RecipeRow): Recipe {
   assertRecipeRowStructure(row);
+  const tagIds = row.tag_ids === undefined ? [] : row.tag_ids;
+  if (!isRecipeTagList(tagIds)) {
+    throw new RecipeValidationError('Receptet har en ogiltig lista med tagg-ID:n.', 'tagIds');
+  }
   const { ingredients, qualityWarnings } = parseAndValidateIngredients(row.ingredients, {
     strict: false,
   });
@@ -585,6 +598,7 @@ export function mapRowToRecipe(row: RecipeRow): Recipe {
     category,
     subcategory: row.subcategory,
     occasions,
+    tagIds,
     prepTimeMinutes: row.prep_time_minutes,
     cookTimeMinutes: row.cook_time_minutes,
     totalTimeMinutes: row.total_time_minutes,

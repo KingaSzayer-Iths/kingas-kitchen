@@ -3,6 +3,7 @@
 
 import type { MainCategory } from '../data/categories';
 import type { Occasion } from '../data/occasions';
+import type { RecipeTagId } from '../data/tags';
 export type { MainCategory } from '../data/categories';
 export type { Occasion } from '../data/occasions';
 
@@ -26,6 +27,7 @@ export interface Recipe {
   category: MainCategory;
   subcategory: string;
   occasions: Occasion[];
+  tagIds?: RecipeTagId[];
   prepTimeMinutes: number;
   cookTimeMinutes: number;
   totalTimeMinutes: number;

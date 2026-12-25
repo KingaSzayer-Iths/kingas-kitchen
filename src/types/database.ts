@@ -19,6 +19,7 @@ export type RecipeRow = {
     category: string;
     subcategory: string;
     occasions: string[];
+    tag_ids: string[];
     prep_time_minutes: number;
     cook_time_minutes: number;
     total_time_minutes: number;
@@ -37,6 +38,7 @@ export type RecipeRow = {
 // Kolumner som är valfria när ett nytt recept skapas
 type OptionalRecipeFields =
     | 'occasions'
+    | 'tag_ids'
     | 'is_featured'
     | 'serving_tips'
     | 'default_rating'

@@ -3,9 +3,23 @@
 // Kan testas direkt i enhetstester utan DOM-beroenden.
 
 import { RecipeServiceError } from '../services/recipeService';
-import type { Recipe } from '../types/recipe';
+import type { Recipe, RecipeWriteData, RecipeWriteInput } from '../types/recipe';
 
 export const MAX_CONFLICT_RESYNC_ATTEMPTS = 2;
+
+export function mergeRecipeForUpdate(
+  existing: Recipe,
+  changes: Partial<RecipeWriteData>,
+): RecipeWriteInput {
+  return {
+    ...existing,
+    ...changes,
+    // Utelämna tagglistan när ändringen gäller andra receptfält.
+    tagIds: changes.tagIds,
+    id: existing.id,
+    createdAt: existing.createdAt,
+  };
+}
 
 export function generateRecipeId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {

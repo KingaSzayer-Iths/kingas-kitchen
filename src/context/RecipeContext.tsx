@@ -22,6 +22,7 @@ import {
   beginFetchAttempt,
   createFetchCoordinatorState,
   generateRecipeId,
+  mergeRecipeForUpdate,
   recordConfirmedMutation,
   resolveFetchCompletion,
   shouldResyncAfterWriteError,
@@ -249,13 +250,7 @@ export function RecipeProvider({ children }: { children: ReactNode }) {
           throw new Error('Receptet kunde inte hittas.');
         }
 
-        // Låser ID och ursprungligt skapandedatum så Partial inte kan ändra dem
-        const mergedRecipe: RecipeWriteInput = {
-          ...existing,
-          ...recipeData,
-          id: existing.id,
-          createdAt: existing.createdAt,
-        };
+        const mergedRecipe = mergeRecipeForUpdate(existing, recipeData);
 
         try {
           const updatedRecipe = await updateRecipeInDb(mergedRecipe, existing);

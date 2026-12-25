@@ -16,7 +16,7 @@ const DEFAULT_PAGE_SIZE = 500;
 const MAX_PAGINATION_PAGES = 200;
 // Kolumnlistan begränsar vilka uppgifter som kan lämna den publika läsvägen.
 const PUBLIC_RECIPE_COLUMNS = `
-  id, slug, title, description, category, subcategory, occasions,
+  id, slug, title, description, category, subcategory, occasions, tag_ids,
   prep_time_minutes, cook_time_minutes, total_time_minutes, servings,
   difficulty, image_url, image_alt, is_featured, ingredients, instructions,
   serving_tips, default_rating, created_at
