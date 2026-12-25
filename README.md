@@ -281,6 +281,18 @@ Planerade funktioner för kommande versioner:
 
 I **Administration** finns funktionen **Importera via länk** som hämtar strukturerad receptdata (JSON-LD / `Schema.org/Recipe`) från externa receptlänkar som utkast att granska och anpassa.
 
+### Automatiska taggförslag – verifierad import
+
+Vid import matchas hela termer från `keywords`, `cookingMethod` och `suitableForDiet` mot det centrala taggregistret. Matchningen är skiftlägesoberoende och normaliserar mellanslag. Dubbletter tas bort och uttryckliga negativa tillagningsförslag har företräde vid motstridig metadata. Förslagen visas med textmarkeringen Förslag vid respektive checkbox. Samtliga taggval görs manuellt av administratören och förslagen hör endast till aktuellt importutkast.
+
+Verifieringsstatus den 25 december 2026:
+
+- 168/168 applikationstester godkända, inklusive sex nya tester av taggförslag. TypeScript, TypeScript-build, isolerat Vite-produktionsbygge och Git-whitespace godkända. Oxlint gav 0 fel och 7 befintliga varningar.
+- 6/6 manuella importkontroller godkända med två receptutkast. Första importen föreslog Vegetariskt och Airfryer, andra importen endast Ugn. Checkboxarna var initialt avmarkerade, manuella val fungerade och förslagsmarkeringarna bevarades under redigering men försvann när utkastet förkastades. Inga förslag följde med till nästa utkast.
+- Responsivitet på iPhone SE, iPad Mini och laptop samt tangentbordsnavigering, synligt fokus och markering med mellanslag godkända.
+
+Verifieringen genomfördes med importutkast utan sparning i produktionsdatabasen. Taggförslagen återanvänder den tidigare verifierade taggväljarens sparflöde.
+
 ### Starta lokalt med receptimport
 ```bash
 npm install
