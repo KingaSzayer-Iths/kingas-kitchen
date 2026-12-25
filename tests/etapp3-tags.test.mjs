@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { after, before, test } from 'node:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
 
 const supabaseOrigin = 'https://etapp3-tags.supabase.invalid';
@@ -28,6 +30,8 @@ let tags;
 let mapper;
 let service;
 let prepareRecipeForm;
+let getRecipeTagChanges;
+let RecipeForm;
 let mergeRecipeForUpdate;
 let buildImportedRecipeDraft;
 let databaseTags;
@@ -70,7 +74,8 @@ before(async () => {
   tags = await server.ssrLoadModule('/src/data/tags.ts');
   mapper = await server.ssrLoadModule('/src/utils/recipeMapper.ts');
   service = await server.ssrLoadModule('/src/services/recipeService.ts');
-  ({ prepareRecipeForm } = await server.ssrLoadModule('/src/components/RecipeForm/recipeFormData.ts'));
+  ({ prepareRecipeForm, getRecipeTagChanges } = await server.ssrLoadModule('/src/components/RecipeForm/recipeFormData.ts'));
+  ({ default: RecipeForm } = await server.ssrLoadModule('/src/components/RecipeForm/RecipeForm.tsx'));
   ({ mergeRecipeForUpdate } = await server.ssrLoadModule('/src/context/recipeContextHelpers.ts'));
   ({ buildImportedRecipeDraft } = await server.ssrLoadModule('/src/utils/recipeImportParser.ts'));
   const { supabase } = await server.ssrLoadModule('/src/lib/supabase.ts');
@@ -167,4 +172,106 @@ test('Klienten skickar uttryckliga taggval och rensning genom samma RPC-flöde',
   const updated = await service.updateRecipe(mergeRecipeForUpdate(created, { tagIds: [] }), created);
   assert.deepEqual(requests.at(-1).payload.tag_ids, []);
   assert.deepEqual(updated.tagIds, []);
+});
+
+test('Taggväljaren visar alla grupper och etiketter med semantiska checkboxar', () => {
+  const renderForm = (initialData) => renderToStaticMarkup(createElement(RecipeForm, {
+    initialData,
+    recipes: [],
+    sources: { status: 'ready', sources: [] },
+    onRetrySources: () => {},
+    onSubmit: async () => [],
+    onDirtyChange: () => {},
+    onCancel: () => {},
+  }));
+
+  const readTagInputs = (html) => [...html.matchAll(/<input\b[^>]*\bname="tagIds"[^>]*>/g)]
+    .map(([input]) => ({
+      id: input.match(/\bvalue="([^"]+)"/)?.[1],
+      checked: /\bchecked=""/.test(input),
+    }));
+
+  const newRecipe = renderForm();
+  assert.match(newRecipe, /<fieldset[^>]*aria-describedby="[^"]+"[^>]*><legend[^>]*>Recepttaggar \(valfritt\)<\/legend>/);
+  const groups = [...newRecipe.matchAll(
+    /<fieldset[^>]*><legend[^>]*>(Mat &amp; vardag|Tillagningssätt|Säsong)<\/legend>([\s\S]*?)<\/fieldset>/g,
+  )];
+  assert.deepEqual(groups.map(([, label]) => label), ['Mat &amp; vardag', 'Tillagningssätt', 'Säsong']);
+  assert.deepEqual(groups.map(([, , html]) => readTagInputs(html).length), [8, 8, 5]);
+  assert.deepEqual(readTagInputs(newRecipe), tags.recipeTags.map(({ id }) => ({ id, checked: false })));
+  for (const { id, labelSv } of tags.recipeTags) {
+    const label = labelSv.replaceAll('&', '&amp;');
+    assert.ok(newRecipe.includes(`value="${id}"`));
+    assert.ok(newRecipe.includes(`<span>${label}</span>`));
+  }
+
+  const editedRecipe = mapper.mapRowToRecipe({ ...row, tag_ids: ['oven', 'winter'] });
+  const editedInputs = readTagInputs(renderForm(editedRecipe));
+  assert.equal(editedInputs.length, 21);
+  assert.deepEqual(editedInputs.filter(({ checked }) => checked).map(({ id }) => id), ['oven', 'winter']);
+
+  const importedInputs = readTagInputs(renderForm({
+    title: row.title,
+    importedFromUrl: 'https://recipes.invalid/soup',
+    tagIds: ['vegetarian'],
+  }));
+  assert.equal(importedInputs.length, 21);
+  assert.ok(importedInputs.every(({ checked }) => !checked));
+});
+
+test('Oförändrade och återställda taggval utelämnas från formulär och RPC', async () => {
+  const initial = ['winter', 'oven'];
+  assert.deepEqual(getRecipeTagChanges([], []), {});
+  assert.deepEqual(getRecipeTagChanges(initial, [...initial]), {});
+  assert.deepEqual(getRecipeTagChanges(initial, ['oven', 'winter']), {});
+  assert.deepEqual(getRecipeTagChanges(initial, ['oven', 'spring']), { tagIds: ['oven', 'spring'] });
+  assert.deepEqual(getRecipeTagChanges(initial, []), { tagIds: [] });
+  assert.deepEqual(initial, ['winter', 'oven']);
+
+  const originalValues = { ...fields, ...getRecipeTagChanges(initial, initial) };
+  const changedValues = { ...fields, ...getRecipeTagChanges(initial, ['oven']) };
+  const restoredValues = { ...fields, ...getRecipeTagChanges(initial, ['oven', 'winter']) };
+  assert.notEqual(JSON.stringify(changedValues), JSON.stringify(originalValues));
+  assert.equal(JSON.stringify(restoredValues), JSON.stringify(originalValues));
+
+  const prepared = prepareRecipeForm({ ...restoredValues, title: 'Redigerad soppa' });
+  assert.ok(prepared.data);
+  assert.equal(Object.hasOwn(prepared.data, 'tagIds'), false);
+
+  databaseTags = ['spring'];
+  requests.length = 0;
+  const stale = mapper.mapRowToRecipe({ ...row, tag_ids: initial });
+  const updated = await service.updateRecipe(mergeRecipeForUpdate(stale, prepared.data), stale);
+  assert.equal(Object.hasOwn(requests.at(-1).payload, 'tag_ids'), false);
+  assert.deepEqual(updated.tagIds, ['spring']);
+});
+
+test('Formuläret skickar ändrade taggval och uttrycklig rensning genom befintliga RPC', async () => {
+  const prepared = prepareRecipeForm({ ...fields, ...getRecipeTagChanges([], ['oven', 'summer']) });
+  assert.ok(prepared.data);
+  requests.length = 0;
+  const created = await service.createRecipe({ ...prepared.data, id: row.id, createdAt: row.created_at });
+  assert.deepEqual(requests.at(-1).payload.tag_ids, ['oven', 'summer']);
+
+  const changed = prepareRecipeForm({ ...fields, ...getRecipeTagChanges(created.tagIds, ['winter', 'oven']) });
+  assert.ok(changed.data);
+  const updated = await service.updateRecipe(mergeRecipeForUpdate(created, changed.data), created);
+  assert.deepEqual(requests.at(-1).payload.tag_ids, ['winter', 'oven']);
+  assert.deepEqual(updated.tagIds, ['winter', 'oven']);
+
+  const cleared = prepareRecipeForm({ ...fields, ...getRecipeTagChanges(updated.tagIds, []) });
+  assert.ok(cleared.data);
+  const saved = await service.updateRecipe(mergeRecipeForUpdate(updated, cleared.data), updated);
+  assert.deepEqual(requests.at(-1).payload.tag_ids, []);
+  assert.deepEqual(saved.tagIds, []);
+});
+
+test('Formulärvalideringen avvisar ogiltiga taggval med fel kopplat till taggfältet', () => {
+  for (const invalid of [null, 'oven', ['unknown'], [null], [['oven']], [2]]) {
+    const result = prepareRecipeForm({ ...fields, tagIds: invalid });
+    assert.equal(result.data, undefined);
+    assert.equal(result.issues?.length, 1);
+    assert.equal(result.issues[0].field, 'tagIds');
+    assert.match(result.issues[0].message, /giltiga tagg-ID/);
+  }
 });
