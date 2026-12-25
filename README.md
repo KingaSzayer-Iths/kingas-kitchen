@@ -293,6 +293,19 @@ Verifieringsstatus den 25 december 2026:
 
 Verifieringen genomfördes med importutkast utan sparning i produktionsdatabasen. Taggförslagen återanvänder den tidigare verifierade taggväljarens sparflöde.
 
+### Publik taggvisning och taggfiltrering – verifierad
+
+Receptkort visar högst tre sparade taggar och receptdetaljsidan visar samtliga sparade taggar i det centrala registrets ordning. Tagglänkar öppnar motsvarande filtrerade recepturval. Receptkatalogen har en utfällbar taggsektion med 21 taggar i tre grupper och visar antalet valda taggar även när sektionen är stängd. Flera taggval kombineras med AND-logik tillsammans med befintliga sök- och filtervillkor. Valen hanteras med upprepade `tagg`-parametrar i URL:en.
+
+Verifieringsstatus den 25 december 2026:
+
+- 172/172 applikationstester godkända, inklusive fyra nya tester av taggparametrar, filtrering och receptvyer. TypeScript, TypeScript-build, isolerat Vite-produktionsbygge och Git-whitespace godkända. Oxlint gav 0 fel och 7 befintliga varningar.
+- Manuella kontroller godkända på iPhone SE, iPad Mini och laptop. Öppen och stängd taggsektion, samtliga checkboxar, antal valda taggar, resultaträknare, omladdning, bakåt- och framåtnavigering, kombinerade filter, återställning, tomma resultat, tangentbordsnavigering och synligt fokus verifierades.
+- 4/4 manuella kontroller med fyra syntetiska recept godkända i en separat lokal testmiljö. Ett recept med fyra taggar visade tre på kortet och fyra på detaljsidan. Ett recept utan taggar saknade taggsektion. Klick på Vegetariskt gav 2 av 4 recept, och kombinationen Vegetariskt och Ugn gav exakt 1 av 4 recept.
+- Testmiljön använde en lokal Supabase-mock med blockerade externa anslutningar och skrivoperationer. Teckenkodningsavvikelsen i ett par syntetiska etiketter verifierades i själva mockdatan. Svenska etiketter i projektets register och taggvisningen var korrekta. Den tillfälliga testservern och dess separata cache är avvecklade.
+
+Verifieringen är genomförd utan produktionsskrivningar. Lokal Git-checkpoint inväntar separat godkännande.
+
 ### Starta lokalt med receptimport
 ```bash
 npm install

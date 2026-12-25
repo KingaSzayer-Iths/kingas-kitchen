@@ -441,14 +441,31 @@ Verifieringsstatus den 25 december 2026. Arbetet med 15 huvudkategorier, 92 unde
 
 Taggväljaren i Admin är slutgodkänd, committad och pushad. Samtliga 162 applikationstester, manuella responsivitets- och tillgänglighetskontroller, tre kontroller av osparade ändringar och sex funktionella produktionskontroller har passerat. Det syntetiska testreceptet är borttaget och slutlig SQL88 bekräftar 15 bevarade recept, 6 privata källor, 0 föräldralösa källor, 15 tomma tagglistor och oförändrade datafingeravtryck. Se [taggväljarens verifieringsresultat](README.md#taggväljare-i-admin--verifierade-sparflöden).
 
-Automatiska taggförslag vid receptimport är implementerade och manuellt verifierade. Samtliga 168 applikationstester och 6/6 manuella importkontroller har passerat, liksom responsivitets- och tillgänglighetskontrollerna. Förslagen är separata från sparade taggar och kräver administratörens uttryckliga val. Se [importförslagens verifieringsresultat](README.md#automatiska-taggförslag--verifierad-import).
+Automatiska taggförslag vid receptimport är implementerade, slutgodkända, committade och pushade. Samtliga 168 applikationstester och 6/6 manuella importkontroller har passerat, liksom responsivitets- och tillgänglighetskontrollerna. Förslagen är separata från sparade taggar och kräver administratörens uttryckliga val. Se [importförslagens verifieringsresultat](README.md#automatiska-taggförslag--verifierad-import).
+
+Publik taggvisning och taggfiltrering är implementerade och verifierade. Samtliga 172 applikationstester, manuella katalog-, responsivitets- och tillgänglighetskontroller samt 4/4 positiva manuella taggkontroller med syntetiska recept har passerat. Ingen produktionsskrivning genomfördes och den isolerade testmiljön är avvecklad. Lokal Git-checkpoint inväntar separat godkännande. Se [verifieringsresultaten för publik taggvisning](README.md#publik-taggvisning-och-taggfiltrering--verifierad).
 
 Återstående arbete inom den godkända omfattningen för Etapp 3B:
 
-- Separat godkänd lokal Git-checkpoint och slutligt avslut av paketet för automatiska taggförslag vid receptimport. Push till GitHub kräver separat godkännande.
-- Planerad mindre förbättring i Admin med en dynamisk recepträknare ovanför tabellen, baserad på den befintliga receptlistan utan extra API-anrop.
-- Publik visning av sparade taggar och taggfiltrering i receptsamlingen, med stöd för befintlig sökning, sortering, kategorier och tillfällen.
-- Automatiserade och manuella kontroller av de nya funktionerna, inklusive responsivitet, tangentbordsnavigering, tillgänglighet och framtida språkstöd på svenska, polska och engelska. Tagg-ID:n ska förbli stabila och åtskilda från visningsetiketter.
+1. Lokal Git-checkpoint och slutligt avslut av paketet för publik taggvisning och taggfiltrering.
+2. Paginering och valbart antal recept per sida, som separat paket enligt kraven nedan.
+3. Dynamisk recepträknare ovanför tabellen i Admin, baserad på den befintliga receptlistan utan extra API-anrop.
+4. Slutverifiering av Etapp 3B med automatiserade och manuella kontroller, inklusive responsivitet, tangentbordsnavigering, tillgänglighet och framtida språkstöd på svenska, polska och engelska. Tagg-ID:n ska förbli stabila och åtskilda från visningsetiketter.
+
+#### Planerat separat paket – paginering i receptkatalogen
+
+- Valbart antal recept per sida (15 som standard, 30, 60 eller Alla).
+- Återanvändbar pagineringskomponent med synkroniserad, centrerad sidnavigering direkt ovanför och under receptkorten. Dölj pagineringen när den inte behövs.
+- Sökning, filtrering och sortering omfattar hela receptsamlingen före paginering. Dynamisk resultaträknare, exempelvis Visar 1–15 av 200 recept.
+- Återgå till första sidan vid ändrad sökning, filtrering, sortering eller sidstorlek.
+- Synkronisera sidnummer och sidstorlek med URL-parametrar för omladdning, delade länkar och bakåt-/framåtnavigering.
+- Responsiv, tillgänglig sidnavigering med tangentbordsstöd och synliga fokusmarkeringar. Återanvänd befintlig lazy loading av receptbilder där det är lämpligt.
+- Bevara den befintliga designen och responsiva layouten på Alla recept. På laptop ligger Kategori, Tillfälle, Svårighetsgrad och Sortera efter fortsatt på samma rad i fyra kolumner.
+- Placera ett kompakt selectfält för Recept per sida bredvid resultaträknaren på laptop, med Dela recepturval kvar till höger. På mindre skärmar får elementen placeras under varandra vid behov.
+- Bevara befintliga färger, typografi, rundade hörn, spacing och designvariabler. Undvik onödiga ändringar i layouten.
+- Utgångspunkten är klientbaserad paginering med befintliga receptdata, utan nya API-anrop eller databasmigrationer. Serverbaserad paginering kan utvärderas senare vid behov.
+
+Detaljplanering och implementation sker efter slutgodkänd publik taggfunktionalitet.
 
 Varje återstående paket planeras och godkänns separat före implementation. Därefter fortsätter Etapp 3 enligt den överenskomna utvecklingsordningen, inklusive Etapp 3D för egna receptbilder och Supabase Storage före Etapp 4.
 
