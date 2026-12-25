@@ -1,5 +1,6 @@
 import { normalizeUrlForComparison } from '../../utils/recipeImportParser';
 import { RecipeValidationError, validateRecipeWriteData } from '../../utils/recipeMapper';
+import type { RecipeTagId } from '../../data/tags';
 import type { Ingredient, MainCategory, RecipeClassification, RecipeWriteData } from '../../types/recipe';
 
 export type IngredientInput = Omit<Ingredient, 'amount'> & { amount: string; rowId: string };
@@ -14,6 +15,18 @@ export type RecipeFormValues = Omit<
 };
 
 export type RecipeFormIssue = { field?: string; message: string };
+
+export function getRecipeTagChanges(
+  initialTagIds: readonly RecipeTagId[],
+  selectedTagIds: RecipeTagId[],
+): Pick<RecipeWriteData, 'tagIds'> {
+  // Samma slutliga taggval räknas som oförändrade även om klickordningen skiljer sig.
+  const initial = new Set(initialTagIds);
+  const selected = new Set(selectedTagIds);
+  const unchanged = initial.size === selected.size &&
+    [...selected].every((id) => initial.has(id));
+  return unchanged ? {} : { tagIds: selectedTagIds };
+}
 
 function createPrivateRecipeUrlCheck(privateUrls: readonly string[]) {
   const keys = new Set(privateUrls.map(normalizeUrlForComparison).filter(Boolean));

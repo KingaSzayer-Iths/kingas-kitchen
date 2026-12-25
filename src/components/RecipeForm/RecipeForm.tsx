@@ -3,12 +3,13 @@
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { CATEGORIES, findCategoryByValue } from '../../data/categories';
 import { OCCASIONS, findOccasionByValue, matchesOccasionValue } from '../../data/occasions';
+import { recipeTagGroups, recipeTags, type RecipeTagId } from '../../data/tags';
 import { generateRecipeId } from '../../context/recipeContextHelpers';
 import { createRecipeSlug, findRecipeDuplicates, titleAcknowledgement } from '../../utils/recipeImportParser';
 import { isValidRecipeImageUrl } from '../../utils/recipeMapper';
 import type { Recipe, RecipeWriteData, RecipeWriteInput, MainCategory, Occasion, Difficulty } from '../../types/recipe';
 import type { RecipeSourcesState } from '../../pages/Admin/recipeSources';
-import { containsPrivateRecipeUrl, prepareRecipeForm, type IngredientInput, type RecipeFormIssue, type RecipeFormValues } from './recipeFormData';
+import { containsPrivateRecipeUrl, getRecipeTagChanges, prepareRecipeForm, type IngredientInput, type RecipeFormIssue, type RecipeFormValues } from './recipeFormData';
 import styles from './RecipeForm.module.css';
 
 interface RecipeFormProps {
@@ -54,6 +55,10 @@ export default function RecipeForm({
   const [selectedOccasions, setSelectedOccasions] = useState<Occasion[]>(
     !isEditing && isImported ? [] : initialData?.occasions ?? ['Vardagsmiddag']
   );
+  const [initialTagIds] = useState<RecipeTagId[]>(() =>
+    isEditing ? [...(initialData?.tagIds ?? [])] : []
+  );
+  const [selectedTagIds, setSelectedTagIds] = useState<RecipeTagId[]>(initialTagIds);
   const [prepTimeMinutes, setPrepTimeMinutes] = useState(String(initialData?.prepTimeMinutes ?? (isImported ? '' : 15)));
   const [cookTimeMinutes, setCookTimeMinutes] = useState(String(initialData?.cookTimeMinutes ?? (isImported ? '' : 20)));
   const [servings, setServings] = useState(String(initialData?.servings ?? (isImported ? '' : 4)));
@@ -100,6 +105,7 @@ export default function RecipeForm({
   const loadedSources = sources.status === 'ready' ? sources.sources : undefined;
   const values: RecipeFormValues = {
     title, slug, description, category, subcategory, occasions: selectedOccasions,
+    ...getRecipeTagChanges(initialTagIds, selectedTagIds),
     prepTimeMinutes, cookTimeMinutes, servings, difficulty, imageUrl, imageAlt,
     isFeatured, ingredients, instructions: instructionRows.map((row) => row.text), servingTips,
     defaultRating: isEditing ? initialData?.defaultRating : initialData?.defaultRating ?? 5,
@@ -173,6 +179,12 @@ export default function RecipeForm({
       const remaining = previous.filter((value) => !matchesOccasionValue(occasion, value));
       return remaining.length < previous.length ? remaining : [...previous, occasion.value];
     });
+  };
+
+  const toggleTag = (tagId: RecipeTagId) => {
+    setSelectedTagIds((previous) => previous.includes(tagId)
+      ? previous.filter((id) => id !== tagId)
+      : [...previous, tagId]);
   };
 
   // Ingrediensrader
@@ -253,6 +265,7 @@ export default function RecipeForm({
     !findOccasionByValue(value)
   ))];
   const slugFieldError = fieldError('slug');
+  const tagFieldError = fieldError('tagIds');
   const sourceIssue = fieldError('importedFromUrl');
   const sourceDescription = ['recipe-source-help', 'recipe-source-status', sourceIssue['aria-describedby']]
     .filter(Boolean).join(' ');
@@ -465,6 +478,41 @@ export default function RecipeForm({
               ))}
             </div>
           </div>
+
+          <fieldset
+            className={`${styles.fieldGroup} ${styles.tagFieldset}`}
+            aria-invalid={tagFieldError['aria-invalid']}
+            aria-describedby={[
+              `${fieldPrefix}-tag-help`,
+              tagFieldError['aria-describedby'],
+            ].filter(Boolean).join(' ')}
+          >
+            <legend className={styles.label}>Recepttaggar (valfritt)</legend>
+            <p id={`${fieldPrefix}-tag-help`} className={styles.helpText}>
+              Välj de taggar som passar receptet.
+            </p>
+            <div className={styles.tagGroups}>
+              {recipeTagGroups.map((group) => (
+                <fieldset key={group.id} className={styles.tagGroup}>
+                  <legend className={styles.tagGroupLegend}>{group.labelSv}</legend>
+                  <div className={`${styles.checkboxGrid} ${styles.tagCheckboxGrid}`}>
+                    {recipeTags.filter((tag) => tag.groupId === group.id).map((tag) => (
+                      <label key={tag.id} className={`${styles.checkboxItem} ${styles.tagCheckboxItem}`}>
+                        <input
+                          type="checkbox"
+                          name="tagIds"
+                          value={tag.id}
+                          checked={selectedTagIds.includes(tag.id)}
+                          onChange={() => toggleTag(tag.id)}
+                        />
+                        <span>{tag.labelSv}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ))}
+            </div>
+          </fieldset>
 
           <div className={`${styles.row} ${styles.row3}`}>
             <div className={styles.fieldGroup}>

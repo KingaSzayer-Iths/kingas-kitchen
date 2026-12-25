@@ -348,9 +348,6 @@ export function validateRecipeForWrite(
     throw new RecipeValidationError('Receptet saknar ett giltigt skapandedatum.');
   }
   validateRecipeWriteData(recipe, existing?.id === recipe.id ? existing : undefined);
-  if (recipe.tagIds !== undefined && !isRecipeTagList(recipe.tagIds)) {
-    throw new RecipeValidationError('Recepttaggar måste vara en lista med giltiga tagg-ID:n.', 'tagIds');
-  }
 }
 
 export function isValidRecipeImageUrl(value: string): boolean {
@@ -493,6 +490,10 @@ export function validateRecipeWriteData(
         );
       }
     }
+  }
+
+  if (recipe.tagIds !== undefined && !isRecipeTagList(recipe.tagIds)) {
+    throw new RecipeValidationError('Recepttaggar måste vara en lista med giltiga tagg-ID:n.', 'tagIds');
   }
 }
 
