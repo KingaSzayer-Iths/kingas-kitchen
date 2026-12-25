@@ -78,6 +78,20 @@ const recipes = [
 
 const ids = (results) => results.map(({ id }) => id);
 
+test('Taggfilter kräver alla valda taggar tillsammans med övriga filter', () => {
+  const fixture = [
+    { ...recipes[0], id: 'both', tagIds: ['vegetarian', 'oven'] },
+    { ...recipes[0], id: 'one', tagIds: ['vegetarian'] },
+    { ...recipes[0], id: 'empty', tagIds: [] },
+    { ...recipes[0], id: 'missing' },
+    { ...recipes[1], id: 'wrong-category', tagIds: ['vegetarian', 'oven'] },
+  ];
+  assert.deepEqual(ids(filterRecipes(fixture, parseRecipeSearchParams('tagg=oven&tagg=vegetarian'))), ['both', 'wrong-category']);
+  assert.deepEqual(ids(filterRecipes(fixture, parseRecipeSearchParams('tagg=oven&tagg=vegetarian&kategori=soppor&q=ärtor&tillfalle=pask&svarighetsgrad=latt'))), ['both']);
+  assert.deepEqual(ids(filterRecipes(fixture, parseRecipeSearchParams('tagg=winter'))), []);
+  assert.deepEqual(ids(filterRecipes(fixture, parseRecipeSearchParams(''))), ids(fixture));
+});
+
 test('Fest-filtret matchar äldre och nya sparvärden tillsammans med övriga filter', () => {
   const fixture = [
     { ...recipes[0], id: 'legacy', occasions: ['Sommarfest', 'Påsk'] },

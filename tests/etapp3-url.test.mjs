@@ -361,6 +361,15 @@ test('Alla åtta befintliga bildreferenser behålls och sju kategorier har reser
   assert.equal(categories.filter(({ imageUrl }) => !imageUrl).length, 7);
 });
 
+test('Taggparametrar valideras och delas i registrets ordning', () => {
+  const filters = url.parseRecipeSearchParams('tagg=winter&tagg=oven&tagg=unknown&tagg=vegetarian&tagg=oven&kategori=soppor&q=dill&sortering=nyast');
+  assert.deepEqual(filters.tagIds, ['vegetarian', 'oven', 'winter']);
+  assert.equal(url.buildRecipeCatalogHref(filters), '/recept?q=dill&kategori=soppor&sortering=nyast&tagg=vegetarian&tagg=oven&tagg=winter');
+  assert.deepEqual(url.parseRecipeSearchParams(url.serializeRecipeSearchParams(filters)), filters);
+  assert.deepEqual(url.parseRecipeSearchParams('tagg=unknown&tagg='), emptyFilters);
+  assert.equal(url.buildRecipeCatalogHref({ tagIds: [] }), '/recept');
+});
+
 function assertUnambiguousLookup(options) {
   const owners = new Map();
   for (const option of options) {

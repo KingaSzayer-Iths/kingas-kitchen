@@ -205,6 +205,34 @@ function getRadio(html, star) {
     ?.find(input => input.includes(`aria-label="${star} av 5 stjärnor"`)) ?? '';
 }
 
+test('Publika tagglänkar följer registret och receptkortet begränsas till tre', () => {
+  const recipe = { ...recipes[0], tagIds: ['winter', 'oven', 'quick-and-easy', 'vegetarian'] };
+  const card = render(modules.Card, { props: { recipe } });
+  const detail = render(modules.Details, { path: '/recept/dillsoppa', state: { ...ready, recipes: [recipe] } });
+  const linkedTags = html => Array.from(html.matchAll(/href="\/recept\?tagg=([^"]+)"/g), ([, id]) => id);
+  assert.deepEqual(linkedTags(card), ['vegetarian', 'quick-and-easy', 'oven']);
+  assert.deepEqual(linkedTags(detail), ['vegetarian', 'quick-and-easy', 'oven', 'winter']);
+  assert.ok(card.indexOf('</a>') < card.indexOf('aria-label="Recepttaggar"'));
+  assert.doesNotMatch(render(modules.Card, { props: { recipe: recipes[0] } }), /aria-label="Recepttaggar"/);
+  assert.doesNotMatch(render(modules.Details, { path: '/recept/dillsoppa', state: { ...ready, recipes: [{ ...recipe, tagIds: [] }] } }), /aria-label="Recepttaggar"/);
+});
+
+test('Katalogens taggfilter visar valda taggar även när sektionen är stängd', () => {
+  const recipe = { ...recipes[0], tagIds: ['vegetarian', 'oven'] };
+  const state = { ...ready, recipes: [recipe] };
+  const html = render(modules.Recipes, { path: '/recept?tagg=oven&tagg=vegetarian', state });
+  assert.match(html, /Taggar \(2 valda\)/);
+  assert.match(html, /<details[^>]*><summary/);
+  assert.equal((html.match(/<input\b[^>]*type="checkbox"/g) ?? []).length, 21);
+  const checked = (html.match(/<input\b[^>]*type="checkbox"[^>]*>/g) ?? []).filter(input => input.includes('checked=""'));
+  assert.equal(checked.length, 2);
+  assert.ok(checked[0].includes('value="vegetarian"'));
+  assert.ok(checked[1].includes('value="oven"'));
+  assert.match(html, /Återställ alla filter/);
+  const empty = render(modules.Recipes, { path: '/recept?tagg=winter', state });
+  assert.match(empty, /Inga recept matchade din sökning/);
+});
+
 test('Startsidan behåller sitt tillfällesurval när tillfällesöversikten visar tretton val', () => {
   const home = render(modules.Home);
   const overview = render(modules.Occasions, { state: { ...ready, recipes: [] } });
