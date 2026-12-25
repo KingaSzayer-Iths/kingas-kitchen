@@ -152,8 +152,9 @@ kingas-kitchen/
 │   │   ├── RecipeContext.tsx        # Publikt recepttillstånd och CRUD via Supabase
 │   │   └── RecipeInteractionContext.tsx # Tillstånd för favoriter och stjärnbetyg
 │   ├── data/
-│   │   ├── categories.ts            # Central definition av 8 huvudkategorier
-│   │   ├── occasions.ts             # Central definition av 11 tillfällen
+│   │   ├── categories.ts            # Central definition av 15 huvudkategorier och 92 underkategorier
+│   │   ├── occasions.ts             # Central definition av 13 tillfällen
+│   │   ├── tags.ts                  # Centralt register för 21 frivilliga recepttaggar
 │   │   └── recipes.ts               # Basreceptsamling på svenska
 │   ├── pages/
 │   │   ├── Admin/                   # Receptadministration
@@ -228,6 +229,23 @@ Publika recept läses från Supabase via en uttrycklig kolumnlista. Administrati
 Inför sparning jämför administrationen de publika receptfälten med aktuella **kända privata källadresser**, inklusive importens ursprungs- och slutadress när de finns. Kontrollens räckvidd är direkt förekomst av adresserna. Indirekta hänvisningar, omdirigeringar och okända adressvarianter kan fortfarande avslöja källwebbplatsen. Jämförelsen tar bort kända spårningsparametrar och fragment och behåller frågeparametrarnas ordning, eftersom deras ordning kan påverka hur servern tolkar adressen.
 
 Administrationen låser skrivåtgärder inom klienten och jämför dubbletter mot en ny hämtning. Samtidiga klienter kan ändå passera samma kontroll. Paginerad läsning använder stabil sortering, deduplicering och kontroll av rapporterat antal. Sidornas innehåll kan förskjutas om andra klienter skriver samtidigt, eftersom sidorna hämtas i separata anrop. Avbrytning eller utloggning i klienten kan lämna en redan påbörjad serverskrivning igång.
+
+### Recepttaggar – verifierad produktionsmigration (Paket 9)
+
+Verifieringsstatus den 25 december 2026. Den godkända migrationen `supabase/migrations/20261215120000_add_recipe_tag_ids.sql` har körts atomärt i Supabase-produktionen (SQL85). Den lägger till `recipes.tag_ids` som en frivillig lista med 21 tillåtna tagg-ID:n, en validerad CHECK-constraint och interna valideringsfunktioner. CREATE och UPDATE stöder taggar, inklusive äldre klienter som utelämnar fältet. DELETE, RLS och befintliga behörigheter har verifierats som bevarade.
+
+Den installerade migrationsversionens tidigare verifierade SHA-256 är `e81b3d3deee45e66f1a27701daa4ff1f409a55a63ebab562aabd869263710260`.
+
+| Verifiering | Godkänt resultat |
+| --- | --- |
+| Isolerade applikations- och migrationstester | 158/158 applikationstester samt 16/16 SQL-tester i både PostgreSQL 14.2 och 17.12. I PostgreSQL 17.12 även 25/25 slutlägeskontroller. |
+| Säkerhetskopia och provåterställning | Krypterad backup från 15 december 2026, verifierad återställning av applikationsdatabasen och 59/59 funktionella tester av den tidigare RPC- och RLS-versionen. |
+| Förkontroller SQL79–84 | Schema, RPC-funktioner, behörigheter, antal och datafingeravtryck godkända inför migrationen. |
+| Efterkontroller SQL86–88 | 62/62 sammanfattningskontroller godkända. Alla 15 recept och 6 privata källor bevarade med oförändrade SHA-256-fingeravtryck för ursprungliga data, 0 föräldralösa källor och 15 tomma tagglistor. |
+| PostgREST | Internschemat `recipe_tag_internal` är inte exponerat. Två receptanrop gav HTTP 200 och returnerade alla 15 recept, inklusive `tag_ids`. |
+| Lokal frontend | 6/6 skrivskyddade kontroller på `localhost:5173` godkända för receptlistan, receptdetaljer, sökning, kategorier, tillfällen och Admins redigeringsformulär. |
+
+Provåterställningen verifierade applikationsdatabasen med lokal Auth-simulering. En fullständig återställningsverifiering av Supabases hanterade miljö återstår som en separat uppgift. Funktionella skrivtester i produktionen kräver separat godkännande. Återstående taggfunktioner och arbetsordning beskrivs i [projektplanen](PROJECT_PLAN.md#etapp-3b--status-och-återstående-arbete).
 
 ---
 

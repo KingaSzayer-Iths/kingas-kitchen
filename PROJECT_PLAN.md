@@ -435,6 +435,20 @@ Exempel:
 
 Ett recept ska kunna tillhöra en kategori och flera tillfällen samtidigt.
 
+### Etapp 3B – status och återstående arbete
+
+Verifieringsstatus den 25 december 2026. Arbetet med 15 huvudkategorier, 92 underkategorier och 13 tillfällen är godkänt. Äldre klassificeringar och sparvärdet Sommarfest bevaras. Paket 7 är committat och pushat, paket 8:s schemaverifiering är avslutad och paket 9:s taggregister, datastöd och additiva produktionsmigration är implementerade. Samtliga skrivskyddade efterkontroller av migrationen är godkända. Se [verifieringsrapporten i README](README.md#recepttaggar--verifierad-produktionsmigration-paket-9).
+
+Återstående arbete inom den godkända omfattningen för Etapp 3B:
+
+- Slutlig avstämning av paket 9, inklusive överenskommen hantering av eventuella funktionella skrivtester i produktionen och en separat godkänd Git-checkpoint.
+- Taggväljare i Admin med möjlighet att välja flera frivilliga taggar per recept. Befintliga taggar ska bevaras när andra receptfält redigeras.
+- Taggförslag vid receptimport som administratören kan granska och välja. Ingen automatisk taggtilldelning eller automatisk sparning av importerade recept.
+- Publik visning av sparade taggar och taggfiltrering i receptsamlingen, med stöd för befintlig sökning, sortering, kategorier och tillfällen.
+- Automatiserade och manuella kontroller av de nya funktionerna, inklusive responsivitet, tangentbordsnavigering, tillgänglighet och framtida språkstöd på svenska, polska och engelska. Tagg-ID:n ska förbli stabila och åtskilda från visningsetiketter.
+
+Varje återstående paket planeras och godkänns separat före implementation. Därefter fortsätter Etapp 3 enligt den överenskomna utvecklingsordningen, inklusive Etapp 3D för egna receptbilder och Supabase Storage före Etapp 4.
+
 ---
 
 ## 9. Receptdetaljer
@@ -759,6 +773,27 @@ Följande funktioner kan utvecklas senare:
 - Flerspråkighet: svenska, polska och engelska.
 - Import och export av recept.
 - Möjlighet att dela recept via länk.
+
+### Erfarenheter inför Etapp 5 – automatiserad säkerhetskopiering och verifiering
+
+Följande tekniska erfarenheter ska tas med när backup- och verifieringsrutiner automatiseras:
+
+- Avaktivera Bracketed Paste Mode tillfälligt vid dold interaktiv lösenfrasinmatning och återställ terminalinställningarna även vid avbrott.
+- Verifiera tomma Docker-arrayer direkt i JSON-representationen. I Windows PowerShell 5.1 kan `ConvertFrom-Json` återge `[]` som `$null`, medan `@($null).Count` kan ge 1.
+- Kontrollera faktisk GnuPG-agent- och socketidentitet före agentavslutning. En agent kan redan ha avslutats när den interaktiva sessionen stängs. Separata Assuan-anslutningar har en kvarstående begränsning mellan identitetskontroll och avslutning.
+- Använd `attnum` som `smallint` vid `has_column_privilege` och anropa `aclexplode(a.attacl)` direkt för nullable kolumn-ACL. En tom nolldimensionell ACL-array kan orsaka SQLSTATE `22023`.
+- Beakta portabel AWK-syntax och PowerShells automatiska variabler, använd `git --no-optional-locks status` vid skrivskyddad Git-kontroll och bevara verifierade filidentiteter i backupinventeringen.
+
+Godkänd målbild för den framtida automatiseringen:
+
+- Schemalagd backup av alla aktuella och ändrade recept, med daglig nattlig körning som föreslagen utgångspunkt. Efter Etapp 3D tillkommer separat backup av egna receptbilder och tillhörande Storage-metadata.
+- Kryptering före lagring, säker lagringsplats oberoende av produktionsdatabasen och Git-repot, versionshistorik och dokumenterad lagringspolicy.
+- Automatiserad SHA-256-verifiering, regelbundna isolerade provåterställningar samt kontroll av CA-certifikatets giltighet och dokumenterad förnyelserutin. Nuvarande certifikat utgår den 26 april 2031.
+- Automatisk avisering vid misslyckanden. Admin ska kunna visa senaste lyckade backup, nästa planerade backup och senaste verifieringsresultat samt initiera en extra backup med säker behörighetskontroll.
+- Körning även när användarens dator är avstängd, oberoende av Netlifys deployprocess. Avgränsade behörigheter, skyddade hemligheter och fortsatt användarkontroll över känsliga uppgifter och viktiga godkännanden.
+- Dokumenterade och så långt som möjligt automatiserade återställningsrutiner. Begränsningar kring swap, fysisk radering, lokal Auth-simulering och fullständig återställning av Supabases hanterade tjänster ska dokumenteras.
+
+GitHub Actions kan utvärderas som första kandidat. Slutligt teknikval, lagringslösning, kostnader, säkerhetsarkitektur och schemaläggning beslutas inför implementationen i Etapp 5.
 
 ---
 
