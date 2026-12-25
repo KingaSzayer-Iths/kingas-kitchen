@@ -34,6 +34,7 @@ let getRecipeTagChanges;
 let RecipeForm;
 let mergeRecipeForUpdate;
 let buildImportedRecipeDraft;
+let suggestRecipeTags;
 let databaseTags;
 const requests = [];
 let unexpectedRequests = 0;
@@ -78,6 +79,7 @@ before(async () => {
   ({ default: RecipeForm } = await server.ssrLoadModule('/src/components/RecipeForm/RecipeForm.tsx'));
   ({ mergeRecipeForUpdate } = await server.ssrLoadModule('/src/context/recipeContextHelpers.ts'));
   ({ buildImportedRecipeDraft } = await server.ssrLoadModule('/src/utils/recipeImportParser.ts'));
+  ({ suggestRecipeTags } = await server.ssrLoadModule('/src/utils/recipeTagSuggestions.ts'));
   const { supabase } = await server.ssrLoadModule('/src/lib/supabase.ts');
   const { ADMIN_USER_ID } = await server.ssrLoadModule('/src/lib/adminAuth.ts');
   supabase.auth.getSession = async () => ({
@@ -148,12 +150,14 @@ test('Adminredigering med äldre receptdata bevarar de senast sparade taggarna',
 });
 
 test('Manuellt skapande och importutkast utelämnar taggar', async () => {
-  const draft = buildImportedRecipeDraft({
+  const { draft, suggestedTagIds } = buildImportedRecipeDraft({
     '@type': 'Recipe', name: row.title, recipeIngredient: ['Vatten'], recipeInstructions: row.instructions,
     keywords: 'vegetarian, oven',
-  }, 'https://recipes.invalid/soup').draft;
+  }, 'https://recipes.invalid/soup');
   assert.ok(draft);
   assert.equal(Object.hasOwn(draft, 'tagIds'), false);
+  assert.deepEqual(suggestedTagIds, ['vegetarian', 'oven']);
+  assert.equal(Object.hasOwn(draft, 'suggestedTagIds'), false);
 
   const prepared = prepareRecipeForm(fields);
   assert.ok(prepared.data);
@@ -174,9 +178,10 @@ test('Klienten skickar uttryckliga taggval och rensning genom samma RPC-flöde',
   assert.deepEqual(updated.tagIds, []);
 });
 
-test('Taggväljaren visar alla grupper och etiketter med semantiska checkboxar', () => {
-  const renderForm = (initialData) => renderToStaticMarkup(createElement(RecipeForm, {
+function renderForm(initialData, suggestedTagIds) {
+  return renderToStaticMarkup(createElement(RecipeForm, {
     initialData,
+    suggestedTagIds,
     recipes: [],
     sources: { status: 'ready', sources: [] },
     onRetrySources: () => {},
@@ -184,13 +189,17 @@ test('Taggväljaren visar alla grupper och etiketter med semantiska checkboxar',
     onDirtyChange: () => {},
     onCancel: () => {},
   }));
+}
 
-  const readTagInputs = (html) => [...html.matchAll(/<input\b[^>]*\bname="tagIds"[^>]*>/g)]
+function readTagInputs(html) {
+  return [...html.matchAll(/<input\b[^>]*\bname="tagIds"[^>]*>/g)]
     .map(([input]) => ({
       id: input.match(/\bvalue="([^"]+)"/)?.[1],
       checked: /\bchecked=""/.test(input),
     }));
+}
 
+test('Taggväljaren visar alla grupper och etiketter med semantiska checkboxar', () => {
   const newRecipe = renderForm();
   assert.match(newRecipe, /<fieldset[^>]*aria-describedby="[^"]+"[^>]*><legend[^>]*>Recepttaggar \(valfritt\)<\/legend>/);
   const groups = [...newRecipe.matchAll(
@@ -274,4 +283,84 @@ test('Formulärvalideringen avvisar ogiltiga taggval med fel kopplat till taggf�
     assert.equal(result.issues[0].field, 'tagIds');
     assert.match(result.issues[0].message, /giltiga tagg-ID/);
   }
+});
+
+test('Importförslag stödjer alla 21 tagg-ID:n och svenska etiketter', () => {
+  for (const { id, labelSv } of tags.recipeTags) {
+    assert.deepEqual(suggestRecipeTags({ keywords: id }), [id]);
+    assert.deepEqual(suggestRecipeTags({ keywords: `  ${labelSv.toUpperCase()}  ` }), [id]);
+  }
+});
+
+test('Importförslag normaliserar skiftläge och mellanslag, tar bort dubbletter och sorterar enligt registret', () => {
+  const result = suggestRecipeTags({
+    keywords: ['  SNABBT   &   Enkelt; WINTER ', 'quick and easy, lunch box', 'Sommar'],
+    cookingMethod: ['  AIR   FRYER ', 'slow-cooker', 'sommar'],
+    suitableForDiet: { '@id': 'https://schema.org/VegetarianDiet' },
+  });
+  assert.deepEqual(result, [
+    'vegetarian', 'quick-and-easy', 'lunchbox', 'air-fryer', 'slow-cooker', 'summer', 'winter',
+  ]);
+  assert.deepEqual(suggestRecipeTags({ suitableForDiet: ['http://schema.org/VeganDiet'] }), ['vegetarian']);
+});
+
+test('Importförslag matchar hela termer och undviker osäkra slutsatser från receptinnehållet', () => {
+  assert.deepEqual(suggestRecipeTags({
+    keywords: 'not vegetarian, ovenproof, sommarfest, family-friendly-ish, <b>ugn</b>',
+    cookingMethod: 'winter',
+    suitableForDiet: 'https://unknown.invalid/VegetarianDiet',
+    recipeCategory: 'Vegetariskt',
+    name: 'Snabbt och enkelt i ugn',
+    description: 'En familjevänlig sommarrätt',
+    recipeIngredient: ['Morötter'],
+  }), []);
+  assert.deepEqual(suggestRecipeTags({
+    keywords: [null, 1, {}, ['oven']],
+    cookingMethod: {},
+    suitableForDiet: [null, { '@id': false }, ['VegetarianDiet']],
+  }), []);
+  assert.deepEqual(suggestRecipeTags({}), []);
+});
+
+test('Negativa importförslag har företräde framför motstridiga tillagningsförslag', () => {
+  assert.deepEqual(suggestRecipeTags({ keywords: ' utan   UGN ' }), ['no-oven']);
+  assert.deepEqual(suggestRecipeTags({ keywords: 'no-bake, summer', cookingMethod: 'Oven' }), ['no-oven', 'summer']);
+  assert.deepEqual(suggestRecipeTags({
+    keywords: ['oven', 'utan ugn', 'air fryer', 'without cooking', 'summer'],
+    cookingMethod: 'grill',
+  }), ['no-oven', 'no-cook', 'summer']);
+});
+
+test('Förslagsmarkeringar visas i rätt importutkast och väljer inga checkboxar automatiskt', () => {
+  const first = buildImportedRecipeDraft({
+    '@type': 'Recipe', name: row.title, keywords: 'vegetarian, oven',
+  }, 'https://recipes.invalid/soup');
+  const next = buildImportedRecipeDraft({
+    '@type': 'Recipe', name: 'Nästa recept', keywords: 'winter',
+  }, 'https://recipes.invalid/next');
+
+  const readSuggestedInputs = (html) => [...html.matchAll(/<label\b[^>]*>([\s\S]*?)<\/label>/g)]
+    .map(([, label]) => label)
+    .filter((label) => label.includes('name="tagIds"') && label.includes('Förslag'))
+    .map((label) => label.match(/\bvalue="([^"]+)"/)?.[1]);
+
+  const firstHtml = renderForm(first.draft, first.suggestedTagIds);
+  assert.deepEqual(readSuggestedInputs(firstHtml), ['vegetarian', 'oven']);
+  assert.match(firstHtml, /<span class="[^"]+"> Förslag<\/span>/);
+  assert.ok(readTagInputs(firstHtml).every(({ checked }) => !checked));
+
+  const nextHtml = renderForm(next.draft, next.suggestedTagIds);
+  assert.deepEqual(readSuggestedInputs(nextHtml), ['winter']);
+  assert.ok(readTagInputs(nextHtml).every(({ checked }) => !checked));
+
+  const manualHtml = renderForm(undefined, first.suggestedTagIds);
+  const editedHtml = renderForm(mapper.mapRowToRecipe(row), first.suggestedTagIds);
+  assert.deepEqual(readSuggestedInputs(manualHtml), []);
+  assert.deepEqual(readSuggestedInputs(editedHtml), []);
+
+  assert.equal(Object.hasOwn(first.draft, 'tagIds'), false);
+  assert.equal(Object.hasOwn(next.draft, 'suggestedTagIds'), false);
+  const prepared = prepareRecipeForm({ ...fields, ...getRecipeTagChanges([], ['oven']) });
+  assert.deepEqual(prepared.data?.tagIds, ['oven']);
+  assert.equal(Object.hasOwn(prepared.data, 'suggestedTagIds'), false);
 });

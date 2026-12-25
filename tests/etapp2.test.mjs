@@ -535,6 +535,25 @@ try {
     assert.equal(requests.length, 1);
   });
 
+  await test('Importtjänsten vidarebefordrar taggförslag separat och ersätter förslagen vid nästa import', async () => {
+    mockImport(() => Response.json({
+      ...apiBody,
+      jsonLdObjects: [{ ...recipeNode, keywords: 'vegetarian, oven' }],
+    }));
+    const first = await importer.importRecipeFromUrl(originInput);
+    assert.equal(first.ok, true);
+    assert.deepEqual(first.suggestedTagIds, ['vegetarian', 'oven']);
+    assert.equal(Object.hasOwn(first.draft, 'tagIds'), false);
+    assert.equal(Object.hasOwn(first.draft, 'suggestedTagIds'), false);
+
+    mockImport(() => Response.json(apiBody));
+    const next = await importer.importRecipeFromUrl(originInput);
+    assert.equal(next.ok, true);
+    assert.deepEqual(next.suggestedTagIds, []);
+    assert.equal(Object.hasOwn(next.draft, 'tagIds'), false);
+    assert.equal(requests.length, 2);
+  });
+
   await test('Tom eller otillåten importadress stoppas före nätverksanrop', async () => {
     for (const url of ['', 'inte-en-url', 'file:///local', 'https://user:password@recipes.invalid']) {
       const outcome = await importer.importRecipeFromUrl(url);
