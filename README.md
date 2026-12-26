@@ -319,7 +319,30 @@ Verifieringsstatus den 26 december 2026:
 - Responsivitet på iPhone SE, iPad Mini och laptop samt tangentbordsnavigering och synligt fokus godkända. Enhetlig kompakt dropdown med semibold etikett, förbättrade avstånd och knappen Stäng taggar godkändes manuellt på samtliga tre skärmstorlekar.
 - Den isolerade lokala mockmiljön hade verifierad UTF-8-teckenkodning och spärrade produktionsanslutningar och skrivoperationer. Testservern på port 5174 och dess separata cache är avvecklade.
 
-Verifieringen är genomförd utan produktionsskrivningar eller nya databasändringar. Lokal Git-checkpoint inväntar separat godkännande.
+Verifieringen är genomförd utan produktionsskrivningar eller nya databasändringar. Paketet är slutgodkänt och pushat till GitHub med verifierad commit `786b835`.
+
+### Förbättrad recepthantering i Admin – verifierad
+
+Admin har ett lokalt sökfält med befintlig söklogik, kategorifilter med samtliga huvudkategorier och deterministisk svensk sortering (A–Ö, Ö–A, Nyast först och Äldst först). Nyast först är standard och datumordningen baseras på receptens skapandedatum. Hela samlingen söks, filtreras och sorteras före paginering. Den dynamiska totalräknaren bygger på befintligt recepttillstånd och uppdateras efter skapande och radering utan extra API-anrop. Filtrerat receptantal och aktuellt visningsintervall visas separat från totalantalet.
+
+Admin återanvänder `Pagination`, `PageSizeSelect` och `pagination.ts` med synkroniserad paginering ovanför och nedanför tabellen och sidstorlekarna 15, 30, 60 och Alla. Listtillståndet bevaras i Admins överordnade vy när receptformuläret öppnas. Ändrade filter och sidstorlek återgår till sida 1. Återställ filter rensar sökning och kategori, återställer Nyast först och bevarar sidstorleken. Vid förändrat recepturval korrigeras utanförliggande sidnummer efter tillförlitlig receptinläsning. Befintliga formulär, sparflöden, import och recepttabellens horisontella scrollning bevaras.
+
+Godkända UI- och UX-förbättringar:
+
+- Responsiv filterpanel med bredare sökfält på laptop och samma versala filteretiketter, teckenstorlek, semibold stil, teckenavstånd och färg som Alla recept.
+- Samma kompakta sidstorleksväljare med rundning och semibold etikett som i den publika katalogen. Resultaträknare och sidstorlek placeras till vänster och den lila, understrukna knappen Återställ filter till höger på laptop och iPad. På mobil ligger resultaträknaren på en egen rad ovanför sidstorleksväljaren och återställningsknappen, med naturlig radbrytning vid behov.
+- Tomma filterresultat visas centrerat över listans bredd, med balanserat vertikalt utrymme, rundad streckad ram och naturlig radbrytning.
+- Tillbaka till receptlistan har bevarad vänsterpil, placering och klickyta samt lila accentfärg, diskret hover och synligt fokus, utan synlig kant eller bakgrund i normaltillstånd. Befintlig navigering och hantering av osparade ändringar bevaras.
+
+Verifieringsstatus den 26 december 2026:
+
+- 187/187 applikationstester godkända, inklusive 8/8 nya Admin-tester. Skapandetestet verifierade att den renderade totalräknaren ökade från 200 till 201 efter bekräftad uppdatering av recepttillståndet. TypeScript, TypeScript-build, isolerat Vite-produktionsbygge och Git-whitespace godkända. Oxlint gav 0 fel och 7 befintliga varningar.
+- 6/6 manuella testmoment godkända med 200 syntetiska recept, inklusive sökning, kategorier, samtliga sorteringsalternativ och sidstorlekar, synkroniserad paginering, filteråterställning och tomma resultat. Listtillståndet bevarades vid sparad och avbruten redigering. Sparad beskrivning verifierades genom återöppning av receptet.
+- Radering av TEST 001 – Ärtpasta i den isolerade miljön gav totalantal 199 från 200 och 90 huvudrätter från 91. Sidnumret korrigerades från 7 till 6, med intervallet 76–90 av 90 recept och bevarad kategori, sortering och sidstorlek.
+- Responsivitet på iPhone SE, iPad Mini och laptop, tangentbordsstöd, synligt fokus och samtliga UI- och UX-förbättringar är manuellt godkända.
+- Den isolerade lokala mockmiljön hade verifierad UTF-8-teckenkodning, syntetisk administratör och blockerade produktionsanslutningar. Skrivningarna påverkade enbart mockens minne. Testservern på port 5174 och dess separata cache är avvecklade.
+
+Verifieringen är genomförd utan produktionsskrivningar eller nya databasändringar. Lokal Git-checkpoint inväntar separat godkännande. Admin-testerna körs med `node tests/etapp3-admin-list.test.mjs`.
 
 ### Starta lokalt med receptimport
 ```bash

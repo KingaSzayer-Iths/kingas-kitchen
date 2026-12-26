@@ -445,14 +445,15 @@ Automatiska taggförslag vid receptimport är implementerade, slutgodkända, com
 
 Publik taggvisning och taggfiltrering är implementerade, slutgodkända, committade och pushade. Samtliga 172 applikationstester, manuella katalog-, responsivitets- och tillgänglighetskontroller samt 4/4 positiva manuella taggkontroller med syntetiska recept har passerat. Ingen produktionsskrivning genomfördes och den isolerade testmiljön är avvecklad. Lokal main, origin/main och GitHubs main verifierades på e7f501a. Se [verifieringsresultaten för publik taggvisning](README.md#publik-taggvisning-och-taggfiltrering--verifierad).
 
-Publik paginering och valbart antal recept per sida är implementerade och verifierade. Samtliga 179 applikationstester och 6/6 manuella testmoment med 200 syntetiska recept har passerat. Responsivitet, tangentbordsstöd, synligt fokus, enhetlig sidstorleksväljare, förbättrade avstånd samt knappen Stäng taggar är manuellt godkända. Den isolerade testmiljön är avvecklad. Lokal Git-checkpoint inväntar separat godkännande. Se [verifieringsresultaten för publik paginering](README.md#publik-paginering--verifierad-receptkatalog).
+Publik paginering och valbart antal recept per sida är implementerade, slutgodkända, committade och pushade. Samtliga 179 applikationstester och 6/6 manuella testmoment med 200 syntetiska recept har passerat. Responsivitet, tangentbordsstöd, synligt fokus, enhetlig sidstorleksväljare, förbättrade avstånd samt knappen Stäng taggar är manuellt godkända. Den isolerade testmiljön är avvecklad. Lokal main, origin/main och GitHubs main verifierades på 786b835. Se [verifieringsresultaten för publik paginering](README.md#publik-paginering--verifierad-receptkatalog).
+
+Förbättrad recepthantering i Admin är implementerad och verifierad. Samtliga 187 applikationstester, inklusive 8/8 nya Admin-tester, och 6/6 manuella testmoment med 200 syntetiska recept har passerat. Sparad och avbruten redigering, dynamisk totalräknare, sidkorrigering efter radering, responsivitet, tillgänglighet och samtliga UI- och UX-förbättringar är godkända. Den isolerade testmiljön är avvecklad utan produktionsskrivningar. Lokal Git-checkpoint inväntar separat godkännande. Se [verifieringsresultaten för Admin](README.md#förbättrad-recepthantering-i-admin--verifierad).
 
 Överenskommen arbetsordning:
 
-1. Lokal Git-checkpoint och slutligt avslut av paketet för publik paginering och valbart antal recept per sida.
-2. Förbättrad recepthantering i Admin, som separat paket enligt kraven nedan.
-3. Slutverifiering av Etapp 3B med automatiserade och manuella kontroller, inklusive responsivitet, tangentbordsnavigering, tillgänglighet och framtida språkstöd på svenska, polska och engelska. Tagg-ID:n ska förbli stabila och åtskilda från visningsetiketter.
-4. Etapp 3D – Egna receptbilder och Supabase Storage, före Etapp 4.
+1. Lokal Git-checkpoint och slutligt avslut av paketet Förbättrad recepthantering i Admin.
+2. Slutverifiering av Etapp 3B med automatiserade och manuella kontroller, inklusive responsivitet, tangentbordsnavigering, tillgänglighet och framtida språkstöd på svenska, polska och engelska. Tagg-ID:n ska förbli stabila och åtskilda från visningsetiketter.
+3. Etapp 3D – Egna receptbilder och Supabase Storage, före Etapp 4.
 
 #### Genomfört och verifierat paket – paginering i receptkatalogen
 
@@ -470,15 +471,17 @@ Publik paginering och valbart antal recept per sida är implementerade och verif
 - Utforma gemensamma komponenter och funktioner så att pagineringen och sidstorleksväljaren senare kan återanvändas i Admin.
 - Enhetlig kompakt dropdown med semibold etikett på alla skärmstorlekar. Knappen Stäng taggar återför fokus till taggsektionens rubrik med bevarade filter, sidinställningar och URL.
 
-#### Planerat separat paket – Förbättrad recepthantering i Admin
+#### Genomfört och verifierat paket – Förbättrad recepthantering i Admin
 
 - Bevara den befintliga globala sökfunktionen och tillhandahåll sökning i Admin med återanvändning av befintlig söklogik. Inför kategorifilter med samtliga befintliga huvudkategorier.
-- Sortera efter Alfabetisk ordning (A–Ö), Alfabetisk ordning (Ö–A), Nyast först och Äldst först. Använd svensk alfabetisk sortering och receptens skapandedatum för datumordning.
+- Sortera efter Alfabetisk ordning (A–Ö), Alfabetisk ordning (Ö–A), Nyast först (standard) och Äldst först. Använd deterministisk svensk alfabetisk sortering och receptens skapandedatum för datumordning.
 - Synkroniserad paginering ovanför och nedanför recepttabellen. Återanvänd samma kompakta sidstorleksväljare med alternativen 15 (standard), 30, 60 och Alla.
 - Dynamisk räknare för totalt antal sparade recept, separat från antalet filtrerade recept. Använd befintlig receptlista utan extra API-anrop.
-- Återställning av filter. Bevara sökning, kategori, sortering, sidstorlek och aktuell sida när administratören återvänder från redigering eller avbryter.
+- Återställning av filter rensar sökning och kategori, återställer Nyast först och återgår till sida 1 med bevarad sidstorlek. Bevara sökning, kategori, sortering, sidstorlek och aktuell sida när administratören återvänder från sparad eller avbruten redigering.
 - Hantera aktuell sida korrekt när ett recept tas bort eller inte längre matchar filtreringen.
 - Bevara befintlig recepttabell och dess responsiva horisontella scroll.
+- Godkänd responsiv filterpanel med bredare sökfält på laptop, versala filteretiketter, enhetlig kompakt dropdown och lila understruken återställningsknapp. Resultaträknare och sidstorlek placeras till vänster med återställning till höger, och på mobil ligger resultaträknaren på egen rad.
+- Centrerade tomma filterresultat med luft, rundad streckad ram och naturlig radbrytning. Tillbaka till receptlistan har lila accentfärg utan synlig kant eller bakgrund, med bevarad vänsterpil, placering, klickyta, hover och fokus.
 
 #### Gemensamma tekniska krav för båda paketen
 
