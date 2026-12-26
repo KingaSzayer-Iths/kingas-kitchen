@@ -304,7 +304,22 @@ Verifieringsstatus den 25 december 2026:
 - 4/4 manuella kontroller med fyra syntetiska recept godkända i en separat lokal testmiljö. Ett recept med fyra taggar visade tre på kortet och fyra på detaljsidan. Ett recept utan taggar saknade taggsektion. Klick på Vegetariskt gav 2 av 4 recept, och kombinationen Vegetariskt och Ugn gav exakt 1 av 4 recept.
 - Testmiljön använde en lokal Supabase-mock med blockerade externa anslutningar och skrivoperationer. Teckenkodningsavvikelsen i ett par syntetiska etiketter verifierades i själva mockdatan. Svenska etiketter i projektets register och taggvisningen var korrekta. Den tillfälliga testservern och dess separata cache är avvecklade.
 
-Verifieringen är genomförd utan produktionsskrivningar. Lokal Git-checkpoint inväntar separat godkännande.
+Verifieringen är genomförd utan produktionsskrivningar. Paketet är slutgodkänt och pushat till GitHub med verifierad commit `e7f501a`.
+
+### Publik paginering – verifierad receptkatalog
+
+Hela receptsamlingen söks, filtreras och sorteras före klientbaserad paginering. Recept per sida kan väljas till 15 (standard), 30, 60 eller Alla. Sidnavigeringen ovanför och nedanför receptkorten är synkroniserad och döljs när endast en sida behövs. Resultaträknaren visar aktuellt intervall, antal matchande recept och vid filtrering även totalt antal recept. Sidnummer och sidstorlek delas genom URL-parametrarna `sida` och `sidstorlek`. Vid ändrad sökning, filtrering, sortering eller sidstorlek återgår urvalet till sida 1. Återställning av filter bevarar sidstorleken. Korrigering av ogiltigt sidnummer sker efter slutförd receptinläsning.
+
+Gemensamma `Pagination`, `PageSizeSelect` och beräkningsfunktionerna i `pagination.ts` är förberedda för återanvändning i Admin. Taggsektionen kan även stängas med knappen Stäng taggar, som återför fokus till rubriken med bevarade taggval, filter och sidinställningar.
+
+Verifieringsstatus den 26 december 2026:
+
+- 179/179 applikationstester godkända, inklusive sju tillkommande pagineringstester och utökade kontroller av tomma urval, filterändringar, sidåterställning och stängknappens semantiska markup. TypeScript, TypeScript-build, isolerat Vite-produktionsbygge och Git-whitespace godkända. Oxlint gav 0 fel och 7 befintliga varningar.
+- 6/6 manuella testmoment godkända med 200 syntetiska recept. Alla fyra sidstorlekarna, synkronisering av sidkontroller, scrollning, kombinerade taggfilter, återställning med bevarad sidstorlek, delning, omladdning och webbläsarhistorik verifierades.
+- Responsivitet på iPhone SE, iPad Mini och laptop samt tangentbordsnavigering och synligt fokus godkända. Enhetlig kompakt dropdown med semibold etikett, förbättrade avstånd och knappen Stäng taggar godkändes manuellt på samtliga tre skärmstorlekar.
+- Den isolerade lokala mockmiljön hade verifierad UTF-8-teckenkodning och spärrade produktionsanslutningar och skrivoperationer. Testservern på port 5174 och dess separata cache är avvecklade.
+
+Verifieringen är genomförd utan produktionsskrivningar eller nya databasändringar. Lokal Git-checkpoint inväntar separat godkännande.
 
 ### Starta lokalt med receptimport
 ```bash
