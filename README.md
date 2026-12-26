@@ -342,7 +342,21 @@ Verifieringsstatus den 26 december 2026:
 - Responsivitet på iPhone SE, iPad Mini och laptop, tangentbordsstöd, synligt fokus och samtliga UI- och UX-förbättringar är manuellt godkända.
 - Den isolerade lokala mockmiljön hade verifierad UTF-8-teckenkodning, syntetisk administratör och blockerade produktionsanslutningar. Skrivningarna påverkade enbart mockens minne. Testservern på port 5174 och dess separata cache är avvecklade.
 
-Verifieringen är genomförd utan produktionsskrivningar eller nya databasändringar. Lokal Git-checkpoint inväntar separat godkännande. Admin-testerna körs med `node tests/etapp3-admin-list.test.mjs`.
+Verifieringen är genomförd utan produktionsskrivningar eller nya databasändringar. Paketet är slutgodkänt och pushat till GitHub med verifierad commit `b6a6c4b`. Admin-testerna körs med `node tests/etapp3-admin-list.test.mjs`.
+
+### UX-förbättringar på receptdetaljsidan – verifierade
+
+- Hela tillagningsstegets yta under Gör så här är klickbar, inklusive numrerad cirkel, instruktionstext, bakgrund och inre mellanrum. En sammanhängande semantisk `label` omger den befintliga checkboxen och instruktionen. Varje steg har en enda interaktiv kontroll, tillgänglig stegbeskrivning och synligt tangentbordsfokus. Markering och avmarkering bevarar grön bakgrund, bock, genomstruken text, stegräknare och befintligt tillstånd.
+- Återställ portioner är högerjusterad och har lila accentfärg, understrykning, hover och synligt fokus enligt återställningskontrollerna i receptkatalogen. Portionsgruppen kan radbrytas naturligt vid begränsat utrymme. På iPad (det befintliga intervallet från 40 rem till under 860 px) ligger Ingredienser till vänster och den samlade portionsgruppen till höger med balanserade mellanrum. Godkänd mobil- och laptoplayout bevaras.
+- Avmarkera alla bockade ingredienser och Avmarkera alla bockade steg använder samma lila accent- och hoverfärger som Återställ portioner, med bevarade dynamiska räknare, placering och tangentbordsstöd.
+- Befintlig portionsberäkning, återställningsfunktioner, tillståndshantering och utskriftslayout bevaras.
+
+Verifieringsstatus den 26 december 2026:
+
+- 188/188 applikationstester godkända, inklusive 36/36 receptvytester. Det tillkommande testet verifierar en sammanhängande label per tillagningssteg, exakt en checkbox och tillgänglig instruktion. TypeScript, TypeScript-build, isolerat Vite-produktionsbygge och Git-whitespace godkända. Oxlint gav 0 fel och 7 befintliga varningar.
+- Samtliga planerade manuella funktionella och visuella kontroller av tillagningssteg, återställningsknappar, responsivitet, tangentbordsstöd och utskriftslayout är godkända. Paketet verifierades utan produktionsskrivningar eller databasändringar.
+
+Lokal Git-checkpoint inväntar separat godkännande.
 
 ### Starta lokalt med receptimport
 ```bash

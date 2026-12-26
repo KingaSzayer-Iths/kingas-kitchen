@@ -447,11 +447,13 @@ Publik taggvisning och taggfiltrering är implementerade, slutgodkända, committ
 
 Publik paginering och valbart antal recept per sida är implementerade, slutgodkända, committade och pushade. Samtliga 179 applikationstester och 6/6 manuella testmoment med 200 syntetiska recept har passerat. Responsivitet, tangentbordsstöd, synligt fokus, enhetlig sidstorleksväljare, förbättrade avstånd samt knappen Stäng taggar är manuellt godkända. Den isolerade testmiljön är avvecklad. Lokal main, origin/main och GitHubs main verifierades på 786b835. Se [verifieringsresultaten för publik paginering](README.md#publik-paginering--verifierad-receptkatalog).
 
-Förbättrad recepthantering i Admin är implementerad och verifierad. Samtliga 187 applikationstester, inklusive 8/8 nya Admin-tester, och 6/6 manuella testmoment med 200 syntetiska recept har passerat. Sparad och avbruten redigering, dynamisk totalräknare, sidkorrigering efter radering, responsivitet, tillgänglighet och samtliga UI- och UX-förbättringar är godkända. Den isolerade testmiljön är avvecklad utan produktionsskrivningar. Lokal Git-checkpoint inväntar separat godkännande. Se [verifieringsresultaten för Admin](README.md#förbättrad-recepthantering-i-admin--verifierad).
+Förbättrad recepthantering i Admin är implementerad, slutgodkänd, committad och pushad. Samtliga 187 applikationstester, inklusive 8/8 nya Admin-tester, och 6/6 manuella testmoment med 200 syntetiska recept har passerat. Sparad och avbruten redigering, dynamisk totalräknare, sidkorrigering efter radering, responsivitet, tillgänglighet och samtliga UI- och UX-förbättringar är godkända. Den isolerade testmiljön är avvecklad utan produktionsskrivningar. Lokal main, origin/main och GitHubs main verifierades på b6a6c4b. Se [verifieringsresultaten för Admin](README.md#förbättrad-recepthantering-i-admin--verifierad).
+
+Det separata mindre UX-paketet på receptdetaljsidan är implementerat och verifierat. Hela tillagningssteget är klickbart med en semantisk label per checkbox. Återställ portioner är högerjusterad och iPad-layouten samlar portionskontrollerna till höger om rubriken. Avmarkera alla bockade ingredienser och steg har samma lila accent- och hoverfärger som Återställ portioner. Befintlig portionsberäkning, checklistor, stegräknare, tillgänglighet och utskriftslayout bevaras. Samtliga 188 applikationstester, inklusive 36/36 receptvytester, och manuella funktionella och visuella kontroller är godkända. Lokal Git-checkpoint inväntar separat godkännande. Se [verifieringsresultaten för receptdetaljens UX](README.md#ux-förbättringar-på-receptdetaljsidan--verifierade).
 
 Överenskommen arbetsordning:
 
-1. Lokal Git-checkpoint och slutligt avslut av paketet Förbättrad recepthantering i Admin.
+1. Lokal Git-checkpoint och slutligt avslut av UX-paketet på receptdetaljsidan.
 2. Slutverifiering av Etapp 3B med automatiserade och manuella kontroller, inklusive responsivitet, tangentbordsnavigering, tillgänglighet och framtida språkstöd på svenska, polska och engelska. Tagg-ID:n ska förbli stabila och åtskilda från visningsetiketter.
 3. Etapp 3D – Egna receptbilder och Supabase Storage, före Etapp 4.
 
