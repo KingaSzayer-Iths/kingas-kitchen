@@ -7,6 +7,7 @@ let url;
 let categories;
 let filterRecipes;
 let occasions;
+let pagination;
 let unexpectedRequests = 0;
 const originalFetch = globalThis.fetch;
 
@@ -28,6 +29,7 @@ before(async () => {
   ({ CATEGORIES: categories } = await server.ssrLoadModule('/src/data/categories.ts'));
   ({ filterRecipes } = await server.ssrLoadModule('/src/utils/recipeSearch.ts'));
   ({ OCCASIONS: occasions } = await server.ssrLoadModule('/src/data/occasions.ts'));
+  pagination = await server.ssrLoadModule('/src/utils/pagination.ts');
 });
 
 after(async () => {
@@ -50,6 +52,83 @@ const emptyFilters = {
 
 test('Tom parameterlista ger standardtillstånd', () => {
   assert.deepEqual(url.parseRecipeSearchParams(new URLSearchParams()), emptyFilters);
+});
+
+test('Sidnummer och sidstorlek kan delas tillsammans med befintliga filter', () => {
+  const filters = url.parseRecipeSearchParams('q=dill&kategori=soppor&tagg=oven&sortering=nyast&sida=2&sidstorlek=30');
+  assert.equal(filters.page, 2);
+  assert.equal(filters.pageSize, 30);
+  assert.equal(url.buildRecipeCatalogHref(filters), '/recept?q=dill&kategori=soppor&sortering=nyast&tagg=oven&sida=2&sidstorlek=30');
+  assert.deepEqual(url.parseRecipeSearchParams(url.serializeRecipeSearchParams(filters)), filters);
+  assert.equal(url.buildRecipeCatalogHref({ pageSize: filters.pageSize, page: 1 }), '/recept?sidstorlek=30');
+  assert.equal(url.buildRecipeCatalogHref({ pageSize: 15, page: 1 }), '/recept');
+  assert.equal(url.buildRecipeCatalogHref({ pageSize: 'alla', page: 10 }), '/recept?sidstorlek=alla');
+});
+
+test('Alla filterändringar börjar på sida ett och behåller den valda sidstorleken', () => {
+  const filters = url.parseRecipeSearchParams('q=dill&kategori=soppor&underkategori=gronsakssoppor&tillfalle=pask&svarighetsgrad=latt&sortering=nyast&tagg=oven&sida=4&sidstorlek=30');
+  const changes = [
+    { query: 'ärtor' }, { category: 'huvudratter' }, { subcategory: 'fisksoppor' },
+    { occasion: 'vardagsmiddag' }, { difficulty: 'medel' }, { sort: 'kortast-totaltid' },
+    { tagIds: ['vegetarian', 'oven'] },
+  ];
+  for (const change of changes) {
+    const input = { ...filters, ...change };
+    const expected = url.parseRecipeSearchParams(url.serializeRecipeSearchParams({ ...input, page: 1 }));
+    const params = url.serializeRecipeFilterChange(input);
+    assert.equal(params.has('sida'), false);
+    assert.equal(params.get('sidstorlek'), '30');
+    assert.deepEqual(url.parseRecipeSearchParams(params), expected);
+  }
+  for (const size of [15, 30, 60, 'alla']) {
+    const params = url.serializeRecipeFilterChange({ ...filters, pageSize: size });
+    assert.equal(params.has('sida'), false);
+    assert.equal(params.get('sidstorlek'), size === 15 ? null : String(size));
+    const reset = url.parseRecipeSearchParams(url.serializeRecipeFilterChange({ pageSize: size }));
+    assert.deepEqual(reset, { ...emptyFilters, ...(size === 15 ? {} : { pageSize: size }) });
+  }
+  assert.equal(filters.page, 4);
+});
+
+test('Ogiltiga sidparametrar valideras och korrigeringen bevarar andra URL-parametrar', () => {
+  for (const value of ['0', '-1', '1.5', '2e3', '02', '9007199254740992', 'abc', '']) {
+    assert.deepEqual(url.parseRecipeSearchParams(`sida=${value}&sidstorlek=99`), emptyFilters);
+  }
+  assert.deepEqual(url.parseRecipeSearchParams('sida=2&sida=3&sidstorlek=60&sidstorlek=30'), { ...emptyFilters, page: 2, pageSize: 60 });
+  const input = new URLSearchParams('q=dill&tagg=oven&sida=999&sidstorlek=30&extra=keep');
+  const corrected = url.reconcileRecipePagination(input, 7, 30);
+  assert.equal(corrected.get('sida'), '7');
+  assert.equal(corrected.get('sidstorlek'), '30');
+  assert.equal(corrected.get('q'), 'dill');
+  assert.equal(corrected.get('tagg'), 'oven');
+  assert.equal(corrected.get('extra'), 'keep');
+  assert.equal(input.get('sida'), '999');
+  assert.equal(url.reconcileRecipePagination(corrected, 7, 30), null);
+  assert.equal(url.reconcileRecipePagination(new URLSearchParams('sida=1&sida=3&sidstorlek=15'), 1, 15).toString(), '');
+  assert.equal(url.reconcileRecipePagination(new URLSearchParams('sida=2&sidstorlek=alla'), 1, 'alla').toString(), 'sidstorlek=alla');
+  const emptyPage = pagination.paginate([], 5, 30);
+  assert.equal(url.reconcileRecipePagination(new URLSearchParams('tagg=winter&sida=5&sidstorlek=30'), emptyPage.page, 30).toString(), 'tagg=winter&sidstorlek=30');
+});
+
+test('Paginering stöder samtliga sidstorlekar, sista sidan och tomt urval', () => {
+  const rows = Array.from({ length: 200 }, (_, index) => index + 1);
+  for (const size of [15, 30, 60]) {
+    const first = pagination.paginate(rows, 1, size);
+    assert.deepEqual(first.items, rows.slice(0, size));
+    assert.equal(first.pageCount, Math.ceil(200 / size));
+    const last = pagination.paginate(rows, 999, size);
+    assert.equal(last.page, first.pageCount);
+    assert.equal(last.first, (last.page - 1) * size + 1);
+    assert.equal(last.last, 200);
+    assert.deepEqual(last.items, rows.slice(last.first - 1));
+  }
+  assert.deepEqual(pagination.paginate(rows, 5, 'alla'), { page: 1, pageCount: 1, first: 1, last: 200, items: rows });
+  for (const size of pagination.PAGE_SIZES) {
+    assert.deepEqual(pagination.paginate([], 99, size), { page: 1, pageCount: 0, first: 0, last: 0, items: [] });
+  }
+  assert.deepEqual(pagination.paginate(rows, 2, 15).items, rows.slice(15, 30));
+  assert.deepEqual(pagination.getPageNumbers(50, 100), [1, 'gap', 49, 50, 51, 'gap', 100]);
+  assert.deepEqual(pagination.getPageNumbers(2, 4), [1, 2, 3, 4]);
 });
 
 test('Alla befintliga kategorisluggar kan läsas', () => {
@@ -210,7 +289,7 @@ test('Kategori- och tillfällesregistren har unika sluggar, ID:n och namn', () =
       assert.equal(new Set(register.map((option) => option[key])).size, register.length, key);
     }
   }
-  assert.equal(new Set(Object.values(url.RECIPE_SEARCH_PARAMS)).size, 7);
+  assert.equal(new Set(Object.values(url.RECIPE_SEARCH_PARAMS)).size, 9);
 });
 
 test('Underkategorisluggar är unika inom huvudkategorin och använder URL-säkra tecken', () => {

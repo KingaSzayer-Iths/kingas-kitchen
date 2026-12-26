@@ -228,9 +228,76 @@ test('Katalogens taggfilter visar valda taggar även när sektionen är stängd'
   assert.equal(checked.length, 2);
   assert.ok(checked[0].includes('value="vegetarian"'));
   assert.ok(checked[1].includes('value="oven"'));
+  const tagSection = html.match(/<details[^>]*>.*?<\/details>/s)?.[0] ?? '';
+  assert.match(tagSection, /<button type="button"[^>]*>Stäng taggar<svg[^>]*aria-hidden="true"[^>]*>/);
+  assert.ok(tagSection.lastIndexOf('</fieldset>') < tagSection.indexOf('Stäng taggar'));
   assert.match(html, /Återställ alla filter/);
   const empty = render(modules.Recipes, { path: '/recept?tagg=winter', state });
   assert.match(empty, /Inga recept matchade din sökning/);
+});
+
+const paginationRows = Array.from({ length: 200 }, (_, index) => ({
+  ...recipes[0],
+  id: `page-test-${index + 1}`,
+  slug: `page-test-${index + 1}`,
+  title: `Test ${String(index + 1).padStart(3, '0')}`,
+  tagIds: index % 2 === 0 ? ['oven'] : [],
+  createdAt: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
+}));
+
+function catalogRecipeLinks(html) {
+  return Array.from(html.matchAll(/href="\/recept\/page-test-(\d+)"/g), ([, id]) => Number(id));
+}
+
+test('Katalogen visar endast aktuell sida och två synkroniserade sidkontroller', () => {
+  const state = { ...ready, recipes: paginationRows };
+  const html = render(modules.Recipes, { path: '/recept?sida=2', state });
+  assert.deepEqual(catalogRecipeLinks(html), Array.from({ length: 15 }, (_, index) => index + 16));
+  assert.match(html, /Visar <strong>16–30<\/strong> av 200 recept/);
+  assert.equal((html.match(/aria-current="page"><span class="visually-hidden">Sida <\/span>2<\/span>/g) ?? []).length, 2);
+  assert.match(html, /aria-label="Receptsidor överst"/);
+  assert.match(html, /aria-label="Receptsidor nederst"/);
+  assert.match(html, /Recept per sida/);
+  assert.match(html, /<option value="15" selected="">15<\/option>/);
+  const last = render(modules.Recipes, { path: '/recept?sida=999&sidstorlek=60', state });
+  assert.equal(catalogRecipeLinks(last).length, 20);
+  assert.match(last, /Visar <strong>181–200<\/strong> av 200 recept/);
+  assert.equal((last.match(/aria-current="page"><span class="visually-hidden">Sida <\/span>4<\/span>/g) ?? []).length, 2);
+  assert.equal((last.match(/disabled="">Nästa<\/button>/g) ?? []).length, 2);
+});
+
+test('Filtrering och sortering sker på hela samlingen före sidindelningen', () => {
+  const state = { ...ready, recipes: paginationRows };
+  const html = render(modules.Recipes, { path: '/recept?tagg=oven&sortering=nyast&sida=2&sidstorlek=30', state });
+  assert.deepEqual(catalogRecipeLinks(html), Array.from({ length: 30 }, (_, index) => 139 - index * 2));
+  assert.match(html, /Visar <strong>31–60<\/strong> av 100 recept \(200 totalt\)/);
+  assert.match(html, /<option value="30" selected="">30<\/option>/);
+});
+
+test('Alla visar det filtrerade urvalet, tomma resultat och en enda sida döljer navigationen', () => {
+  const state = { ...ready, recipes: paginationRows };
+  const all = render(modules.Recipes, { path: '/recept?tagg=oven&sidstorlek=alla&sida=4', state });
+  assert.equal(catalogRecipeLinks(all).length, 100);
+  assert.match(all, /Visar <strong>1–100<\/strong> av 100 recept/);
+  assert.match(all, /<option value="alla" selected="">Alla<\/option>/);
+  assert.doesNotMatch(all, /Receptsidor överst|Receptsidor nederst/);
+  const empty = render(modules.Recipes, { path: '/recept?tagg=winter&sida=3&sidstorlek=30', state });
+  assert.match(empty, /Visar <strong>0<\/strong> av 0 recept/);
+  assert.match(empty, /Inga recept matchade din sökning/);
+  assert.equal(catalogRecipeLinks(empty).length, 0);
+  assert.match(empty, /<option value="30" selected="">30<\/option>/);
+  assert.match(empty, /Återställ alla filter/);
+  assert.doesNotMatch(empty, /Receptsidor överst|Receptsidor nederst/);
+  const single = render(modules.Recipes, { path: '/recept?sida=2', state: { ...ready, recipes: paginationRows.slice(0, 15) } });
+  assert.doesNotMatch(single, /Receptsidor överst|Receptsidor nederst/);
+  assert.match(single, /Visar <strong>1–15<\/strong> av 15 recept/);
+  const emptyCollection = render(modules.Recipes, { path: '/recept?sida=3&sidstorlek=60', state: { ...ready, recipes: [] } });
+  assert.match(emptyCollection, /Visar <strong>0<\/strong> av 0 recept/);
+  assert.match(emptyCollection, /Inga recept ännu/);
+  assert.doesNotMatch(emptyCollection, /Receptsidor överst|Receptsidor nederst/);
+  const pending = render(modules.Recipes, { path: '/recept?sida=3&sidstorlek=60', state: loading });
+  assert.doesNotMatch(pending, /Visar|Inga recept|Receptsidor överst|Receptsidor nederst/);
+  assert.match(pending, /<option value="60" selected="">60<\/option>/);
 });
 
 test('Startsidan behåller sitt tillfällesurval när tillfällesöversikten visar tretton val', () => {
