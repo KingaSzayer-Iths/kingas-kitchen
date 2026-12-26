@@ -449,13 +449,21 @@ Publik paginering och valbart antal recept per sida är implementerade, slutgodk
 
 Förbättrad recepthantering i Admin är implementerad, slutgodkänd, committad och pushad. Samtliga 187 applikationstester, inklusive 8/8 nya Admin-tester, och 6/6 manuella testmoment med 200 syntetiska recept har passerat. Sparad och avbruten redigering, dynamisk totalräknare, sidkorrigering efter radering, responsivitet, tillgänglighet och samtliga UI- och UX-förbättringar är godkända. Den isolerade testmiljön är avvecklad utan produktionsskrivningar. Lokal main, origin/main och GitHubs main verifierades på b6a6c4b. Se [verifieringsresultaten för Admin](README.md#förbättrad-recepthantering-i-admin--verifierad).
 
-Det separata mindre UX-paketet på receptdetaljsidan är implementerat och verifierat. Hela tillagningssteget är klickbart med en semantisk label per checkbox. Återställ portioner är högerjusterad och iPad-layouten samlar portionskontrollerna till höger om rubriken. Avmarkera alla bockade ingredienser och steg har samma lila accent- och hoverfärger som Återställ portioner. Befintlig portionsberäkning, checklistor, stegräknare, tillgänglighet och utskriftslayout bevaras. Samtliga 188 applikationstester, inklusive 36/36 receptvytester, och manuella funktionella och visuella kontroller är godkända. Lokal Git-checkpoint inväntar separat godkännande. Se [verifieringsresultaten för receptdetaljens UX](README.md#ux-förbättringar-på-receptdetaljsidan--verifierade).
+Det separata mindre UX-paketet på receptdetaljsidan är implementerat, slutgodkänt, committat och pushat. Hela tillagningssteget är klickbart med en semantisk label per checkbox. Återställ portioner är högerjusterad och iPad-layouten samlar portionskontrollerna till höger om rubriken. Avmarkera alla bockade ingredienser och steg har samma lila accent- och hoverfärger som Återställ portioner. Befintlig portionsberäkning, checklistor, stegräknare, tillgänglighet och utskriftslayout bevaras. Samtliga 188 applikationstester, inklusive 36/36 receptvytester, och manuella funktionella och visuella kontroller är godkända. Lokal main, origin/main och GitHubs main verifierades på 68a8cbf. Se [verifieringsresultaten för receptdetaljens UX](README.md#ux-förbättringar-på-receptdetaljsidan--verifierade).
 
-Överenskommen arbetsordning:
+Samlad slutverifiering av Etapp 3B genomfördes den 26 december 2026 med återanvändning av tidigare godkända isolerade tester, produktionskontroller, manuella funktionella kontroller samt responsivitets- och tillgänglighetskontroller. Samtliga paket är verifierade på oförändrad applikationskod med 188/188 applikationstester, godkända TypeScript- och buildkontroller samt 0 lintfel och 7 befintliga varningar. Git-referenserna och avvecklingen av tillfälliga testresurser har kontrollerats. Inga blockerande avvikelser kvarstår inom Etapp 3B:s godkända omfattning. Tolknings- och verifieringsbegränsningar, återstående säkerhetsarbete före publicering och sammanställning av godkända resultat finns i [slutrapporten för Etapp 3B](README.md#etapp-3b--samlad-slutverifiering). Projektet är redo för separat godkännande av Etapp 3D. Gemensam dokumentationscheckpoint för Etapp 3B och den fortsatta projektplanen inväntar godkännande.
 
-1. Lokal Git-checkpoint och slutligt avslut av UX-paketet på receptdetaljsidan.
-2. Slutverifiering av Etapp 3B med automatiserade och manuella kontroller, inklusive responsivitet, tangentbordsnavigering, tillgänglighet och framtida språkstöd på svenska, polska och engelska. Tagg-ID:n ska förbli stabila och åtskilda från visningsetiketter.
-3. Etapp 3D – Egna receptbilder och Supabase Storage, före Etapp 4.
+Överenskommen fortsatt arbetsordning:
+
+1. Slutför Etapp 3B genom godkännande av slutrapport och gemensam dokumentationscheckpoint.
+2. Etapp 3D – Egna receptbilder och Supabase Storage.
+3. Etapp 3C – Timer och förbättrad matlagningsupplevelse.
+4. Etapp 4 – Enligt befintlig projektplan.
+5. Etapp 4B – Smart inköpslista.
+6. Etapp 5 – Tester, dokumentation, automatiska backuper samt integritet, GDPR, cookies och användarvillkor.
+7. Etapp 6 – Flerspråkighet på svenska, polska och engelska.
+
+Tagg-ID:n ska förbli stabila och åtskilda från visningsetiketter. Varje kommande etapp planeras och godkänns separat.
 
 #### Genomfört och verifierat paket – paginering i receptkatalogen
 
@@ -493,7 +501,7 @@ Det separata mindre UX-paketet på receptdetaljsidan är implementerat och verif
 - Använd korta, relevanta svenska kodkommentarer.
 - Inga nya beroenden eller databasändringar utan motiverat behov och separat godkännande.
 
-Varje återstående paket planeras och godkänns separat före implementation. Därefter fortsätter Etapp 3 enligt den överenskomna utvecklingsordningen, inklusive Etapp 3D för egna receptbilder och Supabase Storage före Etapp 4.
+Den fortsatta utvecklingen följer den överenskomna arbetsordningen ovan. Befintliga säkerhets-, responsivitets- och tillgänglighetskrav gäller även kommande etapper.
 
 ---
 
@@ -544,6 +552,21 @@ Instruktionerna ska visas som en numrerad lista med tydliga steg.
 Lägg gärna till möjlighet att ändra antal portioner.
 
 Ingrediensmängder ska då räknas om när det är tekniskt möjligt.
+
+### Etapp 3C – Timer och förbättrad matlagningsupplevelse
+
+Planerade funktioner:
+
+- Timer under ingredienserna.
+- Möjlighet att starta en timer direkt från tidsangivelser i tillagningsinstruktionerna, inklusive automatisk tolkning av svenska tidsangivelser.
+- Flera samtidiga timers.
+- Starta, pausa, återuppta och återställa varje timer.
+- Ljudsignal när en timer är klar.
+- Korrekt nedräkning även vid flikbyte.
+- Responsiv, kompakt och tillgänglig design enligt befintliga designprinciper.
+- Timerkontroller döljs i utskriftsversionen.
+
+Återanvänd befintliga komponenter, funktioner och designvariabler där det är lämpligt. Etapp 3C planeras när Etapp 3D är avslutad.
 
 ---
 
@@ -811,7 +834,7 @@ Följande funktioner kan utvecklas senare:
 - Säker administratörsinloggning.
 - Supabase eller annan databas.
 - Säker uppladdning och lagring av bilder.
-- Inköpslista.
+- Smart inköpslista enligt kraven för Etapp 4B nedan.
 - Utskriftsvänliga recept.
 - Portionsomräkning.
 - Personliga anteckningar.
@@ -819,6 +842,27 @@ Följande funktioner kan utvecklas senare:
 - Flerspråkighet: svenska, polska och engelska.
 - Import och export av recept.
 - Möjlighet att dela recept via länk.
+
+### Etapp 4B – Smart inköpslista
+
+Planerade funktioner:
+
+- Egen inköpslistasida med ikon i sidhuvudet och antal återstående varor vid ikonen.
+- Lägg till ingredienser från ett eller flera recept med automatisk anpassning efter valt portionsantal.
+- Sammanräkning av ingredienser när namn och måttenheter är kompatibla.
+- Lägg till egna varor samt redigera och ta bort enskilda varor.
+- Sortering efter butiksavdelning som standard, utan synliga avdelningsrubriker. Alternativ sortering A–Ö, Ö–A och efter tilläggsordning.
+- Hela varans rad ska vara klickbar. Avbockade varor visas med grön bakgrund, bock och genomstruken text.
+- Dölj avbockade varor, avmarkera alla och rensa avbockade varor.
+- Rensa hela listan med bekräftelsedialog.
+- Automatisk lagring av inköpslista och valda inställningar.
+- Kopiera inköpslistan.
+- Skriv ut inköpslistan med kompakt A4-layout och kryssrutor.
+- Dela inköpslistan via enhetens delningsfunktion med kopiering som reservlösning.
+- Kopiering, utskrift och delning ska respektera vald sortering och inställningen Dölj avbockade varor.
+- Responsiv, kompakt och tillgänglig design enligt befintliga designprinciper.
+
+Utgångspunkten är lokal lagring utan krav på användarkonto. Återanvänd befintliga komponenter, funktioner och designvariabler där det är lämpligt, exempelvis portionsomräkning, checklistor och delningsfunktion. Synkronisering mellan enheter och gemensamma inköpslistor kan utvärderas som framtida utökningar. Detaljplanering sker inför Etapp 4B.
 
 ### Erfarenheter inför Etapp 5 – automatiserad säkerhetskopiering och verifiering
 
@@ -840,6 +884,21 @@ Godkänd målbild för den framtida automatiseringen:
 - Dokumenterade och så långt som möjligt automatiserade återställningsrutiner. Begränsningar kring swap, fysisk radering, lokal Auth-simulering och fullständig återställning av Supabases hanterade tjänster ska dokumenteras.
 
 GitHub Actions kan utvärderas som första kandidat. Slutligt teknikval, lagringslösning, kostnader, säkerhetsarkitektur och schemaläggning beslutas inför implementationen i Etapp 5.
+
+### Etapp 5 – Integritet, GDPR, cookies och användarvillkor
+
+Grundprincipen är att undvika onödig spårning, insamling av personuppgifter och krav på användarkonto för besökare. Före offentlig publicering ska den då aktuella implementationen granskas enligt följande planerade krav.
+
+- Granska kodbasens användning av cookies, `localStorage`, `sessionStorage` och eventuell annan webbläsarlagring.
+- Kartlägga personuppgiftsbehandling, nätverksanrop och externa tjänster, inklusive Supabase och Netlify.
+- Kontrollera vilka uppgifter som lagras, varför de lagras och hur länge de bevaras.
+- Utreda behovet av cookiesamtycke och eventuell cookie-banner enligt de då aktuella svenska och europeiska reglerna.
+- Undersöka möjligheten för besökare att radera lokalt sparade uppgifter.
+- Ta fram förslag på integritetspolicy, information om cookies och lokal lagring samt användarvillkor.
+- Beakta upphovsrätt, receptkällor, bilder och allergiinformation.
+- Planera tillgängliga och diskreta policylänkar i footern enligt befintliga designprinciper.
+
+När delmomentet påbörjas ska den aktuella kodbasen, datalagringen och de faktiskt använda tjänsterna granskas. Konkreta åtgärds- och dokumentationsförslag utvärderas och godkänns gemensamt före implementation och offentlig publicering. De befintliga backupmålen och prioriteringarna i Etapp 5 bevaras.
 
 ---
 

@@ -266,14 +266,16 @@ Det ursprungliga CREATE-anropet fångades inte i Network. Skapandet verifierades
 
 ## Framtida förbättringar
 
-Planerade funktioner för kommande versioner:
+Planerade funktioner och verifierade förbättringar:
 
 - [ ] **Bildlagring i molnet:** Uppladdning av egna receptbilder från dator och mobil via Supabase Storage med behörighetskontroller.
-- [ ] **Recepträknare i Admin:** Visa totalt antal recept ovanför tabellen med den befintliga receptlistan som datakälla, utan extra API-anrop.
-- [ ] **Interaktiv inköpslista:** Lägg till valda ingredienser från recept till en sammanställd inköpslista.
+- [x] **Recepträknare i Admin:** Visa totalt antal recept ovanför tabellen med den befintliga receptlistan som datakälla, utan extra API-anrop.
+- [ ] **Timer och förbättrad matlagningsupplevelse (Etapp 3C):** Timer under ingredienserna, start från svenska tidsangivelser i instruktionerna och flera samtidiga timers. Se [timerkraven i projektplanen](PROJECT_PLAN.md#etapp-3c--timer-och-förbättrad-matlagningsupplevelse).
+- [ ] **Smart inköpslista (Etapp 4B):** Lokal, portionsanpassad inköpslista från ett eller flera recept med egen hantering, sortering, avbockning, utskrift, kopiering och delning. Se [inköpslistans krav i projektplanen](PROJECT_PLAN.md#etapp-4b--smart-inköpslista).
 - [ ] **Personliga kockanteckningar:** Möjlighet att spara egna tips och anpassningar per recept.
+- [ ] **Integritet, GDPR, cookies och användarvillkor (Etapp 5):** Granska faktisk webbläsarlagring, personuppgiftsbehandling och externa tjänster inför offentlig publicering. Utred samtycke, radering av lokalt sparade uppgifter och policydokument med tillgängliga länkar i footern. Se [integritetskraven i projektplanen](PROJECT_PLAN.md#etapp-5--integritet-gdpr-cookies-och-användarvillkor).
 - [ ] **Flerspråkighet (i18n):** Växla mellan svenska, polska och engelska.
-- [ ] **Dela recept:** Enkel delning av recept via direktlänk eller sociala medier.
+- [x] **Dela recept och recepturval:** Delbara länkar, enhetens delningsfunktion och kopiering som reservlösning.
 
 ---
 
@@ -356,7 +358,33 @@ Verifieringsstatus den 26 december 2026:
 - 188/188 applikationstester godkända, inklusive 36/36 receptvytester. Det tillkommande testet verifierar en sammanhängande label per tillagningssteg, exakt en checkbox och tillgänglig instruktion. TypeScript, TypeScript-build, isolerat Vite-produktionsbygge och Git-whitespace godkända. Oxlint gav 0 fel och 7 befintliga varningar.
 - Samtliga planerade manuella funktionella och visuella kontroller av tillagningssteg, återställningsknappar, responsivitet, tangentbordsstöd och utskriftslayout är godkända. Paketet verifierades utan produktionsskrivningar eller databasändringar.
 
-Lokal Git-checkpoint inväntar separat godkännande.
+Paketet är slutgodkänt och pushat till GitHub med verifierad commit `68a8cbf`.
+
+### Etapp 3B – samlad slutverifiering
+
+Slutverifiering den 26 december 2026. Samtliga planerade paket inom Etapp 3B och det kompletterande UX-paketet är genomförda, manuellt godkända, committade och pushade. Vid den samlade slutverifieringen var lokal main och origin/main synkroniserade på den tidigare verifierade GitHub-commiten `68a8cbf`, och arbetskatalogen var ren. De tidigare godkända testerna avser samma applikationskod och återanvändes därför i slutbedömningen.
+
+| Område | Verifierat resultat |
+| --- | --- |
+| Kategorier och tillfällen | 15 huvudkategorier, 92 underkategorier och 13 tillfällen. Äldre klassificeringar och sparvärdet Sommarfest bevarade. |
+| Recepttaggar och databas | 21 stabila tagg-ID:n. Krypterad backup och isolerad provåterställning godkända, 59/59 funktionella RLS- och RPC-tester av tidigare version, 16/16 migrationstester och 25/25 slutlägeskontroller i PostgreSQL 17.12. SQL79–84 och SQL86–88 godkända. SQL85 körd atomärt en gång. |
+| Produktionsintegritet och API | 62/62 sammanfattningskontroller efter migrationen. PostgREST och 6/6 skrivskyddade frontendkontroller godkända. Det efterföljande avgränsade produktionsskrivtestet för taggväljaren avslutades med 6/6 godkända kontroller och SQL88 med 13/13 värden. Vid den senaste godkända datakontrollen fanns 15 ursprungliga recept, 6 privata källor, 0 föräldralösa källor, 15 tomma tagglistor och oförändrade ursprungliga datafingeravtryck. |
+| Import och taggar | Taggväljare, tre kontroller av osparade taggändringar, 6/6 importkontroller och 4/4 positiva manuella taggkontroller i isolerad miljö. |
+| Paginering och Admin | 6/6 manuella testmoment per paket med 200 syntetiska recept. Sökning, sortering, kombinerade filter, delbara urval, sidstorlekar, redigering, radering, sidkorrigering och dynamiska räknare godkända. |
+| Receptdetaljer | Hela tillagningssteg klickbara, enhetliga återställningskontroller, portionslayout och utskriftskontroll godkända. |
+| Slutliga tekniska kontroller | 188/188 applikationstester i åtta testfiler, inklusive 36/36 receptvytester och 8/8 Admin-tester. TypeScript, TypeScript-build, isolerat Vite-produktionsbygge och Git-whitespace godkända. Oxlint gav 0 fel och 7 befintliga varningar. |
+| Responsivitet och tillgänglighet | Godkända manuella kontroller på mobil, iPad och laptop, inklusive tangentbordsstöd och synligt fokus. |
+| Tillfälliga resurser | Den praktiska backupprocessen och den senare avgränsade schemaextraktionen är godkända och avvecklade. De separata frontendtestserverna på port 5174 och deras cacher är avvecklade. |
+
+Kvarstående dokumenterade begränsningar och framtida uppgifter:
+
+- Provåterställningen avsåg applikationsdatabasen med lokal Auth-simulering. Fullständig återställning av Supabases hanterade Auth- och Storage-tjänster återstår. Atomicitetstesterna för den återställda tidigare RPC-versionen verifierade avsiktliga fel i receptskrivningen. Testerna täckte därmed inte senare fel i källskrivningen. Den separata syntetiska migrationstestningen avsåg migrationsversionen och dess egen testmiljö. Begränsningarna kring swap, fysisk radering och separata Assuan-anslutningar finns i backupdokumentationen.
+- Exakt historisk definitionsidentitet för DELETE före SQL81 kunde inte styrkas fullt ut, men dess funktionella överensstämmelse godkändes och SQL87:s kontrollsumma matchade SQL81. Vissa historiska applikationskontrollsummor saknades och den dokumenterade begränsningen accepterades. Det ursprungliga CREATE-anropet i det funktionella produktionstestet för taggväljaren fångades inte i Network; resultatet verifierades genom sparad data och återöppning.
+- De tidigare ACL-observationerna om service_role och breda DEFAULT ACL-poster för postgres och supabase_admin kvarstår inför framtida databasobjekt. TRUNCATE begränsas inte av RLS. De verifierade effektiva API-behörigheterna och rollväxlingskontrollerna godkändes. Behörigheterna för nya objekt granskas separat vid framtida ändringar.
+- De sju tidigare lintvarningarna avser Footer, Header, CategoryCarousel, FeaturedCarousel och de tre contextmodulerna. Inga nya lintfel eller varningar identifierades i Etapp 3B:s avslutande verifiering.
+- Säkerhet för receptimport inför publik lansering (serverbaserad administratörsautentisering, anropsbegränsning och SSRF-skydd) återstår enligt den befintliga planen. Utökad tillgänglighetsverifiering, flerspråkighet och automatiserad backup tillhör kommande etapper. Integritetsgranskning, GDPR, cookies och användarvillkor inför offentlig publicering ingår i Etapp 5. Grundprincipen är att undvika onödig spårning, insamling av personuppgifter och besökarkonton.
+
+Inga blockerande avvikelser har identifierats inom Etapp 3B:s godkända omfattning. Projektet är redo för separat planering och godkännande av Etapp 3D – Egna receptbilder och Supabase Storage. Slutverifieringen genomfördes med befintligt verifierat underlag, skrivskyddade lokala Git-kontroller och kontroll av tillfälliga testresurser. Ingen ny produktionskontroll eller produktionsskrivning behövdes. Gemensam dokumentationscheckpoint inväntar godkännande.
 
 ### Starta lokalt med receptimport
 ```bash
