@@ -90,6 +90,101 @@
   gap: var(--space-sm);
 }
 
+.listFilters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  margin-block-end: var(--space-md);
+  padding: var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+}
+
+.totalCount {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+.listFilterRow {
+  display: grid;
+  gap: var(--space-sm);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.listFilterGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-inline-size: 0;
+  font-size: var(--font-size-sm);
+}
+
+.listFilterGroup label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.listFilterInput {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 2.5rem;
+  padding-block: var(--space-xs);
+  padding-inline: var(--space-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg);
+  color: var(--color-text);
+}
+
+.listStatusBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  padding-block-start: var(--space-xs);
+  border-block-start: 1px solid var(--color-border);
+  scroll-margin-block-start: 6rem;
+}
+
+.listCount {
+  flex-basis: 100%;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 40rem) {
+  .listFilterRow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .listFilterGroup:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .listStatusBar {
+    column-gap: var(--space-lg);
+  }
+
+  .listCount {
+    flex-basis: auto;
+  }
+}
+
+@media (min-width: 64rem) {
+  .listFilterRow {
+    grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr));
+  }
+
+  .listFilterGroup:first-child {
+    grid-column: auto;
+  }
+}
+
 .warningBanner {
   display: flex;
   align-items: flex-start;
@@ -126,6 +221,45 @@
 .resetButton:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.titleRow .resetButton {
+  min-block-size: var(--space-xl);
+  border: none;
+  background: none;
+  color: var(--color-primary);
+  transition: color var(--transition-fast);
+}
+
+.titleRow .resetButton:hover:not(:disabled) {
+  color: var(--color-primary-hover);
+  text-decoration: underline;
+}
+
+.listStatusBar .resetButton {
+  margin-inline-start: auto;
+  font-size: var(--font-size-xs);
+  color: var(--color-primary);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  padding: 0;
+}
+
+.listStatusBar .resetButton:hover {
+  color: var(--color-primary-hover);
+}
+
+.emptyState {
+  inline-size: 100%;
+  margin: 0;
+  padding-block: var(--space-2xl);
+  padding-inline: var(--space-md);
+  text-align: center;
+  background-color: var(--color-surface);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  color: var(--color-text-muted);
 }
 
 /* Responsiv tabell / receptlista */

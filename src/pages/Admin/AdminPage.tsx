@@ -1,6 +1,6 @@
 // src/pages/Admin/AdminPage.tsx
 // Administrationspanel för att hantera receptsamlingen (Skapa, Redigera, Radera)
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useRecipes } from '../../context/RecipeContext';
 import { useAuth } from '../../context/AuthContext';
@@ -10,6 +10,11 @@ import RecipeForm from '../../components/RecipeForm/RecipeForm';
 import RecipeImportPanel from '../../components/RecipeImportPanel/RecipeImportPanel';
 import ConfirmDialog from '../../components/ConfirmDialog/ConfirmDialog';
 import Button from '../../components/Button/Button';
+import Pagination from '../../components/Pagination/Pagination';
+import PageSizeSelect from '../../components/PageSizeSelect/PageSizeSelect';
+import { CATEGORIES } from '../../data/categories';
+import { ADMIN_RECIPE_SORT_OPTIONS } from '../../utils/sorting';
+import { getRecipeFetchStatus } from '../../utils/recipeFetchStatus';
 import type { ImportedRecipeDraft } from '../../utils/recipeImportParser';
 import type { RecipeTagId } from '../../data/tags';
 import type { Recipe, RecipeWriteData } from '../../types/recipe';
@@ -17,6 +22,7 @@ import type { RecipeFormIssue } from '../../components/RecipeForm/recipeFormData
 import { scrollPageTo } from '../../utils/pageScroll';
 import { createRecipeSourceLoader, type RecipeSourcesState } from './recipeSources';
 import { checkRecipeSave, checkUncertainCreate, createRecipeOperationLock } from './recipeSaveChecks';
+import { changeAdminRecipeListFilters, createAdminRecipeListState, getAdminRecipeList, reconcileAdminRecipeListPage, type AdminRecipeListState } from './adminRecipeList';
 import styles from './AdminPage.module.css';
 
 const SAVE_FEEDBACK_MS = 8000;
@@ -30,12 +36,21 @@ function AdminRecipes() {
   const {
     recipes,
     isLoading,
+    isRefreshing,
+    hasLoaded,
     error: recipesError,
     refreshRecipes,
     addRecipe,
     updateRecipe,
     deleteRecipe,
   } = useRecipes();
+
+  // Listvalen lever kvar även när formulärvyn avmonterar recepttabellen.
+  const [listState, setListState] = useState(createAdminRecipeListState);
+  const list = useMemo(() => getAdminRecipeList(recipes, listState), [recipes, listState]);
+  const fetchStatus = getRecipeFetchStatus({ isLoading, isRefreshing, hasLoaded, error: recipesError });
+  const correctedListState = reconcileAdminRecipeListPage(listState, list.page, fetchStatus);
+  if (correctedListState !== listState) setListState(correctedListState);
 
   // Vy-tillstånd: 'list' (receptöversikt), 'create' (skapa nytt), 'edit' (redigera) eller 'import'
   const [view, setView] = useState<'list' | 'create' | 'edit' | 'import'>('list');
@@ -64,11 +79,12 @@ function AdminRecipes() {
   const createId = useRef<string>(undefined);
   const feedbackId = useRef(0);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const listStatusRef = useRef<HTMLDivElement>(null);
   const createButton = useRef<HTMLButtonElement>(null);
   const importButton = useRef<HTMLButtonElement>(null);
   const returnTarget = useRef<'create' | 'import' | { recipeId: string }>('create');
   const focusAfterFormClose = useRef<'saved' | 'opener'>(undefined);
-  const restoreListFocus = useCallback(() => createButton.current?.focus(), []);
+  const restoreListFocus = useCallback(() => (listStatusRef.current ?? createButton.current)?.focus(), []);
   const observeRecipeTable = useCallback((container: HTMLDivElement | null) => {
     if (!container) return;
     const observer = new ResizeObserver(() => {
@@ -84,7 +100,7 @@ function AdminRecipes() {
     const opener = target === 'import' ? importButton.current
       : target === 'create' ? createButton.current
       : document.getElementById(`admin-edit-${target.recipeId}`);
-    (opener ?? createButton.current)?.focus();
+    (opener ?? listStatusRef.current ?? createButton.current)?.focus();
   }, []);
 
   useLayoutEffect(() => {
@@ -123,6 +139,21 @@ function AdminRecipes() {
   const showFeedback = (message: string, duration = 5000) => {
     setFeedback({ id: ++feedbackId.current, message, duration });
   };
+
+  function changeListFilters(changes: Partial<Omit<AdminRecipeListState, 'page'>>) {
+    setListState((current) => changeAdminRecipeListFilters(current, changes));
+  }
+
+  function resetListFilters() {
+    setListState((current) => createAdminRecipeListState(current.pageSize));
+    listStatusRef.current?.focus();
+  }
+
+  function changeListPage(page: number) {
+    setListState((current) => ({ ...current, page }));
+    listStatusRef.current?.focus({ preventScroll: true });
+    listStatusRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
 
   const resetFormState = () => {
     setEditingRecipe(null);
@@ -459,14 +490,57 @@ function AdminRecipes() {
 
           {recipesWarning}
 
-          {isLoading ? (
+          <section className={styles.listFilters} aria-label="Filtrera och sortera recept i Admin">
+            {hasLoaded && (
+              <p className={styles.totalCount} aria-live="polite">Totalt antal sparade recept: <strong>{list.total}</strong></p>
+            )}
+            <div className={styles.listFilterRow}>
+              <div className={styles.listFilterGroup}>
+                <label htmlFor="admin-recipe-search">Sök recept</label>
+                <input id="admin-recipe-search" className={styles.listFilterInput} type="search" value={listState.query}
+                  placeholder="Sök recept eller ingrediens..." onChange={(event) => changeListFilters({ query: event.target.value })} />
+              </div>
+              <div className={styles.listFilterGroup}>
+                <label htmlFor="admin-filter-category">Kategori</label>
+                <select id="admin-filter-category" className={styles.listFilterInput} value={listState.category}
+                  onChange={(event) => changeListFilters({ category: event.target.value })}>
+                  <option value="">Alla kategorier</option>
+                  {CATEGORIES.map(({ id, slug, name }) => <option key={id} value={slug}>{name}</option>)}
+                </select>
+              </div>
+              <div className={styles.listFilterGroup}>
+                <label htmlFor="admin-filter-sort">Sortera efter</label>
+                <select id="admin-filter-sort" className={styles.listFilterInput} value={listState.sort}
+                  onChange={(event) => {
+                    const option = ADMIN_RECIPE_SORT_OPTIONS.find(({ value }) => value === event.target.value);
+                    if (option) changeListFilters({ sort: option.value });
+                  }}>
+                  {ADMIN_RECIPE_SORT_OPTIONS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </div>
+            </div>
+            <div ref={listStatusRef} tabIndex={-1} role="group" aria-label="Recepturval i Admin" className={styles.listStatusBar}>
+              {hasLoaded && (
+                <span className={styles.listCount} aria-live="polite">
+                  Visar <strong>{list.first === list.last ? list.last : `${list.first}–${list.last}`}</strong> av {list.filteredCount} recept
+                </span>
+              )}
+              <PageSizeSelect value={listState.pageSize} onChange={(pageSize) => changeListFilters({ pageSize })} />
+              <button type="button" className={styles.resetButton} onClick={resetListFilters}>Återställ filter</button>
+            </div>
+          </section>
+
+          {fetchStatus === 'loading' ? (
             <p role="status" aria-busy="true">
               Hämtar recept från databasen...
             </p>
-          ) : !recipesError && recipes.length === 0 ? (
+          ) : !hasLoaded ? null : fetchStatus === 'ready' && recipes.length === 0 ? (
             <p role="status">Det finns inga recept i databasen ännu.</p>
-          ) : (
+          ) : list.filteredCount === 0 ? (recipes.length > 0 ? (
+            <p role="status" className={styles.emptyState}>Inga recept matchar din sökning eller dina filter.</p>
+          ) : null) : (
             <>
+            <Pagination page={list.page} pageCount={list.pageCount} onPageChange={changeListPage} label="Receptsidor överst i Admin" />
             {tableOverflows && (
               <p id="recipe-table-scroll-hint" className={styles.tableHint}>
                 Rulla åt sidan för att se alla kolumner. Använd piltangenterna när tabellen har fokus.
@@ -492,7 +566,7 @@ function AdminRecipes() {
                 </tr>
               </thead>
               <tbody>
-                {recipes.map((recipe) => (
+                {list.items.map((recipe) => (
                   <tr key={recipe.id} className={styles.tr}>
                     <td className={styles.td}>
                       <div className={styles.recipeCell}>
@@ -557,6 +631,7 @@ function AdminRecipes() {
               </tbody>
             </table>
           </div>
+            <Pagination page={list.page} pageCount={list.pageCount} onPageChange={changeListPage} label="Receptsidor nederst i Admin" />
             </>
           )}
         </>
