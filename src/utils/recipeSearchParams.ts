@@ -2,6 +2,7 @@ import { CATEGORIES, type CategoryInfo } from '../data/categories';
 import { OCCASIONS } from '../data/occasions';
 import { recipeTags, type RecipeTagId } from '../data/tags';
 import type { Difficulty } from '../types/recipe';
+import { DEFAULT_PAGE_SIZE, parsePage, parsePageSize, type PageSize } from './pagination';
 
 export const RECIPE_SEARCH_PARAMS = {
   query: 'q',
@@ -11,6 +12,8 @@ export const RECIPE_SEARCH_PARAMS = {
   difficulty: 'svarighetsgrad',
   sort: 'sortering',
   tag: 'tagg',
+  page: 'sida',
+  pageSize: 'sidstorlek',
 } as const;
 
 export const RECIPE_DIFFICULTIES = [
@@ -35,11 +38,15 @@ export interface RecipeSearchFilters {
   difficulty?: (typeof RECIPE_DIFFICULTIES)[number]['slug'];
   sort: RecipeSort;
   tagIds?: RecipeTagId[];
+  page?: number;
+  pageSize?: PageSize;
 }
 
 // Länkar kan byggas från både slugs och svenska värden i befintliga recept.
-export type RecipeSearchInput = Partial<Record<Exclude<keyof RecipeSearchFilters, 'tagIds'>, string | null>> & {
+export type RecipeSearchInput = Partial<Record<Exclude<keyof RecipeSearchFilters, 'tagIds' | 'page' | 'pageSize'>, string | null>> & {
   tagIds?: readonly string[] | null;
+  page?: string | number | null;
+  pageSize?: string | number | null;
 };
 
 export function findCatalogOption<Option extends CatalogOption>(
@@ -75,6 +82,8 @@ function resolveRecipeSearchFilters(input: RecipeSearchInput): RecipeSearchFilte
   const subcategory = findSubcategoryFilter(category, input.subcategory);
   // Registret styr ordningen och utesluter okända eller dubblerade ID:n.
   const tagIds = recipeTags.filter(({ id }) => input.tagIds?.includes(id)).map(({ id }) => id);
+  const pageSize = parsePageSize(input.pageSize);
+  const page = pageSize === 'alla' ? 1 : parsePage(input.page);
 
   return {
     query: input.query?.trim() ?? '',
@@ -84,6 +93,8 @@ function resolveRecipeSearchFilters(input: RecipeSearchInput): RecipeSearchFilte
     difficulty: findCatalogOption(RECIPE_DIFFICULTIES, input.difficulty)?.slug,
     sort: sortOptions.find((option) => option === input.sort) ?? DEFAULT_RECIPE_SORT,
     ...(tagIds.length ? { tagIds } : {}),
+    ...(page > 1 ? { page } : {}),
+    ...(pageSize !== DEFAULT_PAGE_SIZE ? { pageSize } : {}),
   };
 }
 
@@ -98,6 +109,8 @@ export function parseRecipeSearchParams(search: URLSearchParams | string): Recip
     difficulty: params.get(RECIPE_SEARCH_PARAMS.difficulty),
     sort: params.get(RECIPE_SEARCH_PARAMS.sort),
     tagIds: params.getAll(RECIPE_SEARCH_PARAMS.tag),
+    page: params.get(RECIPE_SEARCH_PARAMS.page),
+    pageSize: params.get(RECIPE_SEARCH_PARAMS.pageSize),
   });
 }
 
@@ -111,7 +124,28 @@ export function serializeRecipeSearchParams(input: RecipeSearchInput = {}): URLS
   if (filters.difficulty) params.set(RECIPE_SEARCH_PARAMS.difficulty, filters.difficulty);
   if (filters.sort !== DEFAULT_RECIPE_SORT) params.set(RECIPE_SEARCH_PARAMS.sort, filters.sort);
   filters.tagIds?.forEach((id) => params.append(RECIPE_SEARCH_PARAMS.tag, id));
+  if (filters.page) params.set(RECIPE_SEARCH_PARAMS.page, String(filters.page));
+  if (filters.pageSize) params.set(RECIPE_SEARCH_PARAMS.pageSize, String(filters.pageSize));
   return params;
+}
+
+// Ett nytt filterurval börjar alltid på första sidan.
+export function serializeRecipeFilterChange(input: RecipeSearchInput): URLSearchParams {
+  return serializeRecipeSearchParams({ ...input, page: 1 });
+}
+
+// Korrigera endast sidparametrarna när hela recepturvalet är känt.
+export function reconcileRecipePagination(searchParams: URLSearchParams, page: number, pageSize: PageSize): URLSearchParams | null {
+  const next = new URLSearchParams(searchParams);
+  const canonical = serializeRecipeSearchParams({ page, pageSize });
+  for (const key of [RECIPE_SEARCH_PARAMS.page, RECIPE_SEARCH_PARAMS.pageSize]) {
+    const expected = canonical.getAll(key);
+    const actual = next.getAll(key);
+    if (actual.length === expected.length && actual.every((value, index) => value === expected[index])) continue;
+    next.delete(key);
+    expected.forEach((value) => next.append(key, value));
+  }
+  return next.toString() === searchParams.toString() ? null : next;
 }
 
 export function buildRecipeCatalogHref(input: RecipeSearchInput = {}): string {

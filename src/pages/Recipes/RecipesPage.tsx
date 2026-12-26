@@ -8,7 +8,8 @@ import { OCCASIONS } from '../../data/occasions';
 import { recipeTagGroups, recipeTags, type RecipeTagId } from '../../data/tags';
 import { filterRecipes } from '../../utils/recipeSearch';
 import {
-  DEFAULT_RECIPE_SORT, RECIPE_DIFFICULTIES, buildRecipeCatalogHref, parseRecipeSearchParams, serializeRecipeSearchParams,
+  DEFAULT_RECIPE_SORT, RECIPE_DIFFICULTIES, buildRecipeCatalogHref, parseRecipeSearchParams, reconcileRecipePagination,
+  serializeRecipeFilterChange, serializeRecipeSearchParams,
   type RecipeSearchInput,
 } from '../../utils/recipeSearchParams';
 import { RECIPE_SORT_LABELS, sortCatalogRecipes } from '../../utils/sorting';
@@ -16,6 +17,9 @@ import RecipeCard from '../../components/RecipeCard/RecipeCard';
 import RecipeFetchNotice from '../../components/RecipeFetchNotice/RecipeFetchNotice';
 import SearchBar from '../../components/SearchBar/SearchBar';
 import ShareButton from '../../components/RecipeActions/ShareButton';
+import Pagination from '../../components/Pagination/Pagination';
+import PageSizeSelect from '../../components/PageSizeSelect/PageSizeSelect';
+import { DEFAULT_PAGE_SIZE, paginate } from '../../utils/pagination';
 import { getRecipeFetchStatus } from '../../utils/recipeFetchStatus';
 import styles from './RecipesPage.module.css';
 
@@ -37,8 +41,12 @@ export default function RecipesPage({ onResetSearch }: { onResetSearch: () => vo
   const category = CATEGORIES.find(({ slug }) => slug === filters.category);
   const legacySubcategory = category?.legacySubcategories.find(({ slug }) => slug === filters.subcategory);
   const sortedRecipes = useMemo(() => sortCatalogRecipes(filterRecipes(recipes, filters), filters.sort), [recipes, filters]);
+  const pageSize = filters.pageSize ?? DEFAULT_PAGE_SIZE;
+  const pagination = useMemo(() => paginate(sortedRecipes, filters.page ?? 1, pageSize), [sortedRecipes, filters.page, pageSize]);
   const statusRef = useRef<HTMLDivElement>(null);
+  const tagFiltersRef = useRef<HTMLDetailsElement>(null);
   const isEditingSearch = useRef(false);
+  const focusAfterPageChange = useRef(false);
 
   const historyInput = navigationType === 'POP' ? undefined : getSearchInput(location.state);
   // Behåll fältets råtext under inmatning. Recepturvalet styrs alltid av URL:en.
@@ -51,13 +59,30 @@ export default function RecipesPage({ onResetSearch }: { onResetSearch: () => vo
     if (historyInput === undefined) isEditingSearch.current = false;
   }, [location.key, historyInput]);
 
+  useLayoutEffect(() => {
+    // En ofullständig eller inaktuell receptlista får inte ändra en delad URL.
+    if (fetchStatus !== 'ready') return;
+    const next = reconcileRecipePagination(searchParams, pagination.page, pageSize);
+    if (next) setSearchParams(next, { replace: true, state: location.state });
+  }, [fetchStatus, searchParams, pagination.page, pageSize, location.state, setSearchParams]);
+
+  useLayoutEffect(() => {
+    if (!focusAfterPageChange.current) return;
+    focusAfterPageChange.current = false;
+    if (navigationType !== 'POP') {
+      statusRef.current?.focus({ preventScroll: true });
+      statusRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
+  }, [location.key, navigationType]);
+
   function finishSearch() {
     isEditingSearch.current = false;
   }
 
   function changeSearch(value: string) {
     setDraft({ key: location.key, value });
-    const next = serializeRecipeSearchParams({ ...filters, query: value });
+    if (value.trim() === filters.query) return;
+    const next = serializeRecipeFilterChange({ ...filters, query: value });
     if (next.toString() === searchParams.toString()) return;
 
     // Första ändringen skapar en historikpost, följande tecken ersätter den.
@@ -67,12 +92,19 @@ export default function RecipesPage({ onResetSearch }: { onResetSearch: () => vo
 
   function changeFilters(input: RecipeSearchInput) {
     finishSearch();
-    setSearchParams(serializeRecipeSearchParams(input));
+    setSearchParams(serializeRecipeFilterChange(input));
+  }
+
+  function changePage(page: number) {
+    if (page === pagination.page) return;
+    finishSearch();
+    focusAfterPageChange.current = true;
+    setSearchParams(serializeRecipeSearchParams({ ...filters, page }));
   }
 
   function handleResetFilters() {
     setDraft({ key: location.key, value: '' });
-    changeFilters({});
+    changeFilters({ pageSize });
     statusRef.current?.focus();
     onResetSearch();
   }
@@ -82,6 +114,16 @@ export default function RecipesPage({ onResetSearch }: { onResetSearch: () => vo
       ? selectedTagIds.filter((selectedId) => selectedId !== id)
       : [...selectedTagIds, id];
     changeFilters({ ...filters, tagIds });
+  }
+
+  function closeTagFilters() {
+    const details = tagFiltersRef.current;
+    const summary = details?.querySelector('summary');
+    if (!details || !summary) return;
+
+    details.open = false;
+    summary.focus({ preventScroll: true });
+    summary.scrollIntoView({ block: 'start', behavior: 'instant' });
   }
 
   const hasActiveFilters =
@@ -208,7 +250,7 @@ export default function RecipesPage({ onResetSearch }: { onResetSearch: () => vo
           </div>
         </div>
 
-        <details className={styles.tagFilters}>
+        <details ref={tagFiltersRef} className={styles.tagFilters}>
           <summary className={styles.tagSummary}>Taggar ({selectedTagIds.length} valda)</summary>
           <p className={styles.tagHint}>Recepten måste matcha alla valda taggar.</p>
           <div className={styles.tagGroups}>
@@ -224,15 +266,25 @@ export default function RecipesPage({ onResetSearch }: { onResetSearch: () => vo
               </fieldset>
             ))}
           </div>
+          <button type="button" className={styles.closeTagsButton} onClick={closeTagFilters}>
+            Stäng taggar
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" focusable="false">
+              <path d="m6 15 6-6 6 6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
         </details>
 
         {/* Statusrad */}
-        <div ref={statusRef} tabIndex={-1} className={styles.statusBar}>
-          {hasLoaded && (
-            <span className={styles.count} aria-live="polite">
-              Visar <strong>{sortedRecipes.length}</strong> av {recipes.length} recept
-            </span>
-          )}
+        <div ref={statusRef} tabIndex={-1} role="group" aria-label="Recepturval" className={styles.statusBar}>
+          <div className={styles.resultControls}>
+            {hasLoaded && (
+              <span className={styles.count} aria-live="polite">
+                Visar <strong>{pagination.first === pagination.last ? pagination.last : `${pagination.first}–${pagination.last}`}</strong> av {sortedRecipes.length} recept
+                {sortedRecipes.length !== recipes.length && ` (${recipes.length} totalt)`}
+              </span>
+            )}
+            <PageSizeSelect value={pageSize} onChange={(size) => changeFilters({ ...filters, pageSize: size })} />
+          </div>
 
           {hasActiveFilters && (
             <button
@@ -244,18 +296,22 @@ export default function RecipesPage({ onResetSearch }: { onResetSearch: () => vo
             </button>
           )}
           <div className={styles.shareSelection}>
-            <ShareButton path={buildRecipeCatalogHref(filters)} title="Recepturval – Kingas Kitchen" label="Dela recepturval" />
+            <ShareButton path={buildRecipeCatalogHref({ ...filters, page: fetchStatus === 'ready' ? pagination.page : filters.page })} title="Recepturval – Kingas Kitchen" label="Dela recepturval" />
           </div>
         </div>
       </section>
 
       <RecipeFetchNotice status={fetchStatus} onRetry={() => void refreshRecipes()} />
       {sortedRecipes.length > 0 ? (
-        <div className={styles.grid}>
-          {sortedRecipes.map((recipe) => (
-            <RecipeCard key={recipe.id} recipe={recipe} />
-          ))}
-        </div>
+        <>
+          <Pagination page={pagination.page} pageCount={pagination.pageCount} onPageChange={changePage} label="Receptsidor överst" />
+          <div className={styles.grid}>
+            {pagination.items.map((recipe) => (
+              <RecipeCard key={recipe.id} recipe={recipe} />
+            ))}
+          </div>
+          <Pagination page={pagination.page} pageCount={pagination.pageCount} onPageChange={changePage} label="Receptsidor nederst" />
+        </>
       ) : fetchStatus !== 'ready' ? null : recipes.length === 0 ? (
         <div className={styles.emptyState} role="status">
           <h2 className={styles.emptyTitle}>Inga recept ännu</h2>

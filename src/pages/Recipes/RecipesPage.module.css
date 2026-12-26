@@ -92,6 +92,7 @@
   cursor: pointer;
   font-weight: var(--font-weight-semibold);
   font-size: var(--font-size-sm);
+  scroll-margin-block-start: 6rem;
 }
 
 .tagHint {
@@ -132,6 +133,34 @@
   accent-color: var(--color-primary);
 }
 
+.closeTagsButton {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-block-size: 2rem;
+  margin-block-start: var(--space-md);
+  margin-inline: auto;
+  padding-block: var(--space-2xs);
+  padding-inline: var(--space-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.closeTagsButton:hover {
+  background-color: var(--color-subcategory-bg);
+  border-color: var(--color-primary);
+}
+
+.closeTagsButton svg {
+  inline-size: 1em;
+  block-size: 1em;
+  flex: none;
+}
+
 @media (min-width: 40rem) {
   .tagGroups {
     grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
@@ -147,6 +176,26 @@
   gap: var(--space-sm);
   padding-block-start: var(--space-xs);
   border-block-start: 1px solid var(--color-border);
+  scroll-margin-block-start: 6rem;
+}
+
+.resultControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+@media (min-width: 40rem) {
+  .resultControls {
+    column-gap: var(--space-lg);
+  }
+}
+
+@media (min-width: 64rem) {
+  .statusBar {
+    column-gap: var(--space-lg);
+  }
 }
 
 .shareSelection {
