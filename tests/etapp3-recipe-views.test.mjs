@@ -142,7 +142,25 @@ test('Tvåsiffriga steg har dekorativt nummer och tillgänglig beskrivning utan 
   assert.ok(descriptionId);
   assert.match(steps, /aria-hidden="true">20<\/span>/);
   assert.ok(steps.includes(`id="${descriptionId}"`));
-  assert.match(steps, />Instruktion 20<\/p>/);
+  assert.match(steps, />Instruktion 20<\/span>/);
+});
+
+test('Hela tillagningskortet är en label med exakt en checkbox och instruktion som beskrivning', () => {
+  const instructions = ['Rör om.', 'Servera.'];
+  const recipe = { ...recipes[0], instructions };
+  const html = render(modules.Details, { path: '/recept/dillsoppa', state: { ...ready, recipes: [recipe] } });
+  const steps = html.match(/<ol\b[^>]*>[\s\S]*?<\/ol>/)?.[0] ?? '';
+  const cards = Array.from(steps.matchAll(/<li\b[^>]*>\s*<label\b[^>]*>([\s\S]*?)<\/label>\s*<\/li>/g), ([, content]) => content);
+  assert.equal(cards.length, instructions.length);
+  cards.forEach((card, index) => {
+    assert.equal((card.match(/<input\b[^>]*type="checkbox"[^>]*>/g) ?? []).length, 1);
+    const descriptionId = card.match(new RegExp(`aria-label="Steg ${index + 1}" aria-describedby="([^"]+)"`))?.[1];
+    assert.ok(descriptionId);
+    assert.ok(card.includes(`id="${descriptionId}"`));
+    assert.ok(card.endsWith(`${instructions[index]}</span>`));
+    assert.doesNotMatch(card, /<button\b|<a\b|<label\b|tabindex=/i);
+  });
+  assert.match(html, /0 av 2 steg klara/);
 });
 
 test('Detaljen använder samma kryssrutestil för ingredienser och steg', () => {
