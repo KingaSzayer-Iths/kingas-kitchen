@@ -1,7 +1,6 @@
 import { useId, useState } from 'react';
 import { getPortionLimits, isValidBaseServings, parsePortions, resolvePortionDraft } from '../../utils/recipePortions';
 import styles from './IngredientList.module.css';
-import checklist from '../RecipeChecklist/RecipeChecklist.module.css';
 
 type Props = {
   baseServings: number;
@@ -46,7 +45,7 @@ export default function PortionSelector({ baseServings, servings, onChange }: Pr
           aria-label="Öka antal portioner" onClick={() => changeServings(servings + 1)}>+</button>
       </div>
       {isValidBaseServings(baseServings) ? (
-        <button type="button" className={checklist.reset} onClick={() => changeServings(initial)}>
+        <button type="button" className={styles.portionReset} onClick={() => changeServings(initial)}>
           Återställ portioner
         </button>
       ) : <p className={styles.portionNote}>Grundportioner saknas. Ingredienserna visas med ursprungsmängder.</p>}

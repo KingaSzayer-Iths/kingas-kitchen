@@ -19,6 +19,14 @@
   list-style: none;
 }
 
+.list + button {
+  color: var(--color-primary);
+}
+
+.list + button:hover {
+  color: var(--color-primary-hover);
+}
+
 .card {
   display: flex;
   align-items: start;
@@ -26,6 +34,7 @@
   padding: var(--space-sm);
   border-radius: var(--radius-md);
   background-color: var(--checklist-row-bg, var(--color-bg));
+  cursor: pointer;
 }
 
 .instruction {

@@ -28,14 +28,14 @@ export default function CookingSteps({ instructions }: { instructions: readonly 
           const completed = checked.has(index);
           return (
             <li key={index} className={completed ? checklist.completed : undefined}>
-              <div className={styles.card}>
-                <label className={styles.control}>
+              <label className={styles.card}>
+                <span className={styles.control}>
                   <input type="checkbox" className={checklist.checkbox} checked={completed}
                     aria-label={`Steg ${index + 1}`} aria-describedby={id} onChange={() => toggleStep(index)} />
                   <span className={styles.number} aria-hidden="true">{index + 1}</span>
-                </label>
-                <p id={id} className={`${styles.instruction} ${completed ? checklist.checkedText : ''}`}>{instruction}</p>
-              </div>
+                </span>
+                <span id={id} className={`${styles.instruction} ${completed ? checklist.checkedText : ''}`}>{instruction}</span>
+              </label>
             </li>
           );
         })}
