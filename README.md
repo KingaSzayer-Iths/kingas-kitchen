@@ -408,6 +408,25 @@ Samtliga praktiska kontroller för 3D.1 är godkända inom den avgränsade omfat
 
 Se [installationsrapporten och återgångsplanen](supabase/storage/recipe-images-installation.md) samt [projektplanen](PROJECT_PLAN.md#etapp-3d--egna-receptbilder-och-supabase-storage).
 
+## Etapp 3D.2 – Bildval och lokal optimering
+
+Implementationen och den manuella verifieringen är godkända den 27 december 2026 inom testad omfattning. Administratören kan välja egna bilder direkt i receptformuläret. JPEG, PNG och WebP valideras lokalt med högst 20 000 000 byte och 50 megapixlar före fullständig avkodning. Bilden optimeras till WebP med 82 % kvalitet som utgångspunkt, högst 1 600 px per sida utan uppskalning och högst 1 000 000 byte. Målet 150–400 kB innebär ingen nedre storleksgräns. Proportioner, rotation och transparens bevaras; originalfilen lämnas orörd.
+
+- Förhandsgranskning med originalstorlek, optimerad storlek, dimensioner och befintligt alt-textfält. Bildval kan bytas eller ångras, med svenska felmeddelanden och skydd mot försenade bearbetningar. Befintlig bildadress bevaras vid ångrat eller misslyckat bildval.
+- Godkänd responsiv design med kompakta bildvalsknappar, bevarad rundning och fokusmarkering samt grön bock och kontrastanpassad grön text för statusen ”Bilden är optimerad.” Filinformation och förhandsgranskning behåller sin placering och typografi.
+
+| Verifiering | Godkänt resultat |
+| --- | --- |
+| Automatiserade bildtester | 9/9, inklusive format, dimensions- och storleksgränser, animation, ICCP, metadata, avbrott och formulärmarkup. Samtliga kördes även efter slutliga designjusteringar. |
+| Isolerade automatiserade Chrome-tester | 11/11, inklusive faktisk JPEG-, PNG- och WebP-konvertering, EXIF-rotation, bevarade bildproportioner, transparens i PNG och WebP, orört original, sparspärr, ångrat och misslyckat val samt ignorerad försenad bearbetning. |
+| Relevanta befintliga regressionstester | 66/66 för receptformulär, import, taggar och Admin. |
+| Tekniska kontroller | TypeScript och Vite-build godkända före de två slutliga designjusteringarna, med befintlig paketstorleksvarning. Slutlig lint och whitespace godkända. Oxlint gav 0 fel och 8 befintliga varningar; den åttonde avser en oanvänd ImageMagick-import i 3D.1:s testkod. |
+| Manuella kontroller | Automatisk optimering, förhandsgranskning, filinformation, byte, ångra och inkompatibelt format. Responsivitet på iPhone SE, iPad Mini och laptop samt tangentbord, fokus och Enter godkända. Slutliga designjusteringar granskades både med och utan vald egen bild. |
+
+Transparens och EXIF-rotation verifierades automatiserat med syntetiska bilder i Chrome. Den manuella verifieringen omfattar det godkända användarflödet och de angivna skärmstorlekarna. Den isolerade Admin-miljön använde syntetisk administratör, syntetiskt recept och spärrade produktionsanslutningar. Port 5174, separat Vite-cache och tillfälliga webbläsarprofiler är avvecklade. Servern på port 5173 är bevarad.
+
+Inför 3D.3 kan den redan optimerade WebP-blobben från `useRecipeImageDraft` skickas till den verifierade `upload-recipe-image`-funktionen vid uttrycklig sparning. Återanvänd `recipeImageOptimization.ts`, befintlig formulärvalidering och 3D.1:s oförändrade WebP-parser. Integrera sparresultat och felhantering separat; en lokal förhandsgranskningsadress får aldrig sparas som receptets bildadress. I 3D.2 spärras sparning så länge ett lokalt bildval är aktivt, och ångrat bildval återställer möjligheten att spara befintlig bildadress. Ingen uppladdning eller produktionsändring genomfördes. Lokal Git-checkpoint inväntar godkännande.
+
 ### Starta lokalt med receptimport
 ```bash
 npm install
