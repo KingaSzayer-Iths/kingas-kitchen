@@ -1,0 +1,10 @@
+{
+  "valid": {
+    "bytes": 44,
+    "sha256": "a213313e1c77d64cbf79ba2616aba9f473267fac1853e6469c331d723cc6e5fb"
+  },
+  "invalid": {
+    "bytes": 26,
+    "sha256": "cdce504a9de2d5098e8ab1f3534658514ac9f159b3406c1c2ce4ec688cc428c1"
+  }
+}

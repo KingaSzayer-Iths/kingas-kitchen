@@ -1,0 +1,232 @@
+[
+  {
+    "name": "small",
+    "expected": "ok",
+    "bytes": 88,
+    "decoded": true,
+    "dimensions": [
+      32,
+      32
+    ],
+    "frameCount": 1,
+    "profiles": [],
+    "pixelHash": "ad39e6fb7b70ac1ee5801797f0db0328223fbcc622e19d7eaba28c33e24b8074",
+    "sha256": "9f5cac137e2209f1848c23e5d9ed7ab1651cc3976c34ccfa02fdfe62a48e0218"
+  },
+  {
+    "name": "representative",
+    "expected": "ok",
+    "bytes": 392414,
+    "decoded": true,
+    "dimensions": [
+      1200,
+      900
+    ],
+    "frameCount": 1,
+    "profiles": [],
+    "pixelHash": "83ee8ca5184c9feff0bada797b6b1d534f2c2a98dd60664445bffb054e012fa2",
+    "sha256": "5a7bd916080177ef3f90c229297162b1d44cdf3c9e2da6bdb8cff59ae7c4710b"
+  },
+  {
+    "name": "max_dimensions",
+    "expected": "ok",
+    "bytes": 732324,
+    "decoded": true,
+    "dimensions": [
+      1600,
+      1600
+    ],
+    "frameCount": 1,
+    "profiles": [],
+    "pixelHash": "af946c3c955d4fd7f87d6aba6e817312d6ee887913876eb244af35490cf906de",
+    "sha256": "19b67ac847027b64442a0197e9e961d55a2b9406cfd650ffa7c0a8e61e5b898f"
+  },
+  {
+    "name": "near_limit",
+    "expected": "ok",
+    "bytes": 952748,
+    "decoded": true,
+    "dimensions": [
+      1600,
+      1600
+    ],
+    "frameCount": 1,
+    "profiles": [],
+    "pixelHash": "47de3da19af1008d44705c9821f67ff893475459aa45a618b1fb4043c13edd2c",
+    "sha256": "d5868ce9669924472a4c653d3845b1f8e2d903cea0790cf89cf81d20d6142b3e"
+  },
+  {
+    "name": "over_limit",
+    "expected": "size",
+    "bytes": 2444040,
+    "decoded": true,
+    "dimensions": [
+      1600,
+      1600
+    ],
+    "frameCount": 1,
+    "profiles": [],
+    "pixelHash": "469afbe238f0bbe0b2e807b743873d6c68ef412bffe72ef59b150e51f78b8b5b",
+    "sha256": "ea7bb18a65ab1d3d648c3b69e7d4eba0415833bdc3a373ef60f35388c1f09018"
+  },
+  {
+    "name": "over_width",
+    "expected": "dimensions",
+    "bytes": 2784,
+    "decoded": true,
+    "dimensions": [
+      1601,
+      32
+    ],
+    "frameCount": 1,
+    "profiles": [],
+    "pixelHash": "1f4af90bbc2d012167068a45c37db4ab434aaf7eeb0caafba871737ff8075dbd",
+    "sha256": "3590ea4c1ac0d65a2ced0518257d15d3bdeab90c8a0885a5c1887040001f61af"
+  },
+  {
+    "name": "over_height",
+    "expected": "dimensions",
+    "bytes": 2656,
+    "decoded": true,
+    "dimensions": [
+      32,
+      1601
+    ],
+    "frameCount": 1,
+    "profiles": [],
+    "pixelHash": "401eb7a0d9717811e5dd8caeedf3196bba709013c6f83eb1e42573b4df57d0dc",
+    "sha256": "fd70f2f74b9b7f8d06956ad1a3ac674da9ead1f5e959930124ad874278c58d93"
+  },
+  {
+    "name": "alpha",
+    "expected": "ok",
+    "bytes": 108,
+    "decoded": true,
+    "dimensions": [
+      64,
+      64
+    ],
+    "frameCount": 1,
+    "profiles": [],
+    "pixelHash": "4fe7b59af6de3b665b67788cc2f99892ab827efae3a467342b3bb4e3bc8e5bfe",
+    "sha256": "d2b53040cf7a82858527aa35bf7b7e9e6bbfbebcbd4332bf5a7d78001fce57d7"
+  },
+  {
+    "name": "exif",
+    "expected": "metadata",
+    "bytes": 140,
+    "decoded": true,
+    "dimensions": [
+      32,
+      32
+    ],
+    "frameCount": 1,
+    "profiles": [
+      "exif"
+    ],
+    "pixelHash": "ad39e6fb7b70ac1ee5801797f0db0328223fbcc622e19d7eaba28c33e24b8074",
+    "sha256": "2125a1235e71c21183913081e6a75d793ed9b88d9c0bffac27aa58bad7d4368d"
+  },
+  {
+    "name": "xmp",
+    "expected": "metadata",
+    "bytes": 370,
+    "decoded": true,
+    "dimensions": [
+      32,
+      32
+    ],
+    "frameCount": 1,
+    "profiles": [
+      "xmp"
+    ],
+    "pixelHash": "ad39e6fb7b70ac1ee5801797f0db0328223fbcc622e19d7eaba28c33e24b8074",
+    "sha256": "88a8a62bc3c73a337cc9f3a38cb7e477ff8fda5971d7787a16c35418b9ae63ad"
+  },
+  {
+    "name": "animation",
+    "expected": "animation",
+    "bytes": 738,
+    "decoded": true,
+    "dimensions": [
+      32,
+      32
+    ],
+    "frameCount": 2,
+    "profiles": [],
+    "pixelHash": "ad39e6fb7b70ac1ee5801797f0db0328223fbcc622e19d7eaba28c33e24b8074",
+    "sha256": "06ba08a88060abb4cc254c8098215c7235ef7ca54fb8ea5e402f8f60769a0616"
+  },
+  {
+    "name": "text",
+    "expected": "structure",
+    "bytes": 37,
+    "decoded": false,
+    "frameCount": 1,
+    "profiles": [],
+    "sha256": "105193d62fe238363b32f818ebf54d54dd2af774112b1d1f4a719ef9bf722a1c"
+  },
+  {
+    "name": "jpeg",
+    "expected": "structure",
+    "bytes": 340,
+    "decoded": false,
+    "frameCount": 1,
+    "profiles": [],
+    "sha256": "a46f78bf868c39a238f2fec65a42c988fda2d220bebffa240da197e59ff9b251"
+  },
+  {
+    "name": "png",
+    "expected": "structure",
+    "bytes": 1320,
+    "decoded": false,
+    "frameCount": 1,
+    "profiles": [],
+    "sha256": "6b0bfb12cfa8996903a861d7c405f5575eec0d94d451c37a18f7152ced863019"
+  },
+  {
+    "name": "truncated",
+    "expected": "structure",
+    "bytes": 83,
+    "decoded": false,
+    "frameCount": 1,
+    "profiles": [],
+    "sha256": "fbc594da7f1d4d0663958a22ed9057e260f49ec6e8d9f14aa65578c52118ce1e"
+  },
+  {
+    "name": "trailing_bytes",
+    "expected": "structure",
+    "bytes": 93,
+    "decoded": false,
+    "frameCount": 1,
+    "profiles": [],
+    "sha256": "1213119544c92da1ad6c50eaf4c18293c08ee4f60c38981da52866222fade438"
+  },
+  {
+    "name": "dimension_mismatch",
+    "expected": "structure",
+    "bytes": 106,
+    "decoded": false,
+    "frameCount": 1,
+    "profiles": [],
+    "sha256": "1d04631d7699a8cc40527acbc988512a6bc5b58fe4b8795297ee332685a641ae"
+  },
+  {
+    "name": "corrupt_payload",
+    "expected": "decode",
+    "bytes": 88,
+    "decoded": false,
+    "frameCount": 1,
+    "profiles": [],
+    "sha256": "6ed971a77b241c6b026731f3c9af947cac2aa8a658c363f6a5c7efdd73ebc66c"
+  },
+  {
+    "name": "wrong_riff_length",
+    "expected": "structure",
+    "bytes": 88,
+    "decoded": false,
+    "frameCount": 1,
+    "profiles": [],
+    "sha256": "e3b07035b6e1d9171548a1f5eeaddc471dd62bce1ef0bf48a22d078594e9ddaf"
+  }
+]

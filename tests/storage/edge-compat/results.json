@@ -1,0 +1,405 @@
+﻿[
+    {
+        "name":  "small",
+        "bytes":  88,
+        "expected":  "ok",
+        "status":  200,
+        "pass":  true,
+        "totalMs":  337.0742560000001,
+        "code":  "ok",
+        "decoded":  true,
+        "dimensions":  [
+                           32,
+                           32
+                       ],
+        "pixelHash":  "ad39e6fb7b70ac1ee5801797f0db0328223fbcc622e19d7eaba28c33e24b8074",
+        "bootMs":  165.37276699999998,
+        "decodeMs":  37.818883,
+        "elapsedMs":  39.634536,
+        "decodeMemory":  {
+                             "rss":  0,
+                             "heapTotal":  14184448,
+                             "heapUsed":  11559304,
+                             "external":  35455483
+                         },
+        "memory":  {
+                       "rss":  0,
+                       "heapTotal":  14184448,
+                       "heapUsed":  11034536,
+                       "external":  35459611
+                   }
+    },
+    {
+        "name":  "representative",
+        "bytes":  392414,
+        "expected":  "ok",
+        "status":  200,
+        "pass":  true,
+        "totalMs":  395.814574,
+        "code":  "ok",
+        "decoded":  true,
+        "dimensions":  [
+                           1200,
+                           900
+                       ],
+        "pixelHash":  "83ee8ca5184c9feff0bada797b6b1d534f2c2a98dd60664445bffb054e012fa2",
+        "bootMs":  179.260765,
+        "decodeMs":  111.331995,
+        "elapsedMs":  121.886784,
+        "decodeMemory":  {
+                             "rss":  0,
+                             "heapTotal":  14446592,
+                             "heapUsed":  11664112,
+                             "external":  47887489
+                         },
+        "memory":  {
+                       "rss":  0,
+                       "heapTotal":  14446592,
+                       "heapUsed":  10767032,
+                       "external":  47886153
+                   }
+    },
+    {
+        "name":  "max_dimensions",
+        "bytes":  732324,
+        "expected":  "ok",
+        "status":  200,
+        "pass":  true,
+        "totalMs":  472.174853,
+        "code":  "ok",
+        "decoded":  true,
+        "dimensions":  [
+                           1600,
+                           1600
+                       ],
+        "pixelHash":  "af946c3c955d4fd7f87d6aba6e817312d6ee887913876eb244af35490cf906de",
+        "bootMs":  112.68439699999999,
+        "decodeMs":  225.67346700000002,
+        "elapsedMs":  269.088658,
+        "decodeMemory":  {
+                             "rss":  0,
+                             "heapTotal":  13660160,
+                             "heapUsed":  10761224,
+                             "external":  75139311
+                         },
+        "memory":  {
+                       "rss":  0,
+                       "heapTotal":  13922304,
+                       "heapUsed":  10758624,
+                       "external":  75139343
+                   }
+    },
+    {
+        "name":  "near_limit",
+        "bytes":  952748,
+        "expected":  "ok",
+        "status":  200,
+        "pass":  true,
+        "totalMs":  289.946692,
+        "code":  "ok",
+        "decoded":  true,
+        "dimensions":  [
+                           1600,
+                           1600
+                       ],
+        "pixelHash":  "47de3da19af1008d44705c9821f67ff893475459aa45a618b1fb4043c13edd2c",
+        "bootMs":  64.420931,
+        "decodeMs":  151.15093299999998,
+        "elapsedMs":  174.08266500000002,
+        "decodeMemory":  {
+                             "rss":  0,
+                             "heapTotal":  13922304,
+                             "heapUsed":  10760528,
+                             "external":  75884023
+                         },
+        "memory":  {
+                       "rss":  0,
+                       "heapTotal":  13922304,
+                       "heapUsed":  10758040,
+                       "external":  75884055
+                   }
+    },
+    {
+        "name":  "over_limit",
+        "bytes":  2444040,
+        "expected":  "size",
+        "status":  422,
+        "pass":  true,
+        "totalMs":  129.39152000000013,
+        "code":  "size",
+        "decoded":  false,
+        "bootMs":  54.154621,
+        "elapsedMs":  17.078986999999998,
+        "memory":  {
+                       "rss":  0,
+                       "heapTotal":  14184448,
+                       "heapUsed":  11511480,
+                       "external":  37891243
+                   }
+    },
+    {
+        "name":  "over_width",
+        "bytes":  2784,
+        "expected":  "dimensions",
+        "status":  422,
+        "pass":  true,
+        "totalMs":  103.005944,
+        "code":  "dimensions",
+        "decoded":  false,
+        "bootMs":  52.242697,
+        "elapsedMs":  0.8180339999999973,
+        "memory":  {
+                       "rss":  0,
+                       "heapTotal":  14184448,
+                       "heapUsed":  11511784,
+                       "external":  35449987
+                   }
+    },
+    {
+        "name":  "over_height",
+        "bytes":  2656,
+        "expected":  "dimensions",
+        "status":  422,
+        "pass":  true,
+        "totalMs":  113.78328099999999,
+        "code":  "dimensions",
+        "decoded":  false,
+        "bootMs":  68.33883800000001,
+        "elapsedMs":  1.1588409999999953,
+        "memory":  {
+                       "rss":  0,
+                       "heapTotal":  14184448,
+                       "heapUsed":  11512064,
+                       "external":  35449859
+                   }
+    },
+    {
+        "name":  "alpha",
+        "bytes":  108,
+        "expected":  "ok",
+        "status":  200,
+        "pass":  true,
+        "totalMs":  89.98967600000014,
+        "code":  "ok",
+        "decoded":  true,
+        "dimensions":  [
+                           64,
+                           64
+                       ],
+        "pixelHash":  "4fe7b59af6de3b665b67788cc2f99892ab827efae3a467342b3bb4e3bc8e5bfe",
+        "bootMs":  45.010231,
+        "decodeMs":  4.175586999999993,
+        "elapsedMs":  6.5212860000000035,
+        "decodeMemory":  {
+                             "rss":  0,
+                             "heapTotal":  14446592,
+                             "heapUsed":  11658624,
+                             "external":  35480079
+                         },
+        "memory":  {
+                       "rss":  0,
+                       "heapTotal":  14446592,
+                       "heapUsed":  11158032,
+                       "external":  35478743
+                   }
+    },
+    {
+        "name":  "exif",
+        "bytes":  140,
+        "expected":  "metadata",
+        "status":  422,
+        "pass":  true,
+        "totalMs":  102.05141099999992,
+        "code":  "metadata",
+        "decoded":  false,
+        "bootMs":  58.792775999999996,
+        "elapsedMs":  0.8239719999999977,
+        "memory":  {
+                       "rss":  0,
+                       "heapTotal":  14184448,
+                       "heapUsed":  11510584,
+                       "external":  35447343
+                   }
+    },
+    {
+        "name":  "xmp",
+        "bytes":  370,
+        "expected":  "metadata",
+        "status":  422,
+        "pass":  true,
+        "totalMs":  95.22705899999983,
+        "code":  "metadata",
+        "decoded":  false,
+        "bootMs":  50.135343999999996,
+        "elapsedMs":  0.6032199999999932,
+        "memory":  {
+                       "rss":  0,
+                       "heapTotal":  14184448,
+                       "heapUsed":  11511312,
+                       "external":  35447573
+                   }
+    },
+    {
+        "name":  "animation",
+        "bytes":  738,
+        "expected":  "animation",
+        "status":  422,
+        "pass":  true,
+        "totalMs":  98.53065700000025,
+        "code":  "animation",
+        "decoded":  false,
+        "bootMs":  52.686587,
+        "elapsedMs":  0.8411170000000112,
+        "memory":  {
+                       "rss":  0,
+                       "heapTotal":  14184448,
+                       "heapUsed":  11525408,
+                       "external":  35447941
+                   }
+    },
+    {
+        "name":  "text",
+        "bytes":  37,
+        "expected":  "structure",
+        "status":  422,
+        "pass":  true,
+        "totalMs":  135.17516299999988,
+        "code":  "structure",
+        "decoded":  false,
+        "bootMs":  74.074625,
+        "elapsedMs":  0.636653999999993,
+        "memory":  {
+                       "rss":  0,
+                       "heapTotal":  14184448,
+                       "heapUsed":  11510112,
+                       "external":  35447240
+                   }
+    },
+    {
+        "name":  "jpeg",
+        "bytes":  340,
+        "expected":  "structure",
+        "status":  422,
+        "pass":  true,
+        "totalMs":  101.98948500000006,
+        "code":  "structure",
+        "decoded":  false,
+        "bootMs":  48.534522,
+        "elapsedMs":  0.6242139999999949,
+        "memory":  {
+                       "rss":  0,
+                       "heapTotal":  14184448,
+                       "heapUsed":  11407144,
+                       "external":  35447543
+                   }
+    },
+    {
+        "name":  "png",
+        "bytes":  1320,
+        "expected":  "structure",
+        "status":  422,
+        "pass":  true,
+        "totalMs":  105.92703000000029,
+        "code":  "structure",
+        "decoded":  false,
+        "bootMs":  54.438370000000006,
+        "elapsedMs":  1.329661999999999,
+        "memory":  {
+                       "rss":  0,
+                       "heapTotal":  14184448,
+                       "heapUsed":  11407144,
+                       "external":  35448523
+                   }
+    },
+    {
+        "name":  "truncated",
+        "bytes":  83,
+        "expected":  "structure",
+        "status":  422,
+        "pass":  true,
+        "totalMs":  101.13007000000016,
+        "code":  "structure",
+        "decoded":  false,
+        "bootMs":  49.398358,
+        "elapsedMs":  1.5304220000000015,
+        "memory":  {
+                       "rss":  0,
+                       "heapTotal":  14184448,
+                       "heapUsed":  11410672,
+                       "external":  35447286
+                   }
+    },
+    {
+        "name":  "trailing_bytes",
+        "bytes":  93,
+        "expected":  "structure",
+        "status":  422,
+        "pass":  true,
+        "totalMs":  119.01279900000009,
+        "code":  "structure",
+        "decoded":  false,
+        "bootMs":  61.86599699999999,
+        "elapsedMs":  0.8723840000000109,
+        "memory":  {
+                       "rss":  0,
+                       "heapTotal":  14184448,
+                       "heapUsed":  11509656,
+                       "external":  35447296
+                   }
+    },
+    {
+        "name":  "dimension_mismatch",
+        "bytes":  106,
+        "expected":  "structure",
+        "status":  422,
+        "pass":  true,
+        "totalMs":  108.57474999999977,
+        "code":  "structure",
+        "decoded":  false,
+        "bootMs":  55.920114999999996,
+        "elapsedMs":  1.3973510000000005,
+        "memory":  {
+                       "rss":  0,
+                       "heapTotal":  14184448,
+                       "heapUsed":  11415384,
+                       "external":  35447309
+                   }
+    },
+    {
+        "name":  "corrupt_payload",
+        "bytes":  88,
+        "expected":  "decode",
+        "status":  422,
+        "pass":  true,
+        "totalMs":  91.44870600000013,
+        "code":  "decode",
+        "decoded":  true,
+        "bootMs":  47.050889,
+        "elapsedMs":  4.22041999999999,
+        "memory":  {
+                       "rss":  0,
+                       "heapTotal":  14708736,
+                       "heapUsed":  11671128,
+                       "external":  35447291
+                   },
+        "detail":  "Error: InsufficientImageDataInFile `\u0027 @ error/webp.c/ReadWEBPImage/677"
+    },
+    {
+        "name":  "wrong_riff_length",
+        "bytes":  88,
+        "expected":  "structure",
+        "status":  422,
+        "pass":  true,
+        "totalMs":  88.74841500000002,
+        "code":  "structure",
+        "decoded":  false,
+        "bootMs":  49.960544,
+        "elapsedMs":  0.584803000000008,
+        "memory":  {
+                       "rss":  0,
+                       "heapTotal":  14184448,
+                       "heapUsed":  11510704,
+                       "external":  35447291
+                   }
+    }
+]

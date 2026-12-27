@@ -1,0 +1,35 @@
+﻿PASS admin_upload
+PASS public_get
+PASS anonymous_list
+PASS anonymous_upload
+PASS regular_list
+PASS regular_upload
+PASS admin_list
+PASS wrong_path
+PASS wrong_extension
+PASS non_uuid_path
+PASS jpeg_mime
+PASS png_mime
+PASS size_limit_1000000
+PASS size_limit_1000002
+PASS overwrite_post
+PASS overwrite_upsert
+PASS overwrite_put
+PASS anonymous_delete
+PASS regular_delete
+PASS admin_delete
+PASS move_denied
+PASS copy_invalid_path_denied
+PASS copy_overwrite_denied
+PASS anonymous_sign_upload_denied
+PASS regular_sign_upload_denied
+PASS admin_sign_invalid_path_denied
+PASS admin_sign_overwrite_denied
+PROBE text_as_webp accepted=true HTTP=200
+PROBE jpeg_as_webp accepted=true HTTP=200
+PROBE truncated_webp accepted=true HTTP=200
+PROBE oversized_dimensions accepted=true HTTP=200
+PROBE exif_metadata accepted=true HTTP=200
+PASS original_image_preserved
+{"tests":[{"name":"admin_upload","ok":true},{"name":"public_get","ok":true},{"name":"anonymous_list","ok":true},{"name":"anonymous_upload","ok":true},{"name":"regular_list","ok":true},{"name":"regular_upload","ok":true},{"name":"admin_list","ok":true},{"name":"wrong_path","ok":true},{"name":"wrong_extension","ok":true},{"name":"non_uuid_path","ok":true},{"name":"jpeg_mime","ok":true},{"name":"png_mime","ok":true},{"name":"size_limit_1000000","ok":true},{"name":"size_limit_1000002","ok":true},{"name":"overwrite_post","ok":true},{"name":"overwrite_upsert","ok":true},{"name":"overwrite_put","ok":true},{"name":"anonymous_delete","ok":true},{"name":"regular_delete","ok":true},{"name":"admin_delete","ok":true},{"name":"move_denied","ok":true},{"name":"copy_invalid_path_denied","ok":true},{"name":"copy_overwrite_denied","ok":true},{"name":"anonymous_sign_upload_denied","ok":true},{"name":"regular_sign_upload_denied","ok":true},{"name":"admin_sign_invalid_path_denied","ok":true},{"name":"admin_sign_overwrite_denied","ok":true},{"name":"original_image_preserved","ok":true}],"probes":[{"name":"text_as_webp","accepted":true,"http":200},{"name":"jpeg_as_webp","accepted":true,"http":200},{"name":"truncated_webp","accepted":true,"http":200},{"name":"oversized_dimensions","accepted":true,"http":200},{"name":"exif_metadata","accepted":true,"http":200}]}
+KINGAS_STORAGE_POLICY_TESTS_OK
