@@ -386,6 +386,28 @@ Kvarstående dokumenterade begränsningar och framtida uppgifter:
 
 Inga blockerande avvikelser har identifierats inom Etapp 3B:s godkända omfattning. Projektet är redo för separat planering och godkännande av Etapp 3D – Egna receptbilder och Supabase Storage. Slutverifieringen genomfördes med befintligt verifierat underlag, skrivskyddade lokala Git-kontroller och kontroll av tillfälliga testresurser. Ingen ny produktionskontroll eller produktionsskrivning behövdes. Gemensam dokumentationscheckpoint inväntar godkännande.
 
+## Etapp 3D.1 – Storage och säkerhet
+
+Serverbaserad bildvalidering och Storage-konfiguration är installerade i produktionen sedan 27 december 2026. `upload-recipe-image` är aktiv, version 1, med JWT-verifiering och moderna Supabase-nycklar. Den publika bucketen `recipe-images` har exakt 1 000 000 byte som storleksgräns, endast WebP och åtta verifierade policyer som spärrar klientstyrda skrivvägar.
+
+| Verifiering | Godkänt resultat |
+| --- | --- |
+| Isolerade lokala Storage-tester och bildinnehåll | 28/28 och 5/5 |
+| Lokal WebP-kompatibilitet | 19/19 |
+| Lokal servervalidering och regressioner | 78/78 |
+| Lokal paketering och moderna nycklar | Godkända, byteidentiskt lokalt ESZIP-paket |
+| Produktionsförkontroll SQL89 | 20/20 sammanfattningskontroller |
+| SQL90–91 | Åtta policyer, samtliga tio efterkontroller godkända |
+| Produktionsavvisningar och CORS | 4/4 respektive 4/4 |
+| Positiv produktionsuppladdning | En syntetisk WebP, 122 byte, 64 × 64 px, SHA-256 och publik hämtning godkända |
+| Liståtkomst | Administratör hittade objektet, anonym API-listning gav noll objekt, simulerad obehörig autentiserad RLS-kontroll gav noll objekt |
+| Avveckling av syntetiskt objekt | Exakt ett lyckat DELETE-anrop, noll kvarvarande objekt och receptreferenser, publik hämtning verifierat frånvarande |
+| Slutlig Storage-integritet och receptintegritet | SQL91 10/10, SQL88 13/13, ursprungliga datafingeravtryck oförändrade |
+
+Samtliga praktiska kontroller för 3D.1 är godkända inom den avgränsade omfattningen. Den temporära åtkomsttoken har återkallats och lokala installationsresurser avvecklats med verifierad oförändrad ursprunglig Docker-inventering (30 containrar, 12 avbildningar, 33 volymer och 8 nätverk). Det syntetiska objektet är avvecklat; 15 ursprungliga recept, 6 privata receptkällor och befintliga receptbilder är bevarade. Nästa paket är 3D.2 – Bildval och lokal optimering, efter separat godkännande av implementationen.
+
+Se [installationsrapporten och återgångsplanen](supabase/storage/recipe-images-installation.md) samt [projektplanen](PROJECT_PLAN.md#etapp-3d--egna-receptbilder-och-supabase-storage).
+
 ### Starta lokalt med receptimport
 ```bash
 npm install
