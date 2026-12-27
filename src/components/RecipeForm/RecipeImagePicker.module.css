@@ -1,0 +1,84 @@
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-inline-size: 0;
+}
+
+.label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.actions > button {
+  padding-block: var(--space-2xs);
+  min-block-size: 1.75rem;
+}
+
+.success {
+  color: var(--color-checklist-line);
+}
+
+.helpText,
+.error,
+.metadata {
+  font-size: var(--font-size-sm);
+}
+
+.helpText {
+  color: var(--color-text-muted);
+}
+
+.error {
+  color: var(--color-text);
+  border-inline-start: 2px solid var(--color-favorite);
+  padding-inline-start: var(--space-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-md);
+}
+
+.previewImage {
+  display: block;
+  inline-size: auto;
+  max-inline-size: min(100%, 20rem);
+  max-block-size: 20rem;
+  object-fit: contain;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.metadata {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+}
+
+.metadata > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.metadata dt {
+  font-weight: var(--font-weight-semibold);
+}
+
+.metadata dd {
+  margin: 0;
+}

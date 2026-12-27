@@ -10,6 +10,8 @@ import { isValidRecipeImageUrl } from '../../utils/recipeMapper';
 import type { Recipe, RecipeWriteData, RecipeWriteInput, MainCategory, Occasion, Difficulty } from '../../types/recipe';
 import type { RecipeSourcesState } from '../../pages/Admin/recipeSources';
 import { containsPrivateRecipeUrl, getRecipeTagChanges, prepareRecipeForm, type IngredientInput, type RecipeFormIssue, type RecipeFormValues } from './recipeFormData';
+import RecipeImagePicker from './RecipeImagePicker';
+import { useRecipeImageDraft } from './useRecipeImageDraft';
 import styles from './RecipeForm.module.css';
 
 interface RecipeFormProps {
@@ -72,6 +74,8 @@ export default function RecipeForm({
       : 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1000&q=80'
   );
   const [imageAlt, setImageAlt] = useState(initialData?.imageAlt || '');
+  const imageDraft = useRecipeImageDraft();
+  const imageSaveBlocked = Boolean(imageDraft.image || imageDraft.processing);
   const [isFeatured, setIsFeatured] = useState(initialData?.isFeatured || false);
   const [servingTips, setServingTips] = useState(initialData?.servingTips || '');
 
@@ -116,7 +120,7 @@ export default function RecipeForm({
   };
   const snapshot = JSON.stringify(values);
   const [initialSnapshot] = useState(snapshot);
-  const dirty = snapshot !== initialSnapshot;
+  const dirty = snapshot !== initialSnapshot || imageSaveBlocked;
   const duplicates = findRecipeDuplicates(
     values, recipes, loadedSources, initialData?.id
   );
@@ -232,7 +236,7 @@ export default function RecipeForm({
   // Formulärvalidering och submit
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (submitLock.current || isSubmitting || saveBlocked) return;
+    if (submitLock.current || isSubmitting || saveBlocked || imageDraft.hasPendingImage()) return;
     submitLock.current = true;
     try {
       const prepared = prepareRecipeForm(values, {
@@ -365,6 +369,7 @@ export default function RecipeForm({
                 {...fieldError('imageUrl')}
                 onChange={(e) => setImageUrl(e.target.value)}
                 placeholder="https://images.unsplash.com/..."
+                disabled={imageSaveBlocked}
                 required
               />
             </div>
@@ -385,7 +390,7 @@ export default function RecipeForm({
             </div>
           </div>
 
-          {showImagePreview && (
+          {showImagePreview && !imageDraft.image && (
             <div className={styles.imagePreviewBox}>
               <span className={styles.label}>Förhandsgranskning av bild:</span>
               <img
@@ -397,6 +402,7 @@ export default function RecipeForm({
               />
             </div>
           )}
+          <RecipeImagePicker draft={imageDraft} imageAlt={imageAlt} />
         </section>
 
         {/* Kategorier & Tillfällen */}
@@ -797,7 +803,7 @@ export default function RecipeForm({
         <button
           type="submit"
           className={styles.submitBtn}
-          disabled={isSubmitting || saveBlocked}
+          disabled={isSubmitting || saveBlocked || imageSaveBlocked}
           aria-busy={isSubmitting}
         >
           {isSubmitting ? 'Sparar...' : isEditing ? 'Spara ändringar' : 'Skapa recept'}
