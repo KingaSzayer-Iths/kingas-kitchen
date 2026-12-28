@@ -27,6 +27,7 @@ let modules;
 let portions;
 let sharing;
 let buildRecipeCatalogHref;
+let returnNavigation;
 let requests = 0;
 
 before(async () => {
@@ -59,6 +60,7 @@ before(async () => {
   portions = await vite.ssrLoadModule('/src/utils/recipePortions.ts');
   sharing = await vite.ssrLoadModule('/src/utils/recipeSharing.ts');
   ({ buildRecipeCatalogHref } = await vite.ssrLoadModule('/src/utils/recipeSearchParams.ts'));
+  returnNavigation = await vite.ssrLoadModule('/src/utils/recipeReturnNavigation.ts');
   modules = {
     ...(await vite.ssrLoadModule('/src/context/RecipeInteractionContext.tsx')),
     ...(await vite.ssrLoadModule('/src/utils/recipeFetchStatus.ts')),
@@ -196,7 +198,7 @@ test('Systemdelning skiljer avbrott från fel', async () => {
   assert.equal(await sharing.sharePublicUrl(data, { share: async () => { throw new Error('Spärrad'); } }), 'failed');
 });
 
-function render(View, { state = ready, path = '/', data = {}, props = {} } = {}) {
+function render(View, { state = ready, path = '/', data = {}, props = {}, routerState } = {}) {
   globalThis[fixtureKey] = {
     ...state,
     getRecipeBySlug: slug => state.recipes.find(recipe => recipe.slug === slug),
@@ -213,10 +215,55 @@ function render(View, { state = ready, path = '/', data = {}, props = {} } = {})
     createElement(Route, { path: '/recept/:slug', element: view }),
     createElement(Route, { path: '*', element: view }),
   );
-  return renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [path] },
+  return renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [routerState === undefined ? path : { pathname: path, state: routerState }] },
     createElement(modules.RecipeInteractionProvider, null, routes),
   ));
 }
+
+const completeCatalogSearch = '?q=dill&kategori=soppor&underkategori=gronsakssoppor&tillfalle=vardagsmiddag&svarighetsgrad=latt&sortering=nyast&tagg=vegetarian&tagg=oven&sida=2&sidstorlek=30';
+
+test('Tillbaka-länken bevarar hela katalogens URL och ursprungliga historiknyckel', () => {
+  const location = { pathname: '/recept', search: completeCatalogSearch, hash: '', key: 'catalog-2' };
+  const state = returnNavigation.createRecipeReturnState(location);
+  const target = returnNavigation.getRecipeReturnTarget(state);
+  assert.equal(target.to, '/recept' + completeCatalogSearch);
+  assert.equal(target.label, 'Tillbaka till receptlistan');
+  assert.deepEqual(target.previous, location);
+  const html = render(modules.Details, { path: '/recept/dillsoppa', routerState: state });
+  const link = html.match(/<a\b[^>]*>[^<]*<span aria-hidden="true">←<\/span> Tillbaka till receptlistan<\/a>/)?.[0];
+  assert.ok(link);
+  assert.ok(link.includes(`href="${target.to.replaceAll('&', '&amp;')}"`));
+});
+
+test('Återgång från favoriter, startsida, kategori, sökförslag och direktbesök har rätt destination', () => {
+  const get = (pathname, search = '', query) => returnNavigation.getRecipeReturnTarget(
+    returnNavigation.createRecipeReturnState({ pathname, search, hash: '', key: 'source' }, query),
+  );
+  assert.equal(get('/favoriter').to, '/favoriter');
+  assert.equal(get('/favoriter').label, 'Tillbaka till favoriter');
+  for (const path of ['/', '/kategorier', '/tillfallen', '/admin']) assert.equal(get(path).to, '/recept');
+  assert.equal(get('/recept', '?kategori=soppor').to, '/recept?kategori=soppor');
+  assert.equal(get('/', '', '  Dill  ').to, '/recept?q=Dill');
+  assert.equal(get('/favoriter', '', 'dill').to, '/recept?q=dill');
+  assert.equal(get('/recept', completeCatalogSearch, 'annan sökning').to, '/recept' + completeCatalogSearch);
+  assert.equal(returnNavigation.getRecipeReturnTarget(undefined).to, '/recept');
+  const favorites = render(modules.Details, { path: '/recept/dillsoppa', routerState: returnNavigation.createRecipeReturnState({ pathname: '/favoriter', search: '', hash: '', key: 'fav' }) });
+  assert.match(favorites, /href="\/favoriter"[^>]*><span aria-hidden="true">←<\/span> Tillbaka till favoriter/);
+  assert.match(render(modules.Details, { path: '/recept/dillsoppa' }), /href="\/recept"[^>]*><span aria-hidden="true">←<\/span> Tillbaka till receptlistan/);
+});
+
+test('Ogiltiga eller externa återgångsmål avvisas och historik används bara vid verifierad föregående adress', () => {
+  for (const pathname of ['https://external.invalid', '//external.invalid', '/recept/annat', '/admin', '/\\external.invalid']) {
+    assert.equal(returnNavigation.getRecipeReturnTarget({ recipeReturn: { pathname, search: '', hash: '', key: 'x' } }).to, '/recept');
+  }
+  const target = returnNavigation.getRecipeReturnTarget(returnNavigation.createRecipeReturnState({ pathname: '/recept', search: '?sida=2', hash: '', key: 'list' }));
+  const browser = url => ({ location: { origin: 'https://kok.invalid' }, navigation: { currentEntry: { index: 1 }, entries: () => [{ index: 0, url }] } });
+  assert.equal(returnNavigation.canReturnThroughHistory(target, browser('https://kok.invalid/recept?sida=2')), true);
+  assert.equal(returnNavigation.canReturnThroughHistory(target, browser('https://kok.invalid/recept?sida=3')), false);
+  assert.equal(returnNavigation.canReturnThroughHistory(target, browser('https://external.invalid/recept?sida=2')), false);
+  assert.equal(returnNavigation.canReturnThroughHistory(target, { location: { origin: 'https://kok.invalid' } }), false);
+  assert.equal(returnNavigation.canReturnThroughHistory(returnNavigation.getRecipeReturnTarget(undefined), browser('https://kok.invalid/recept')), false);
+});
 
 function getRadio(html, star) {
   return html.match(/<input\b[^>]*type="radio"[^>]*>/g)

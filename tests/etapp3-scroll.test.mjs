@@ -110,6 +110,20 @@ test('Filter, sortering, söktext och skip-länk kan ändras utan scrollåterst�
   assert.deepEqual(win.scrollCalls, []);
 });
 
+test('Intern återgångslänk återställer tidigare listposition även utan historikåtergång', (t) => {
+  const catalog = location('/recept', 'catalog', '?sida=2&sidstorlek=30');
+  const detail = location('/recept/carbonara', 'detail');
+  const { win, change } = setup(t, catalog);
+  win.scrollY = 1700;
+  change(detail, 'PUSH');
+  assert.equal(win.scrollY, 0);
+  change({ ...catalog, key: 'return', state: { restoreRecipeList: catalog } }, 'PUSH');
+  assert.equal(win.scrollY, 1700);
+  change(detail, 'PUSH');
+  change({ ...catalog, key: 'other', search: '?sida=3', state: { restoreRecipeList: catalog } }, 'PUSH');
+  assert.equal(win.scrollY, 0);
+});
+
 test('Omladdning återställer samma historikpost när innehållet har vuxit', (t) => {
   const details = location('/recept/carbonara', 'detail');
   const key = JSON.stringify(['detail', '/recept/carbonara', '', '']);
