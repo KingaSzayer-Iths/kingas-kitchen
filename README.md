@@ -425,7 +425,41 @@ Implementationen och den manuella verifieringen är godkända den 27 december 20
 
 Transparens och EXIF-rotation verifierades automatiserat med syntetiska bilder i Chrome. Den manuella verifieringen omfattar det godkända användarflödet och de angivna skärmstorlekarna. Den isolerade Admin-miljön använde syntetisk administratör, syntetiskt recept och spärrade produktionsanslutningar. Port 5174, separat Vite-cache och tillfälliga webbläsarprofiler är avvecklade. Servern på port 5173 är bevarad.
 
-Inför 3D.3 kan den redan optimerade WebP-blobben från `useRecipeImageDraft` skickas till den verifierade `upload-recipe-image`-funktionen vid uttrycklig sparning. Återanvänd `recipeImageOptimization.ts`, befintlig formulärvalidering och 3D.1:s oförändrade WebP-parser. Integrera sparresultat och felhantering separat; en lokal förhandsgranskningsadress får aldrig sparas som receptets bildadress. I 3D.2 spärras sparning så länge ett lokalt bildval är aktivt, och ångrat bildval återställer möjligheten att spara befintlig bildadress. Ingen uppladdning eller produktionsändring genomfördes. Lokal Git-checkpoint inväntar godkännande.
+Inför 3D.3 kan den redan optimerade WebP-blobben från `useRecipeImageDraft` skickas till den verifierade `upload-recipe-image`-funktionen vid uttrycklig sparning. Återanvänd `recipeImageOptimization.ts`, befintlig formulärvalidering och 3D.1:s oförändrade WebP-parser. Integrera sparresultat och felhantering separat; en lokal förhandsgranskningsadress får aldrig sparas som receptets bildadress. I 3D.2 spärrades sparning så länge ett lokalt bildval var aktivt, och ångrat bildval återställde möjligheten att spara befintlig bildadress. Ingen uppladdning eller produktionsändring genomfördes i 3D.2. Lokal Git-checkpoint och push slutgodkändes på `84bff97`.
+
+## Etapp 3D.3 – Uppladdning och receptsparning
+
+Implementationen, isolerad verifiering och avgränsad funktionell produktionsverifiering är slutgodkända den 28 december 2026. Administratören använder den befintliga sparknappen för hela receptet. Formulärvalidering, färsk recept- och källkontroll samt eventuell dubblettkontroll föregår uppladdning. Den färdigoptimerade WebP-blobben skickas i ett avgränsat anrop till den befintliga `upload-recipe-image` med administratörens session och publishable key. Serverns bekräftade UUID-sökväg, publika bildadress, storlek och dimensioner kontrolleras innan befintligt RPC används. Lokal objekt-URL sparas aldrig som receptets bildadress. Vid nytt bildval kontrolleras hela det sparade receptet och relevant privat källa genom en efterföljande kontrollhämtning.
+
+- Formulärinnehåll och lokal bildförhandsgranskning bevaras vid fel. En bekräftad uppladdning återanvänds endast för samma oförändrade blob och dimensioner. Osäker uppladdning upprepas aldrig automatiskt; en osäker receptskrivning spärrar vidare skrivning tills resultatet kontrollerats. Vid osäker CREATE används samma recept-ID och skapandetid vid ett uttryckligt tillåtet nytt försök. Hela det förväntade receptinnehållet, inklusive taggar, bildreferens och relevant privat receptkälla, jämförs vid kontrollhämtning. Samtliga bild- och formulärkontroller behåller sin godkända design, och svenska statusmeddelanden visas under de olika sparfaserna.
+- Befintligt lokalt skrivlås och valfria Web Locks skyddar samtidiga sparningar där stödet finns. Färsk recept- och källkontroll upptäcker observerade konflikter före skrivning. RPC saknar atomisk villkorad versionskontroll; redigeringar från olika origin, webbläsare eller enheter kan fortfarande konkurrera mellan kontroll och skrivning. Ingen fysisk bildrensning genomförs i 3D.3.
+
+| Verifiering | Godkänt resultat |
+| --- | --- |
+| Nya automatiserade sparflödestester | 23/23, inklusive säker uppladdning, felhantering, samma-bild-återanvändning, fullständig kontrollhämtning, privat källa och samtidighet. |
+| Befintliga relevanta regressionstester | 75/75, inklusive 9/9 bildoptimeringstester. |
+| Funktionella Chrome-kontroller | 8/8 med lokalt simulerade API-svar, inklusive sparning, återöppning, avvisad RPC, återanvändning av uppladdad bild och osäkert RPC-svar. |
+| Manuella isolerade kontroller | 7/7, inklusive CREATE, UPDATE, sparning utan nytt bildval, felhantering, osäkert sparresultat samt mobil, iPad, laptop och tangentbordsnavigering. |
+| Tekniska kontroller | TypeScript, Vite-build och whitespace godkända. Oxlint 0 fel och 8 befintliga varningar; befintlig Vite-paketstorleksvarning. |
+| Funktionell produktionsverifiering | Exakt en WebP-uppladdning, CREATE och UPDATE med HTTP 200. UPDATE av beskrivning bevarade bildreferensen och utförde ingen ytterligare bilduppladdning. |
+| Identitetskontroller och avveckling av testrecept | SQL94 och SQL94A godkända efter korrigering av felskrivet recept-ID. DELETE gav HTTP 200 med exakt verifierat ID. |
+| Slutlig receptintegritet | SQL88 13/13, 15 ursprungliga recept, 6 privata källor och båda tidigare SHA-256-fingeravtrycken oförändrade. |
+
+### Registrerat syntetiskt bildobjekt inför 3D.4
+
+| Egenskap | Registrerat värde |
+| --- | --- |
+| Testreceptets ID (borttaget) | `c2f5e98b-c92b-43a0-9ef0-c31eb3b0d8c5` |
+| Storage-ID | `1267aaac-2fe8-41e2-8b58-0dd144c194c1` |
+| Bucket | `recipe-images` |
+| Objektsökväg | `recipes/b9324b77-2f55-4c60-a2ef-2dcc8b423012.webp` |
+| Storlek | 82 byte |
+| Dimensioner | 2 × 2 px |
+| MIME-typ | `image/webp` |
+
+SQL94 identifierade exakt ett objekt i bucketen och en receptreferens före receptets borttagning. SQL94A verifierade korrekt recept-ID, titel och frånvaro av privat källa efter att en felaktig bokstav i SQL94:s recept-ID korrigerats. Det identifierade testreceptet har därefter raderats och SQL88 bekräftar bevarade ursprungliga data. Bildobjektet behålls avsiktligt. Aktuell objektidentitet och referensstatus kontrolleras på nytt inför eventuell godkänd fysisk rensning i 3D.4. Bildbyte med ny uppladdning, negativa fall och osäkra RPC-resultat är verifierade i isolerad miljö. Produktionsverifieringen omfattar CREATE med ny bild och UPDATE utan nytt bildval.
+
+Den temporära isolerade testmiljön på port 5174, separat Vite-cache, testskript och webbläsarprofil är avvecklade. Port 5173 är verifierat bevarad. Servervalideringen från 3D.1 och produktionspolicyerna är oförändrade. Inga nya beroenden eller fysisk bildborttagning. Lokal Git-checkpoint inväntar godkännande. Nästa separata UX-paket är Tillbaka till receptlistan på den publika receptdetaljsidan, före 3D.4.
 
 ### Starta lokalt med receptimport
 ```bash
