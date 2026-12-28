@@ -1,8 +1,9 @@
 import { Component } from 'react';
 import { useLocation, useNavigationType, type Location, type NavigationType } from 'react-router-dom';
 import { scrollPageTo } from '../../utils/pageScroll';
+import { getRecipeReturnScrollLocation } from '../../utils/recipeReturnNavigation';
 
-type ScrollLocation = Pick<Location, 'key' | 'pathname' | 'search' | 'hash'>;
+type ScrollLocation = Pick<Location, 'key' | 'pathname' | 'search' | 'hash'> & { state?: unknown };
 type Props = { location: ScrollLocation; navigationType: NavigationType };
 
 const STORAGE_KEY = 'kingas-kitchen:page-scroll';
@@ -58,7 +59,10 @@ export class ScrollController extends Component<Props, never, number | null> {
     this.remember(previous, snapshot);
 
     const { location, navigationType } = this.props;
-    const saved = navigationType === 'POP' ? this.positions.get(entryKey(location)) : undefined;
+    // Om historikåtergång inte kan verifieras används en vanlig länk med listans sparade position.
+    const returnLocation = navigationType === 'PUSH' ? getRecipeReturnScrollLocation({ ...location, state: location.state }) : undefined;
+    const saved = navigationType === 'POP' ? this.positions.get(entryKey(location))
+      : returnLocation ? this.positions.get(entryKey(returnLocation)) : undefined;
     if (saved !== undefined) {
       this.restore(saved);
     } else if (location.pathname !== previous.pathname && !location.hash) {

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useRecipes } from '../../context/RecipeContext';
 import type { Recipe } from '../../types/recipe';
 import { searchRecipes } from '../../utils/recipeSearch';
 import { buildRecipeCatalogHref } from '../../utils/recipeSearchParams';
+import { createRecipeReturnState } from '../../utils/recipeReturnNavigation';
 import { getRecipeFetchStatus } from '../../utils/recipeFetchStatus';
 import { sortCatalogRecipes } from '../../utils/sorting';
 import { getNextOptionIndex, getOptionScrollTop, getSearchMessage } from './searchPopup';
@@ -49,6 +50,7 @@ export default function SearchBar({
   const [openQuery, setOpenQuery] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string>();
   const navigate = useNavigate();
+  const location = useLocation();
   const formRef = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
@@ -168,7 +170,7 @@ export default function SearchBar({
   function selectRecipe(recipe: Recipe) {
     closePopup();
     onSearchEnd?.();
-    navigate(`/recept/${recipe.slug}`);
+    navigate(`/recept/${recipe.slug}`, { state: createRecipeReturnState(location, query) });
     onNavigate?.();
   }
 

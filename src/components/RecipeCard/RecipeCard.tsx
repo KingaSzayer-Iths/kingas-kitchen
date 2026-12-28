@@ -1,12 +1,13 @@
 // src/components/RecipeCard/RecipeCard.tsx
 // Återanvändbart receptkort med bild, betyg, favoritknapp och metadata
 import { useId } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import type { Recipe } from '../../types/recipe';
 import FavoriteButton from '../FavoriteButton/FavoriteButton';
 import Rating from '../Rating/Rating';
 import RecipeImage from '../RecipeImage/RecipeImage';
 import RecipeTags from '../RecipeTags/RecipeTags';
+import { createRecipeReturnState } from '../../utils/recipeReturnNavigation';
 import styles from './RecipeCard.module.css';
 
 interface RecipeCardProps {
@@ -16,10 +17,11 @@ interface RecipeCardProps {
 
 export default function RecipeCard({ recipe, heading: Heading = 'h2' }: RecipeCardProps) {
   const titleId = useId();
+  const location = useLocation();
 
   return (
     <article className={styles.card} aria-labelledby={titleId}>
-      <Link to={`/recept/${recipe.slug}`} className={styles.recipeLink} aria-labelledby={titleId}>
+      <Link to={`/recept/${recipe.slug}`} state={createRecipeReturnState(location)} className={styles.recipeLink} aria-labelledby={titleId}>
         <div className={styles.imageContainer}>
           <RecipeImage
             src={recipe.imageUrl}

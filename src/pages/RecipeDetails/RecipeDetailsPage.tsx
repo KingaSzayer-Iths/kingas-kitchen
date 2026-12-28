@@ -1,11 +1,12 @@
 // src/pages/RecipeDetails/RecipeDetailsPage.tsx
 // Detaljsida för enskilt recept med portionsomräkning, checklista och utskriftsfunktion
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useState, type ReactNode } from 'react';
 import { useRecipes } from '../../context/RecipeContext';
 import { findCategoryByValue } from '../../data/categories';
 import { findOccasionByValue } from '../../data/occasions';
 import { buildRecipeCatalogHref, findSubcategoryFilter } from '../../utils/recipeSearchParams';
+import { canReturnThroughHistory, getRecipeReturnTarget } from '../../utils/recipeReturnNavigation';
 import IngredientList from '../../components/IngredientList/IngredientList';
 import RecipeActions from '../../components/RecipeActions/RecipeActions';
 import CookingSteps from '../../components/CookingSteps/CookingSteps';
@@ -17,6 +18,27 @@ import { getRecipeFetchStatus } from '../../utils/recipeFetchStatus';
 import { getPortionLimits } from '../../utils/recipePortions';
 import type { Recipe } from '../../types/recipe';
 import styles from './RecipeDetailsPage.module.css';
+
+function RecipeBackLink() {
+  const { state } = useLocation();
+  const navigate = useNavigate();
+  const target = getRecipeReturnTarget(state);
+  return (
+    <Link
+      to={target.to}
+      state={target.previous ? { restoreRecipeList: target.previous } : undefined}
+      className={styles.backLink}
+      onClick={event => {
+        if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
+            !canReturnThroughHistory(target, window)) return;
+        event.preventDefault();
+        navigate(-1);
+      }}
+    >
+      <span aria-hidden="true">←</span> {target.label}
+    </Link>
+  );
+}
 
 export default function RecipeDetailsPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -50,17 +72,7 @@ export default function RecipeDetailsPage() {
             {fetchNotice}
           </>
         )}
-        <Link
-          to="/recept"
-          style={{
-            display: 'inline-block',
-            marginBlockStart: 'var(--space-md)',
-            color: 'var(--color-primary)',
-            fontWeight: 'var(--font-weight-semibold)',
-          }}
-        >
-          ← Tillbaka till alla recept
-        </Link>
+        <RecipeBackLink />
       </div>
     );
   }
@@ -81,26 +93,29 @@ function RecipeContent({ recipe, fetchNotice }: { recipe: Recipe; fetchNotice: R
   return (
     <article className={`container ${styles.page}`} data-print-recipe>
       {/* Brödsmulor (Breadcrumbs) */}
-      <nav aria-label="Brödsmulor" className={styles.breadcrumbs}>
-        <Link to="/" className={styles.breadcrumbLink}>
-          Hem
-        </Link>
-        <span aria-hidden="true">/</span>
-        <Link to="/recept" className={styles.breadcrumbLink}>
-          Alla recept
-        </Link>
-        <span aria-hidden="true">/</span>
-        <Link
-          to={buildRecipeCatalogHref({ category: recipe.category })}
-          className={styles.breadcrumbLink}
-        >
-          {recipe.category}
-        </Link>
-        <span aria-hidden="true">/</span>
-        <span className={styles.breadcrumbCurrent} aria-current="page">
-          {recipe.title}
-        </span>
-      </nav>
+      <div className={styles.navigationRow}>
+        <nav aria-label="Brödsmulor" className={styles.breadcrumbs}>
+          <Link to="/" className={styles.breadcrumbLink}>
+            Hem
+          </Link>
+          <span aria-hidden="true">/</span>
+          <Link to="/recept" className={styles.breadcrumbLink}>
+            Alla recept
+          </Link>
+          <span aria-hidden="true">/</span>
+          <Link
+            to={buildRecipeCatalogHref({ category: recipe.category })}
+            className={styles.breadcrumbLink}
+          >
+            {recipe.category}
+          </Link>
+          <span aria-hidden="true">/</span>
+          <span className={styles.breadcrumbCurrent} aria-current="page">
+            {recipe.title}
+          </span>
+        </nav>
+        <RecipeBackLink />
+      </div>
 
       {fetchNotice}
 
