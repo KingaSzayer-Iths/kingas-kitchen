@@ -12,6 +12,7 @@ import type { RecipeSourcesState } from '../../pages/Admin/recipeSources';
 import { containsPrivateRecipeUrl, getRecipeTagChanges, prepareRecipeForm, type IngredientInput, type RecipeFormIssue, type RecipeFormValues } from './recipeFormData';
 import RecipeImagePicker from './RecipeImagePicker';
 import { useRecipeImageDraft } from './useRecipeImageDraft';
+import type { OptimizedRecipeImage } from '../../utils/recipeImageOptimization';
 import styles from './RecipeForm.module.css';
 
 interface RecipeFormProps {
@@ -21,11 +22,12 @@ interface RecipeFormProps {
   requestedUrl?: string;
   suggestedTagIds?: readonly RecipeTagId[];
   onRetrySources: () => void;
-  onSubmit: (recipeData: RecipeWriteData, acknowledgedTitle?: string) => Promise<RecipeFormIssue[]>;
+  onSubmit: (recipeData: RecipeWriteData, acknowledgedTitle?: string, image?: OptimizedRecipeImage) => Promise<RecipeFormIssue[]>;
   onDirtyChange: (dirty: boolean) => void;
   onCancel: () => void;
   isSubmitting?: boolean;
   saveBlocked?: boolean;
+  saveStatus?: string;
 }
 
 export default function RecipeForm({
@@ -40,6 +42,7 @@ export default function RecipeForm({
   onCancel,
   isSubmitting = false,
   saveBlocked = false,
+  saveStatus = '',
 }: RecipeFormProps) {
   // Endast befintliga sparade recept har id; importerade utkast behandlas som nya recept
   const isEditing = Boolean(initialData?.id);
@@ -75,7 +78,7 @@ export default function RecipeForm({
   );
   const [imageAlt, setImageAlt] = useState(initialData?.imageAlt || '');
   const imageDraft = useRecipeImageDraft();
-  const imageSaveBlocked = Boolean(imageDraft.image || imageDraft.processing);
+  const hasImageDraft = Boolean(imageDraft.image || imageDraft.processing);
   const [isFeatured, setIsFeatured] = useState(initialData?.isFeatured || false);
   const [servingTips, setServingTips] = useState(initialData?.servingTips || '');
 
@@ -120,7 +123,7 @@ export default function RecipeForm({
   };
   const snapshot = JSON.stringify(values);
   const [initialSnapshot] = useState(snapshot);
-  const dirty = snapshot !== initialSnapshot || imageSaveBlocked;
+  const dirty = snapshot !== initialSnapshot || hasImageDraft;
   const duplicates = findRecipeDuplicates(
     values, recipes, loadedSources, initialData?.id
   );
@@ -236,10 +239,12 @@ export default function RecipeForm({
   // Formulärvalidering och submit
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (submitLock.current || isSubmitting || saveBlocked || imageDraft.hasPendingImage()) return;
+    if (submitLock.current || isSubmitting || saveBlocked || imageDraft.isProcessing()) return;
     submitLock.current = true;
+    const chosenImage = imageDraft.getImage();
     try {
       const prepared = prepareRecipeForm(values, {
+        hasLocalImage: Boolean(chosenImage),
         privateUrls: draftUrls,
         savedIngredientIds: isEditing ? new Set(initialData?.ingredients?.map((row) => row.id)) : undefined,
         savedInstructionIndexes: new Set(instructionRows.flatMap((row, index) => row.saved ? [index] : [])),
@@ -256,7 +261,7 @@ export default function RecipeForm({
         return;
       }
       setErrors([]);
-      const issues = await onSubmit(prepared.data, acknowledgedTitle);
+      const issues = await onSubmit(prepared.data, acknowledgedTitle, chosenImage ?? undefined);
       if (active.current) setErrors(issues);
     } catch {
       if (active.current) setErrors([{ message: 'Ett oväntat fel uppstod när receptet skulle sparas. Försök igen.' }]);
@@ -296,7 +301,7 @@ export default function RecipeForm({
           </ul>
         </div>
       )}
-      <fieldset className={styles.formFields} disabled={isSubmitting} aria-label="Receptuppgifter">
+      <fieldset className={styles.formFields} disabled={isSubmitting || saveBlocked} aria-label="Receptuppgifter">
 
         {/* Grundinformation */}
         <section className={styles.section}>
@@ -369,7 +374,7 @@ export default function RecipeForm({
                 {...fieldError('imageUrl')}
                 onChange={(e) => setImageUrl(e.target.value)}
                 placeholder="https://images.unsplash.com/..."
-                disabled={imageSaveBlocked}
+                disabled={hasImageDraft}
                 required
               />
             </div>
@@ -786,6 +791,7 @@ export default function RecipeForm({
         )}
       </fieldset>
 
+      <p role="status" aria-atomic="true" className={saveStatus ? styles.helpText : 'visually-hidden'}>{saveStatus}</p>
       {/* Knappar */}
       <div className={styles.formActions}>
         <button
@@ -803,7 +809,7 @@ export default function RecipeForm({
         <button
           type="submit"
           className={styles.submitBtn}
-          disabled={isSubmitting || saveBlocked || imageSaveBlocked}
+          disabled={isSubmitting || saveBlocked || imageDraft.processing}
           aria-busy={isSubmitting}
         >
           {isSubmitting ? 'Sparar...' : isEditing ? 'Spara ändringar' : 'Skapa recept'}

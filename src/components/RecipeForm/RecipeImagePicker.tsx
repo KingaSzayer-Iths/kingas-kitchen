@@ -59,9 +59,6 @@ export default function RecipeImagePicker({ draft, imageAlt }: RecipeImagePicker
           </dl>
         </div>
       )}
-      {(image || processing) && (
-        <p className={styles.helpText}>Bildvalet är lokalt. Ångra bildvalet för att kunna spara receptet med befintlig bildadress.</p>
-      )}
     </div>
   );
 }

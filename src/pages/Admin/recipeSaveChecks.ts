@@ -1,6 +1,7 @@
 import { findRecipeDuplicates, titleAcknowledgement } from '../../utils/recipeImportParser';
 import type { Recipe, RecipeSource, RecipeWriteData } from '../../types/recipe';
 import { checkPublicRecipeFields, type RecipeFormIssue } from '../../components/RecipeForm/recipeFormData';
+import { mapRecipeToRow } from '../../utils/recipeMapper';
 
 export function createRecipeOperationLock() {
   let busy = false;
@@ -13,6 +14,64 @@ export function createRecipeOperationLock() {
     },
     release() { busy = false; },
   };
+}
+
+export async function withRecipeSaveLock<T>(task: () => Promise<T>, busyResult: T): Promise<T> {
+  // Samordna flikar där Web Locks stöds. Det befintliga lokala skrivlåset gäller alltid.
+  if (typeof navigator === 'undefined' || !navigator.locks?.request) return task();
+  return navigator.locks.request('kingas-recipe-save', { ifAvailable: true }, lock => lock ? task() : busyResult);
+}
+
+export interface RecipeSaveExpectation {
+  recipe: Recipe;
+  sourceUrl?: string;
+}
+
+export function getRecipeSourceUrl(sources: RecipeSource[], id: string): string | undefined {
+  return sources.find(source => source.recipeId === id)?.importedFromUrl;
+}
+
+export function buildRecipeSaveExpectation(
+  data: RecipeWriteData, id: string, createdAt: string, sources: RecipeSource[], existing?: Recipe,
+): RecipeSaveExpectation {
+  const { importedFromUrl, ...fields } = data;
+  return {
+    recipe: { ...fields, id, createdAt, tagIds: fields.tagIds ?? existing?.tagIds ?? [] },
+    sourceUrl: importedFromUrl?.trim() || (existing ? getRecipeSourceUrl(sources, id) : undefined),
+  };
+}
+
+function comparableRecipe(recipe: Recipe) {
+  const { createdAt, tagIds, ...fields } = recipe;
+  // PostgreSQL kan returnera mikrosekunder som Date annars avrundar bort.
+  const fraction = createdAt.match(/\.(\d+)(?:Z|[+-]\d{2}(?::?\d{2})?)$/i)?.[1] ?? '';
+  const subMilliseconds = fraction.slice(3).replace(/0+$/, '');
+  return mapRecipeToRow({
+    ...fields,
+    createdAt: new Date(createdAt).toISOString().replace(/Z$/, `${subMilliseconds}Z`),
+    // Databasen normaliserar taggarnas ordning; jämför hela taggmängden.
+    tagIds: [...(tagIds ?? [])].sort(),
+  });
+}
+
+export function sameSavedRecipe(expected: Recipe, actual: Recipe): boolean {
+  try {
+    return JSON.stringify(comparableRecipe(expected)) === JSON.stringify(comparableRecipe(actual));
+  } catch {
+    return false;
+  }
+}
+
+export function checkRecipeSaveResult(
+  expected: RecipeSaveExpectation, recipes: Recipe[] | undefined, sources: RecipeSource[] | undefined,
+): 'match' | 'missing' | 'different' | 'unavailable' {
+  if (!recipes || !sources) return 'unavailable';
+  const rows = recipes.filter(recipe => recipe.id === expected.recipe.id);
+  const references = sources.filter(source => source.recipeId === expected.recipe.id);
+  if (rows.length === 0) return references.length === 0 ? 'missing' : 'different';
+  return rows.length === 1 && sameSavedRecipe(expected.recipe, rows[0]) &&
+    references.length === (expected.sourceUrl === undefined ? 0 : 1) &&
+    references[0]?.importedFromUrl === expected.sourceUrl ? 'match' : 'different';
 }
 
 export function checkRecipeSave(

@@ -39,7 +39,7 @@ interface RecipeContextType {
   getRecipeBySlug: (slug: string) => Recipe | undefined;
   getRecipeById: (id: string) => Recipe | undefined;
   refreshRecipes: () => Promise<Recipe[] | undefined>;
-  addRecipe: (recipeData: RecipeWriteData, id?: string) => Promise<Recipe>;
+  addRecipe: (recipeData: RecipeWriteData, id?: string, createdAt?: string) => Promise<Recipe>;
   updateRecipe: (id: string, recipeData: Partial<RecipeWriteData>) => Promise<Recipe>;
   deleteRecipe: (id: string) => Promise<void>;
 }
@@ -200,7 +200,7 @@ export function RecipeProvider({ children }: { children: ReactNode }) {
 
   // Skapar nytt recept i Supabase och förhindrar dubbletter i listan
   const addRecipe = useCallback(
-    (recipeData: RecipeWriteData, id = generateRecipeId()): Promise<Recipe> => {
+    (recipeData: RecipeWriteData, id = generateRecipeId(), createdAt = new Date().toISOString()): Promise<Recipe> => {
       return enqueueMutation(async () => {
         if (!isAdminRef.current) {
           throw new Error('Administratörsbehörighet krävs för att skapa recept.');
@@ -209,7 +209,7 @@ export function RecipeProvider({ children }: { children: ReactNode }) {
         const newRecipe: RecipeWriteInput = {
           ...recipeData,
           id,
-          createdAt: new Date().toISOString(),
+          createdAt,
         };
 
         try {

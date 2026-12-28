@@ -4,8 +4,9 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useRecipes } from '../../context/RecipeContext';
 import { useAuth } from '../../context/AuthContext';
-import { generateRecipeId, shouldResyncAfterWriteError } from '../../context/recipeContextHelpers';
+import { generateRecipeId } from '../../context/recipeContextHelpers';
 import { RecipeServiceError } from '../../services/recipeService';
+import { createRecipeImageUploadCache, RecipeImageUploadError } from '../../services/recipeImageService';
 import RecipeForm from '../../components/RecipeForm/RecipeForm';
 import RecipeImportPanel from '../../components/RecipeImportPanel/RecipeImportPanel';
 import ConfirmDialog from '../../components/ConfirmDialog/ConfirmDialog';
@@ -19,9 +20,11 @@ import type { ImportedRecipeDraft } from '../../utils/recipeImportParser';
 import type { RecipeTagId } from '../../data/tags';
 import type { Recipe, RecipeWriteData } from '../../types/recipe';
 import type { RecipeFormIssue } from '../../components/RecipeForm/recipeFormData';
+import type { OptimizedRecipeImage } from '../../utils/recipeImageOptimization';
 import { scrollPageTo } from '../../utils/pageScroll';
 import { createRecipeSourceLoader, type RecipeSourcesState } from './recipeSources';
-import { checkRecipeSave, checkUncertainCreate, createRecipeOperationLock } from './recipeSaveChecks';
+import { checkRecipeSaveResult, createRecipeOperationLock, withRecipeSaveLock } from './recipeSaveChecks';
+import { runRecipeSave, type PendingRecipeSave } from './recipeSaveWorkflow';
 import { changeAdminRecipeListFilters, createAdminRecipeListState, getAdminRecipeList, reconcileAdminRecipeListPage, type AdminRecipeListState } from './adminRecipeList';
 import styles from './AdminPage.module.css';
 
@@ -68,15 +71,16 @@ function AdminRecipes() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const [uncertainCreate, setUncertainCreate] = useState<{ id: string; confirmed: boolean } | null>(null);
-  const [createWasSaved, setCreateWasSaved] = useState(false);
+  const [pendingSave, setPendingSave] = useState<PendingRecipeSave | null>(null);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  const [saveStatus, setSaveStatus] = useState('');
   const [tableOverflows, setTableOverflows] = useState(false);
   const [sources, setSources] = useState<RecipeSourcesState>({ status: 'loading' });
   const [sourceLoader] = useState(() => createRecipeSourceLoader(setSources));
   const isActive = useRef(false);
   const [operationLock] = useState(createRecipeOperationLock);
-  const createId = useRef<string>(undefined);
+  const createIdentity = useRef<{ id: string; createdAt: string }>(undefined);
+  const [imageUploads] = useState(createRecipeImageUploadCache);
   const feedbackId = useRef(0);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const listStatusRef = useRef<HTMLDivElement>(null);
@@ -160,10 +164,11 @@ function AdminRecipes() {
     setImportedDraft(null);
     setIsDirty(false);
     setConfirmDiscard(false);
-    setUncertainCreate(null);
-    setCreateWasSaved(false);
+    setPendingSave(null);
     setSaveNotice(null);
-    createId.current = undefined;
+    setSaveStatus('');
+    createIdentity.current = undefined;
+    imageUploads.clear();
   };
 
   // Starta redigering av recept
@@ -214,83 +219,93 @@ function AdminRecipes() {
 
   const handleCancelForm = () => {
     if (operationLock.busy) return;
-    if (!createWasSaved && (isDirty || importedDraft)) setConfirmDiscard(true);
+    if (isDirty || importedDraft || pendingSave) setConfirmDiscard(true);
     else closeForm();
   };
 
-  const handleSave = async (data: RecipeWriteData, acknowledgedTitle?: string): Promise<RecipeFormIssue[]> => {
-    if (uncertainCreate || createWasSaved || !operationLock.acquire()) return [];
+  const readSaveSnapshot = async () => {
+    const recipes = await refreshRecipes();
+    const sources = recipes && isActive.current ? await sourceLoader.load() : undefined;
+    return { recipes, sources };
+  };
+
+  const finishSave = (saved: Recipe, isCreate: boolean) => {
+    closeForm(true);
+    showFeedback(
+      isCreate ? `Receptet ”${saved.title}” har skapats!` : `Receptet ”${saved.title}” har uppdaterats!`,
+      SAVE_FEEDBACK_MS,
+    );
+  };
+
+  const handleSave = async (data: RecipeWriteData, acknowledgedTitle?: string, image?: OptimizedRecipeImage): Promise<RecipeFormIssue[]> => {
+    if (pendingSave || !operationLock.acquire()) return [];
     setIsSubmitting(true);
     setSaveNotice(null);
     const editId = editingRecipe?.id;
 
     try {
-      const currentRecipes = await refreshRecipes();
-      if (!isActive.current) return [];
-      if (!currentRecipes) return [{ message: 'Receptlistan kunde inte kontrolleras. Försök igen.' }];
-      if (editId && !currentRecipes.some((recipe) => recipe.id === editId)) {
-        return [{ message: 'Receptet finns inte längre i receptlistan.' }];
-      }
-
-      // Läs privata källor på nytt för just det receptunderlag som ska skickas.
-      const currentSources = await sourceLoader.load();
-      if (!isActive.current) return [];
-      const issues = checkRecipeSave(
-        data, currentRecipes, currentSources, editId, acknowledgedTitle, importedDraft?.data.requestedUrl
-      );
-      if (issues.length > 0) return issues;
-
-      if (!editId && !createId.current) createId.current = generateRecipeId();
-      const saved = editId ? await updateRecipe(editId, data) : await addRecipe(data, createId.current);
-      if (isActive.current) {
-        closeForm(true);
-        showFeedback(
-          editId ? `Receptet ”${saved.title}” har uppdaterats!` : `Receptet ”${saved.title}” har skapats!`,
-          SAVE_FEEDBACK_MS,
-        );
-        if (data.importedFromUrl) void sourceLoader.load();
-      }
-      return [];
+      return await withRecipeSaveLock(async () => {
+        if (!isActive.current) return [];
+        if (!editingRecipe && !createIdentity.current) {
+          createIdentity.current = { id: generateRecipeId(), createdAt: new Date().toISOString() };
+        }
+        const identity = editingRecipe ?? createIdentity.current;
+        if (!identity) return [{ message: 'Receptet kunde inte förberedas. Försök igen.' }];
+        if (!image) imageUploads.clear();
+        const result = await runRecipeSave({
+          data, id: identity.id, createdAt: identity.createdAt, editingRecipe: editingRecipe ?? undefined,
+          image, acknowledgedTitle, requestedUrl: importedDraft?.data.requestedUrl,
+        }, {
+          read: readSaveSnapshot,
+          isActive: () => isActive.current,
+          upload: chosenImage => imageUploads.resolve(chosenImage, () => setSaveStatus('Laddar upp bilden…')),
+          write: finalData => editId ? updateRecipe(editId, finalData) : addRecipe(finalData, identity.id, identity.createdAt),
+          status: setSaveStatus,
+        });
+        if (!isActive.current) return [];
+        if (result.kind === 'issues') return result.issues;
+        if (result.kind === 'saved') {
+          finishSave(result.recipe, !editId);
+          if (!image && data.importedFromUrl) void sourceLoader.load();
+        } else if (result.kind === 'pending') {
+          setPendingSave(result.pending);
+          setSaveNotice('Sparningen kunde inte verifieras. Kontrollera sparningen innan du fortsätter.');
+        }
+        return [];
+      }, [{ message: 'En annan sparning pågår. Försök igen när den är klar.' }]);
     } catch (error) {
       if (!isActive.current) return [];
-      if (!editId && createId.current && shouldResyncAfterWriteError(error)) {
-        setUncertainCreate({
-          id: createId.current,
-          confirmed: error instanceof RecipeServiceError && error.code === 'CONFIRMED_INVALID_RESPONSE',
-        });
-      }
-      const message = error instanceof RecipeServiceError ? error.message : 'Det gick inte att spara receptet. Försök igen.';
+      const message = error instanceof RecipeServiceError || error instanceof RecipeImageUploadError
+        ? error.message : 'Det gick inte att spara receptet. Försök igen.';
       return [{ field: message.includes('(slug)') ? 'slug' : undefined, message }];
     } finally {
       operationLock.release();
-      if (isActive.current) setIsSubmitting(false);
+      if (isActive.current) {
+        setIsSubmitting(false);
+        setSaveStatus('');
+      }
     }
   };
 
-  const handleCheckCreate = async () => {
-    if (!uncertainCreate || !operationLock.acquire()) return;
+  const handleCheckSave = async () => {
+    if (!pendingSave || !operationLock.acquire()) return;
     setIsSubmitting(true);
     setSaveNotice(null);
+    setSaveStatus('Kontrollerar sparningen…');
     try {
-      const currentRecipes = await refreshRecipes();
+      const snapshot = await readSaveSnapshot();
       if (!isActive.current) return;
-      const result = checkUncertainCreate(uncertainCreate, currentRecipes);
-      if (result === 'unavailable') {
-        setSaveNotice('Receptlistan kunde inte kontrolleras. Försök kontrollera sparningen igen.');
-        return;
-      }
-      if (result === 'found') {
-        returnTarget.current = { recipeId: uncertainCreate.id };
-        setUncertainCreate(null);
-        setCreateWasSaved(true);
-        setSaveNotice('Receptet finns i databasen. Gå tillbaka till listan för att redigera det sparade receptet.');
-        void sourceLoader.load();
-      } else if (result === 'confirmed-missing') {
-        setSaveNotice('Sparningen bekräftades, men receptet kunde inte hittas. Kontrollera sparningen igen.');
-      } else {
-        // Ett uttryckligt nytt försök använder samma ID som den osäkra skrivningen.
-        setUncertainCreate(null);
+      const result = checkRecipeSaveResult(pendingSave.expected, snapshot.recipes, snapshot.sources);
+      if (result === 'match') {
+        finishSave(pendingSave.expected.recipe, pendingSave.isCreate);
+      } else if (result === 'missing' && pendingSave.isCreate && !pendingSave.confirmed) {
+        // Ett uttryckligt nytt försök använder samma recept-ID, tidpunkt och eventuellt uppladdad bild.
+        setPendingSave(null);
         setSaveNotice('Receptet hittades inte. Du kan välja Skapa recept för att försöka igen.');
+      } else if (result === 'unavailable') {
+        setSaveNotice('Receptuppgifterna kunde inte kontrolleras. Försök kontrollera sparningen igen.');
+      } else {
+        setSaveNotice('Det sparade receptet kunde inte bekräftas med de förväntade uppgifterna. Kontrollera igen eller öppna det aktuella receptet från listan.');
       }
     } catch {
       if (isActive.current) {
@@ -298,7 +313,10 @@ function AdminRecipes() {
       }
     } finally {
       operationLock.release();
-      if (isActive.current) setIsSubmitting(false);
+      if (isActive.current) {
+        setIsSubmitting(false);
+        setSaveStatus('');
+      }
     }
   };
 
@@ -432,8 +450,8 @@ function AdminRecipes() {
           )}
 
           {saveNotice && <p className={styles.warningBanner} role="status">{saveNotice}</p>}
-          {uncertainCreate && (
-            <Button type="button" onClick={() => void handleCheckCreate()} disabled={isSubmitting}>
+          {pendingSave && (
+            <Button type="button" onClick={() => void handleCheckSave()} disabled={isSubmitting}>
               {isSubmitting ? 'Kontrollerar sparningen…' : 'Kontrollera sparningen'}
             </Button>
           )}
@@ -449,7 +467,8 @@ function AdminRecipes() {
             onDirtyChange={setIsDirty}
             onCancel={handleCancelForm}
             isSubmitting={isSubmitting}
-            saveBlocked={Boolean(uncertainCreate) || createWasSaved}
+            saveStatus={saveStatus}
+            saveBlocked={Boolean(pendingSave)}
           />
         </section>
       )}
@@ -459,6 +478,12 @@ function AdminRecipes() {
           <h2 id="form-heading" className={styles.formHeading}>
             Redigera "{editingRecipe.title}"
           </h2>
+          {saveNotice && <p className={styles.warningBanner} role="status">{saveNotice}</p>}
+          {pendingSave && (
+            <Button type="button" onClick={() => void handleCheckSave()} disabled={isSubmitting}>
+              {isSubmitting ? 'Kontrollerar sparningen…' : 'Kontrollera sparningen'}
+            </Button>
+          )}
           <RecipeForm
             key={editingRecipe.id}
             initialData={editingRecipe}
@@ -469,6 +494,8 @@ function AdminRecipes() {
             onDirtyChange={setIsDirty}
             onCancel={handleCancelForm}
             isSubmitting={isSubmitting}
+            saveStatus={saveStatus}
+            saveBlocked={Boolean(pendingSave)}
           />
         </section>
       )}

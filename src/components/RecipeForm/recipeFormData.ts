@@ -82,6 +82,7 @@ export function prepareRecipeForm(
     savedIngredientIds?: ReadonlySet<string>;
     savedInstructionIndexes?: ReadonlySet<number>;
     existingClassification?: RecipeClassification;
+    hasLocalImage?: boolean;
   } = {}
 ): { data: RecipeWriteData; issues?: never } | { data?: never; issues: RecipeFormIssue[] } {
   const issues: RecipeFormIssue[] = [];
@@ -112,7 +113,7 @@ export function prepareRecipeForm(
     title: values.title.trim(),
     slug: values.slug,
     description: values.description.trim(),
-    imageUrl: values.imageUrl.trim(),
+    imageUrl: options.hasLocalImage ? '' : values.imageUrl.trim(),
     imageAlt: values.imageAlt.trim() || values.title.trim(),
     prepTimeMinutes,
     cookTimeMinutes,
@@ -126,7 +127,8 @@ export function prepareRecipeForm(
 
   issues.push(...checkPublicRecipeFields(data, options.privateUrls ?? []));
   try {
-    validateRecipeWriteData(data, options.existingClassification);
+    // Bildadressen tillkommer efter uppladdning. Skrivtjänsten validerar alltid den slutliga adressen.
+    validateRecipeWriteData(data, options.existingClassification, options.hasLocalImage);
     return issues.length > 0 ? { issues } : { data };
   } catch (error) {
     if (!(error instanceof RecipeValidationError)) throw error;

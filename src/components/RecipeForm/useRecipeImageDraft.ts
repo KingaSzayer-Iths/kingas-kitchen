@@ -55,5 +55,5 @@ export function useRecipeImageDraft() {
     currentImage.current = null;
   }, []);
 
-  return { image, processing, error, choose, clear, hasPendingImage: () => Boolean(currentImage.current || currentRequest.current) };
+  return { image, processing, error, choose, clear, isProcessing: () => Boolean(currentRequest.current), getImage: () => currentImage.current };
 }

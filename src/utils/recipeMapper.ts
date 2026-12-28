@@ -366,6 +366,7 @@ export function isValidRecipeImageUrl(value: string): boolean {
 export function validateRecipeWriteData(
   recipe: Omit<RecipeWriteData, 'category'> & { category: string },
   existing?: RecipeClassification,
+  awaitingImageUpload = false,
 ): asserts recipe is RecipeWriteData {
   if (!isPlainObject(recipe)) {
     throw new RecipeValidationError('Receptdata saknas eller har fel format.');
@@ -380,7 +381,8 @@ export function validateRecipeWriteData(
   if (typeof recipe.description !== 'string' || !recipe.description.trim()) {
     throw new RecipeValidationError('Receptet måste ha en beskrivning.', 'description');
   }
-  if (typeof recipe.imageUrl !== 'string' || !isValidRecipeImageUrl(recipe.imageUrl.trim())) {
+  if (typeof recipe.imageUrl !== 'string' ||
+      !(awaitingImageUpload && recipe.imageUrl === '') && !isValidRecipeImageUrl(recipe.imageUrl.trim())) {
     throw new RecipeValidationError('Ange en relativ bildsökväg eller en giltig HTTP- eller HTTPS-adress.', 'imageUrl');
   }
   if (typeof recipe.imageAlt !== 'string') {
