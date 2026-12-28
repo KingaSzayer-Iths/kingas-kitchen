@@ -22,6 +22,10 @@ before(async () => {
   };
   server = await createServer({
     configFile: false, envDir: false, appType: 'custom', logLevel: 'silent',
+    define: {
+      'import.meta.env.VITE_SUPABASE_URL': JSON.stringify('https://admin-list.supabase.invalid'),
+      'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': JSON.stringify('synthetic-publishable-key'),
+    },
     server: { middlewareMode: true, ws: false, watch: null },
     optimizeDeps: { noDiscovery: true },
     plugins: [{
