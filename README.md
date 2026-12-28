@@ -459,7 +459,26 @@ Implementationen, isolerad verifiering och avgränsad funktionell produktionsver
 
 SQL94 identifierade exakt ett objekt i bucketen och en receptreferens före receptets borttagning. SQL94A verifierade korrekt recept-ID, titel och frånvaro av privat källa efter att en felaktig bokstav i SQL94:s recept-ID korrigerats. Det identifierade testreceptet har därefter raderats och SQL88 bekräftar bevarade ursprungliga data. Bildobjektet behålls avsiktligt. Aktuell objektidentitet och referensstatus kontrolleras på nytt inför eventuell godkänd fysisk rensning i 3D.4. Bildbyte med ny uppladdning, negativa fall och osäkra RPC-resultat är verifierade i isolerad miljö. Produktionsverifieringen omfattar CREATE med ny bild och UPDATE utan nytt bildval.
 
-Den temporära isolerade testmiljön på port 5174, separat Vite-cache, testskript och webbläsarprofil är avvecklade. Port 5173 är verifierat bevarad. Servervalideringen från 3D.1 och produktionspolicyerna är oförändrade. Inga nya beroenden eller fysisk bildborttagning. Lokal Git-checkpoint inväntar godkännande. Nästa separata UX-paket är Tillbaka till receptlistan på den publika receptdetaljsidan, före 3D.4.
+Den temporära isolerade testmiljön på port 5174, separat Vite-cache, testskript och webbläsarprofil är avvecklade. Port 5173 är verifierat bevarad. Servervalideringen från 3D.1 och produktionspolicyerna är oförändrade. Inga nya beroenden eller fysisk bildborttagning. Lokal Git-checkpoint och push slutgodkändes på `184574e`.
+
+## Tillbaka till receptlistan – verifierad UX-förbättring
+
+Det separata UX-paketet mellan 3D.3 och 3D.4 är manuellt och automatiserat verifierat den 28 december 2026. Receptdetaljsidan har en semantisk tillbaka-länk med vänsterpil, diskret lila accentfärg, synligt fokus och samma uppträdande som motsvarande Admin-navigering. Länken ligger till höger om brödsmulorna på laptop och iPad när utrymmet räcker, och på en egen högerjusterad rad på mobil. Recepttitel, beskrivning, receptåtgärder och utskriftslayout bevaras; tillbaka-länken döljs vid utskrift.
+
+- Återgång till katalogen bevarar hela URL-baserade recepturvalet med sökning, kategori, underkategori, tillfälle, svårighetsgrad, taggar, sortering, sidstorlek och sidnummer. Favoritlistan har länktexten Tillbaka till favoriter. Startsidan och direktbesök leder till Alla recept; globala sökförslag utanför katalogen leder till sökningens recepturval. Kategori- och tillfällesingångar via katalogen återställer motsvarande filtrerade urval.
+- [Navigeringshjälpen](src/utils/recipeReturnNavigation.ts) kontrollerar att återgångsmålet är en tillåten intern receptlista. Webbläsarhistoriken används när föregående adress kan verifieras via Navigation API. I webbläsare där adressen inte kan verifieras används en säker intern länk och befintlig scrollåterställning med tidigare historiknyckel när positionen finns tillgänglig. Inga nya lagringsnycklar, API-anrop eller beroenden. Delningsfunktion och receptets direkta URL bevaras.
+
+| Verifiering | Godkänt resultat |
+| --- | --- |
+| Riktade automatiserade tester | 98/98, inklusive fyra tillkommande kontroller av återgångsmål och scrollåterställning. |
+| Funktionella Chrome-kontroller | 11/11, inklusive fullständig katalog-URL, sida 2, återställd historikpost och scrollposition, favoritlista, startsida, global sökning och direktbesök. |
+| Responsiva placeringskontroller och utskrift | 3/3 automatiserade placeringskontroller vid 1440, 768 och 375 px samt verifierat dold länk vid utskrift. |
+| Manuella kontroller | 6/6, inklusive bevarat recepturval och scrollning, responsiv placering på laptop, iPad Mini och iPhone SE, favoritlista, direktbesök, tangentbordsnavigering och synligt fokus. |
+| Tekniska kontroller | TypeScript, Vite-build och whitespace godkända. Oxlint 0 fel och 8 befintliga varningar; befintlig Vite-paketstorleksvarning. |
+
+**Separat mindre Adminjustering:** Samtliga sex kolumnrubriker Recept, Kategori, Tid, Portioner, Utvalt och Åtgärder vänsterjusteras genom `text-align: start` i `AdminPage.module.css`. Befintlig gemensam cellpadding, kolumnbredder, radavstånd, knappar och horisontell scroll bevaras. Visuellt godkänd och whitespacekontrollerad efter de automatiserade kontrollerna av tillbaka-länken. Justeringen ingår i en egen commit.
+
+Den isolerade testmiljön med 200 syntetiska recept på port 5174, separat Vite-cache, testskript och tillfälliga webbläsarprofiler är avvecklad. Port 5173 är verifierat bevarad. Ingen produktionskontroll eller produktionsändring genomfördes. Lokal Git-checkpoint inväntar godkännande; därefter planeras 3D.4 separat.
 
 ### Starta lokalt med receptimport
 ```bash
