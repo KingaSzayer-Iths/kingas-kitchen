@@ -288,6 +288,7 @@
 
 .th {
   padding: var(--space-md);
+  text-align: start;
   background-color: var(--color-bg);
   border-block-end: 1px solid var(--color-border);
   color: var(--color-text-muted);
