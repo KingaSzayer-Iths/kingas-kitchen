@@ -505,7 +505,7 @@ Den fortsatta utvecklingen följer den överenskomna arbetsordningen ovan. Befin
 
 ### Etapp 3D – Egna receptbilder och Supabase Storage
 
-Implementationsplanen är godkänd. Utvecklingen genomförs i fem paket med separat godkännande av produktionsändringar.
+Implementationsplanen är godkänd. Utvecklingen genomförs i sex paket med separat godkännande av produktionsändringar.
 
 #### Bildval och lokal bearbetning
 
@@ -532,7 +532,18 @@ Implementationsplanen är godkänd. Utvecklingen genomförs i fem paket med sepa
 2. **3D.2 – Bildval och lokal optimering:** Filval, format- och storleksvalidering, rotation, WebP-konvertering, förhandsgranskning och alt-text i Admin.
 3. **3D.3 – Uppladdning och receptsparning:** Integrera uppladdning med befintliga sparflöden, hantera fel och osäkra svar samt bevara lokala och importerade bilder.
 4. **3D.4 – Bildbyte, borttagning och överblivna bilder:** Verifiera referenser och samtidighet, hantera överblivna objekt och införa säker fysisk radering först efter godkänd lösning.
-5. **3D.5 – Samlad verifiering:** Automatiserade tester, isolerade funktionella tester och responsiv manuell kontroll på mobil, iPad och laptop samt dokumentation och förberedelse inför bildbackuper i Etapp 5.
+5. **3D.4B – Utökade sätt att lägga till receptbilder:** Inklistring från urklipp, knapp för inklistring där webbläsarstöd finns samt dra och släpp, med återanvändning av befintligt bildutkast och säker uppladdning.
+6. **3D.5 – Samlad verifiering:** Automatiserade tester, isolerade funktionella tester och responsiv manuell kontroll på mobil, iPad och laptop samt dokumentation och förberedelse inför bildbackuper i Etapp 5.
+
+#### 3D.4B – Utökade sätt att lägga till receptbilder (planerat)
+
+- Stöd inklistring av kopierade bilder med Ctrl + V på datorn samt inklistring på mobil och surfplatta. Visa en tydlig knapp ”Klistra in bild” där webbläsaren erbjuder stöd. Stöd även dra och släpp på datorn.
+- Bevara den befintliga filväljaren och fältet Bild-URL. Skilj mellan kopierade bilddata och kopierade bildadresser. Befintliga textfält ska fortsatt stödja vanlig inklistring av text, utan att bildhanteringen tar över textens inklistring.
+- Låt bilddata från urklipp och dra och släpp gå genom befintlig bildvalidering, lokal WebP-optimering, förhandsgranskning och hantering av bildutkast, med samma formatkrav, storleks- och dimensionsgränser samt säkerhetsregler som bildval från fil. Återanvänd befintlig arkitektur för att byta eller ångra bildval.
+- Ladda upp bilden först när hela receptet sparas genom befintlig sparknapp och servervaliderad uppladdning. Inklistrade bilddata ska lagras i den egna Supabase Storage-bucketen `recipe-images` med en unik bild-URL. Kopierade bildadresser hanteras genom befintligt Bild-URL-flöde.
+- Ge tydlig svensk återkoppling vid ogiltiga bilder, nekad urklippsbehörighet, misslyckad bearbetning eller begränsat webbläsarstöd. Följ projektets tillgänglighets- och responsivitetsprinciper, med tydliga kontroller och tangentbordsstöd.
+- Inför implementationen ska aktuellt webbläsarstöd, behörighetskrav och begränsningar undersökas, framför allt för iOS/Safari och Android/Chrome. Verifiera vilka bildformat och typer av urklippsdata respektive plattform faktiskt tillhandahåller och skilj mellan händelsebaserad inklistring och uttrycklig läsning från urklipp. Behåll filväljaren som fungerande reservväg när stöd saknas.
+- Implementation och verifiering av 3D.4B planeras separat efter avslutad 3D.4 och före 3D.5.
 
 #### Verifieringsresultat 3D.1 – Storage och säkerhet
 
