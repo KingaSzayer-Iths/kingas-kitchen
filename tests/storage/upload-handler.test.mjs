@@ -5,8 +5,8 @@ import test from 'node:test';
 import { createUploadHandler } from '../../supabase/functions/upload-recipe-image/handler.ts';
 
 const fixtures = process.env.KINGAS_IMAGE_FIXTURES;
-assert.ok(fixtures, 'Specify the isolated synthetic fixtures directory');
-const valid = readFileSync(join(fixtures, 'small.bin'));
+// HTTP-testet använder en liten syntetisk WebP; verklig avkodning täcks separat.
+const valid = fixtures ? readFileSync(join(fixtures, 'small.bin')) : Buffer.from('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA', 'base64');
 const config = {
   supabaseUrl: 'http://local-test.invalid',
   publishableKey: 'synthetic-public-key',
@@ -15,13 +15,18 @@ const config = {
   allowedOrigins: ['http://localhost:5173'],
 };
 
-function harness({ authResponse, uploadResponse, decodeFailure } = {}) {
+function harness({ authResponse, uploadResponse, decodeFailure, rejectAction } = {}) {
   const calls = [];
   const implementation = createUploadHandler(config, {
     fetch: async (url, options) => {
       calls.push({ url, options });
       if (url.endsWith('/auth/v1/user')) {
         return authResponse ? authResponse() : Response.json({ id: config.adminUserId, role: 'authenticated' });
+      }
+      if (url.endsWith('/rpc/recipe_image_manage')) {
+        const { p_action } = JSON.parse(options.body);
+        assert.ok(['claim', 'complete_upload'].includes(p_action));
+        return Response.json({ ok: p_action !== rejectAction });
       }
       assert.match(url, /\/storage\/v1\/object\/recipe-images\/recipes\/[0-9a-f-]{36}\.webp$/);
       return uploadResponse ? uploadResponse() : Response.json({ Key: url.split('/object/')[1] });
@@ -95,13 +100,15 @@ test('auth, decode and upload run in order, and upload preserves exact bytes', a
   const { calls, implementation } = harness();
   const response = await implementation(req());
   assert.equal(response.status, 200);
-  assert.equal(calls.length, 3);
+  assert.equal(calls.length, 5);
   assert.ok(calls[0].url.endsWith('/auth/v1/user'));
   assert.equal(calls[1].decode, true);
-  assert.equal(calls[2].options.headers.get('apikey'), config.serverKey);
-  assert.equal(calls[2].options.headers.has('authorization'), false);
-  assert.equal(calls[2].options.headers.get('x-upsert'), 'false');
-  assert.deepEqual(Buffer.from(calls[2].options.body), valid);
+  assert.equal(JSON.parse(calls[2].options.body).p_action, 'claim');
+  assert.equal(calls[3].options.headers.get('apikey'), config.serverKey);
+  assert.equal(calls[3].options.headers.has('authorization'), false);
+  assert.equal(calls[3].options.headers.get('x-upsert'), 'false');
+  assert.deepEqual(Buffer.from(calls[3].options.body), valid);
+  assert.equal(JSON.parse(calls[4].options.body).p_action, 'complete_upload');
   assert.ok(!JSON.stringify(await response.json()).includes(config.serverKey));
 });
 
@@ -127,7 +134,19 @@ for (const [label, uploadResponse] of [
     const body = await response.text();
     assert.equal(JSON.parse(body).code, 'UPLOAD_UNCONFIRMED');
     assert.ok(!body.includes(config.serverKey));
-    assert.equal(calls.length, 3);
-    assert.equal(calls[2].options.method, 'POST');
+    assert.equal(calls.length, 4);
+    assert.equal(calls[3].options.method, 'POST');
   });
 }
+
+test('a refused path reservation prevents any Storage write', async () => {
+  const { calls, implementation } = harness({ rejectAction: 'claim' });
+  assert.equal((await implementation(req())).status, 502);
+  assert.equal(calls.length, 3);
+});
+
+test('unconfirmed metadata never reports successful upload or retries', async () => {
+  const { calls, implementation } = harness({ rejectAction: 'complete_upload' });
+  assert.equal((await implementation(req())).status, 502);
+  assert.equal(calls.length, 5);
+});

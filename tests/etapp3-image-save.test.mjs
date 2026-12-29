@@ -337,3 +337,26 @@ test('Formuläret har en sparknapp och 3D.2:s tillfälliga sparspärr är ersatt
   assert.match(form, /disabled=\{isSubmitting \|\| saveBlocked \|\| imageDraft.processing\}/);
   assert.doesNotMatch(picker, /Ångra bildvalet för att kunna spara/);
 });
+
+test('Reservbild sparas utan uppladdning och kräver fullständig efterkontroll', async () => {
+  const { RECIPE_IMAGE_PLACEHOLDER, RECIPE_IMAGE_PLACEHOLDER_ALT } = await server.ssrLoadModule('/src/utils/recipeImageReference.ts');
+  const editingRecipe = makeRecipe();
+  const { data } = prepareRecipeForm({ ...fields, imageUrl: RECIPE_IMAGE_PLACEHOLDER, imageAlt: RECIPE_IMAGE_PLACEHOLDER_ALT }, { hasLocalImage: false });
+  assert.ok(data);
+  const success = harness({ editingRecipe, data, chosenImage: null, recipes: [editingRecipe] });
+  assert.equal((await success.run()).kind, 'saved');
+  assert.ok(success.calls.includes('read'));
+  assert.equal(success.calls.includes('upload'), false);
+  const mismatch = harness({ editingRecipe, data, chosenImage: null, recipes: [editingRecipe], afterRecipes: [editingRecipe] });
+  assert.equal((await mismatch.run()).kind, 'pending');
+  assert.equal(mismatch.calls.filter(call => call === 'write').length, 1);
+});
+
+test('Endast den egna kanoniska Storage-adressen identifieras för rensning', async () => {
+  const { getRecipeImagePath, getRecipeImagePublicUrl } = await server.ssrLoadModule('/src/utils/recipeImageReference.ts');
+  assert.equal(getRecipeImagePath(imageUrl, origin), path);
+  assert.equal(getRecipeImagePublicUrl(path), imageUrl);
+  for (const other of ['/images/local.png', 'https://other.invalid/image.webp', `${imageUrl}?query=1`, `${imageUrl}/extra`]) {
+    assert.equal(getRecipeImagePath(other, origin), undefined);
+  }
+});
