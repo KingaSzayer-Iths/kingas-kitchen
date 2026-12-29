@@ -223,7 +223,13 @@
   cursor: not-allowed;
 }
 
-.titleRow .resetButton {
+.imageBackRow {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.titleRow .resetButton,
+.imageBackRow .resetButton {
   min-block-size: var(--space-xl);
   border: none;
   background: none;
@@ -231,7 +237,8 @@
   transition: color var(--transition-fast);
 }
 
-.titleRow .resetButton:hover:not(:disabled) {
+.titleRow .resetButton:hover:not(:disabled),
+.imageBackRow .resetButton:hover:not(:disabled) {
   color: var(--color-primary-hover);
   text-decoration: underline;
 }

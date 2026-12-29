@@ -35,7 +35,7 @@ function serviceUrl(url: string): string {
   return parsed.origin;
 }
 
-function errorResponse(code: string, message: string, status: number, headers: Headers): Response {
+export function errorResponse(code: string, message: string, status: number, headers: Headers): Response {
   return Response.json({ ok: false, code, message }, { status, headers });
 }
 
@@ -68,7 +68,24 @@ async function readBoundedBody(request: Request): Promise<Uint8Array> {
   return bytes.subarray(0, length);
 }
 
-export function createUploadHandler(config: UploadConfig, dependencies: Dependencies) {
+export function serverHeaders(serverKey: string, contentType = 'application/json') {
+  const headers = new Headers({ apikey: serverKey, 'Content-Type': contentType });
+  if (JWT.test(serverKey)) headers.set('Authorization', `Bearer ${serverKey}`);
+  return headers;
+}
+
+export async function imageLifecycleRpc(base: string, serverKey: string, requestFetch: typeof fetch, action: string, payload: Record<string, unknown> = {}) {
+  const response = await requestFetch(`${base}/rest/v1/rpc/recipe_image_manage`, {
+    method: 'POST', headers: serverHeaders(serverKey), body: JSON.stringify({ p_action: action, p_payload: payload }),
+    redirect: 'error', signal: AbortSignal.timeout(15_000),
+  });
+  if (!response.ok) throw new Error('Image lifecycle unavailable');
+  const result: unknown = await response.json();
+  if (!result || typeof result !== 'object' || Array.isArray(result)) throw new Error('Invalid image lifecycle response');
+  return result as Record<string, unknown>;
+}
+
+export function createImageAdminHandler(config: UploadConfig, requestFetch: typeof fetch, action: (request: Request, headers: Headers, base: string) => Promise<Response>, upload = false) {
   const base = serviceUrl(config.supabaseUrl);
   const adminUserId = config.adminUserId.toLowerCase();
   if (!UUID.test(adminUserId) || !config.publishableKey || !config.serverKey || config.publishableKey === config.serverKey || config.allowedOrigins.length === 0) {
@@ -92,12 +109,12 @@ export function createUploadHandler(config: UploadConfig, dependencies: Dependen
     const authorization = request.headers.get('authorization');
     const token = authorization?.match(/^Bearer ([^\s,]+)$/i)?.[1];
     if (!token || token.length > 8192 || !JWT.test(token)) {
-      return errorResponse('UNAUTHORIZED', 'Logga in som administratör för att ladda upp en bild.', 401, headers);
+      return errorResponse('UNAUTHORIZED', upload ? 'Logga in som administratör för att ladda upp en bild.' : 'Logga in som administratör för att hantera receptbilder.', 401, headers);
     }
 
     // Auth verifierar användarens token. Den privilegierade nyckeln används aldrig för identitetskontrollen.
     try {
-      const auth = await dependencies.fetch(`${base}/auth/v1/user`, {
+      const auth = await requestFetch(`${base}/auth/v1/user`, {
         headers: { apikey: config.publishableKey, Authorization: `Bearer ${token}` },
         redirect: 'error', signal: AbortSignal.timeout(10_000),
       });
@@ -110,12 +127,18 @@ export function createUploadHandler(config: UploadConfig, dependencies: Dependen
         return errorResponse('AUTH_UNAVAILABLE', 'Behörigheten kunde inte verifieras. Försök igen senare.', 503, headers);
       }
       if (user.id.toLowerCase() !== adminUserId || user.role !== 'authenticated') {
-        return errorResponse('FORBIDDEN', 'Du har inte behörighet att ladda upp receptbilder.', 403, headers);
+        return errorResponse('FORBIDDEN', upload ? 'Du har inte behörighet att ladda upp receptbilder.' : 'Du har inte behörighet att hantera receptbilder.', 403, headers);
       }
     } catch {
       return errorResponse('AUTH_UNAVAILABLE', 'Behörigheten kunde inte verifieras. Försök igen senare.', 503, headers);
     }
 
+    return action(request, headers, base);
+  };
+}
+
+export function createUploadHandler(config: UploadConfig, dependencies: Dependencies) {
+  return createImageAdminHandler(config, dependencies.fetch, async (request, headers, base) => {
     if (request.headers.get('content-type')?.trim().toLowerCase() !== 'image/webp' ||
         (request.headers.has('content-encoding') && request.headers.get('content-encoding')?.toLowerCase() !== 'identity')) {
       return errorResponse('INVALID_CONTENT_TYPE', 'Välj en optimerad WebP-bild.', 415, headers);
@@ -136,25 +159,25 @@ export function createUploadHandler(config: UploadConfig, dependencies: Dependen
 
     // Endast en ny sökväg i den fasta bucketen får skapas; samma byte sparas utan omkodning.
     const path = `recipes/${crypto.randomUUID()}.webp`;
-    const storageHeaders = new Headers({
-      apikey: config.serverKey,
-      'Content-Type': 'image/webp',
-      'Cache-Control': 'max-age=3600',
-      'x-upsert': 'false',
-    });
-    // Äldre service_role-JWT används i den lokala miljön; ny servernyckel går via apikey.
-    if (JWT.test(config.serverKey)) storageHeaders.set('Authorization', `Bearer ${config.serverKey}`);
+    const storageHeaders = serverHeaders(config.serverKey, 'image/webp');
+    storageHeaders.set('Cache-Control', 'max-age=3600');
+    storageHeaders.set('x-upsert', 'false');
     try {
+      // Registrera sökvägen permanent före första Storage-skrivningen. Den får aldrig återanvändas.
+      const claim = await imageLifecycleRpc(base, config.serverKey, dependencies.fetch, 'claim', { path });
+      if (claim.ok !== true) throw new Error('Image path already registered');
       const uploaded = await dependencies.fetch(`${base}/storage/v1/object/${BUCKET}/${path}`, {
         method: 'POST', headers: storageHeaders, body: bytes, redirect: 'error', signal: AbortSignal.timeout(15_000),
       });
       if (!uploaded.ok) throw new Error('Upload failed');
       const result: { Key?: unknown } | null = await uploaded.json();
       if (result?.Key !== `${BUCKET}/${path}`) throw new Error('Upload response differs');
+      const completed = await imageLifecycleRpc(base, config.serverKey, dependencies.fetch, 'complete_upload', { path, size: bytes.byteLength });
+      if (completed.ok !== true) throw new Error('Storage identity unconfirmed');
       return Response.json({ ok: true, path, imageUrl: `${base}/storage/v1/object/public/${BUCKET}/${path}`, ...dimensions, size: bytes.byteLength }, { status: 200, headers });
     } catch {
       // Vid osäkert sparresultat bevaras bilden för senare kontrollerad referensgranskning.
       return errorResponse('UPLOAD_UNCONFIRMED', 'Bilduppladdningen kunde inte bekräftas. Receptet har inte sparats.', 502, headers);
     }
-  };
+  }, true);
 }

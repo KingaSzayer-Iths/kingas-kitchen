@@ -13,6 +13,7 @@ import { containsPrivateRecipeUrl, getRecipeTagChanges, prepareRecipeForm, type 
 import RecipeImagePicker from './RecipeImagePicker';
 import { useRecipeImageDraft } from './useRecipeImageDraft';
 import type { OptimizedRecipeImage } from '../../utils/recipeImageOptimization';
+import { RECIPE_IMAGE_PLACEHOLDER, RECIPE_IMAGE_PLACEHOLDER_ALT } from '../../utils/recipeImageReference';
 import styles from './RecipeForm.module.css';
 
 interface RecipeFormProps {
@@ -77,6 +78,7 @@ export default function RecipeForm({
       : 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1000&q=80'
   );
   const [imageAlt, setImageAlt] = useState(initialData?.imageAlt || '');
+  const [originalImage] = useState({ url: imageUrl, alt: imageAlt });
   const imageDraft = useRecipeImageDraft();
   const hasImageDraft = Boolean(imageDraft.image || imageDraft.processing);
   const [isFeatured, setIsFeatured] = useState(initialData?.isFeatured || false);
@@ -372,7 +374,10 @@ export default function RecipeForm({
                 className={styles.input}
                 value={imageUrl}
                 {...fieldError('imageUrl')}
-                onChange={(e) => setImageUrl(e.target.value)}
+                onChange={(e) => {
+                  setImageUrl(e.target.value);
+                  if (imageAlt === RECIPE_IMAGE_PLACEHOLDER_ALT && e.target.value !== RECIPE_IMAGE_PLACEHOLDER) setImageAlt('');
+                }}
                 placeholder="https://images.unsplash.com/..."
                 disabled={hasImageDraft}
                 required
@@ -407,7 +412,13 @@ export default function RecipeForm({
               />
             </div>
           )}
-          <RecipeImagePicker draft={imageDraft} imageAlt={imageAlt} />
+          <RecipeImagePicker draft={imageDraft} imageAlt={imageAlt}
+            canRemove={hasImageDraft || imageUrl !== RECIPE_IMAGE_PLACEHOLDER}
+            changed={hasImageDraft || imageUrl !== originalImage.url || imageAlt !== originalImage.alt}
+            onRemove={() => { imageDraft.clear(); setImageUrl(RECIPE_IMAGE_PLACEHOLDER); setImageAlt(RECIPE_IMAGE_PLACEHOLDER_ALT); }}
+            onUndo={() => { imageDraft.clear(); setImageUrl(originalImage.url); setImageAlt(originalImage.alt); }}
+            onImageSelected={() => setImageAlt(current => current === RECIPE_IMAGE_PLACEHOLDER_ALT ? '' : current)}
+          />
         </section>
 
         {/* Kategorier & Tillfällen */}

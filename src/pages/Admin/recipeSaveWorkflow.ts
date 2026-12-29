@@ -93,7 +93,8 @@ export async function runRecipeSave(input: SaveInput, deps: SaveDependencies): P
     const saved = await deps.write(data);
     confirmed = true;
     const matchesResponse = sameSavedRecipe(expected.recipe, saved);
-    if (!input.image && matchesResponse) return { kind: 'saved', recipe: saved };
+    const imageChanged = input.image || (input.editingRecipe && input.editingRecipe.imageUrl !== data.imageUrl);
+    if (!imageChanged && matchesResponse) return { kind: 'saved', recipe: saved };
   } catch (error) {
     // Kända avvisningar får rättas och sparas igen. Övriga skrivresultat måste kontrolleras.
     if (error instanceof RecipeServiceError && !shouldResyncAfterWriteError(error)) throw error;

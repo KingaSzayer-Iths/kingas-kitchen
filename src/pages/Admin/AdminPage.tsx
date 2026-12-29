@@ -7,7 +7,9 @@ import { useAuth } from '../../context/AuthContext';
 import { generateRecipeId } from '../../context/recipeContextHelpers';
 import { RecipeServiceError } from '../../services/recipeService';
 import { createRecipeImageUploadCache, RecipeImageUploadError } from '../../services/recipeImageService';
+import { confirmRecipeImageDetachment } from '../../services/recipeImageManagement';
 import RecipeForm from '../../components/RecipeForm/RecipeForm';
+import RecipeImageManagement from '../../components/RecipeImageManagement/RecipeImageManagement';
 import RecipeImportPanel from '../../components/RecipeImportPanel/RecipeImportPanel';
 import ConfirmDialog from '../../components/ConfirmDialog/ConfirmDialog';
 import Button from '../../components/Button/Button';
@@ -21,6 +23,7 @@ import type { RecipeTagId } from '../../data/tags';
 import type { Recipe, RecipeWriteData } from '../../types/recipe';
 import type { RecipeFormIssue } from '../../components/RecipeForm/recipeFormData';
 import type { OptimizedRecipeImage } from '../../utils/recipeImageOptimization';
+import { getRecipeImagePath } from '../../utils/recipeImageReference';
 import { scrollPageTo } from '../../utils/pageScroll';
 import { createRecipeSourceLoader, type RecipeSourcesState } from './recipeSources';
 import { checkRecipeSaveResult, createRecipeOperationLock, withRecipeSaveLock } from './recipeSaveChecks';
@@ -56,7 +59,7 @@ function AdminRecipes() {
   if (correctedListState !== listState) setListState(correctedListState);
 
   // Vy-tillstånd: 'list' (receptöversikt), 'create' (skapa nytt), 'edit' (redigera) eller 'import'
-  const [view, setView] = useState<'list' | 'create' | 'edit' | 'import'>('list');
+  const [view, setView] = useState<'list' | 'create' | 'edit' | 'import' | 'images'>('list');
   const [editingRecipe, setEditingRecipe] = useState<Recipe | null>(null);
   const [importedDraft, setImportedDraft] = useState<{
     id: string;
@@ -86,7 +89,8 @@ function AdminRecipes() {
   const listStatusRef = useRef<HTMLDivElement>(null);
   const createButton = useRef<HTMLButtonElement>(null);
   const importButton = useRef<HTMLButtonElement>(null);
-  const returnTarget = useRef<'create' | 'import' | { recipeId: string }>('create');
+  const imageManagementButton = useRef<HTMLButtonElement>(null);
+  const returnTarget = useRef<'create' | 'import' | 'images' | { recipeId: string }>('create');
   const focusAfterFormClose = useRef<'saved' | 'opener'>(undefined);
   const restoreListFocus = useCallback(() => (listStatusRef.current ?? createButton.current)?.focus(), []);
   const observeRecipeTable = useCallback((container: HTMLDivElement | null) => {
@@ -103,6 +107,7 @@ function AdminRecipes() {
     const target = returnTarget.current;
     const opener = target === 'import' ? importButton.current
       : target === 'create' ? createButton.current
+      : target === 'images' ? imageManagementButton.current
       : document.getElementById(`admin-edit-${target.recipeId}`);
     (opener ?? listStatusRef.current ?? createButton.current)?.focus();
   }, []);
@@ -229,10 +234,17 @@ function AdminRecipes() {
     return { recipes, sources };
   };
 
-  const finishSave = (saved: Recipe, isCreate: boolean) => {
+  const finishSave = async (saved: Recipe, isCreate: boolean) => {
+    let imageNotice = '';
+    const oldPath = editingRecipe && getRecipeImagePath(editingRecipe.imageUrl);
+    if (oldPath && editingRecipe?.imageUrl !== saved.imageUrl) {
+      try { await confirmRecipeImageDetachment(oldPath, saved.id, saved.imageUrl); }
+      catch { imageNotice = ' Den tidigare bilden behöver granskas i Bildhantering.'; }
+    }
+    if (!isActive.current) return;
     closeForm(true);
     showFeedback(
-      isCreate ? `Receptet ”${saved.title}” har skapats!` : `Receptet ”${saved.title}” har uppdaterats!`,
+      (isCreate ? `Receptet ”${saved.title}” har skapats!` : `Receptet ”${saved.title}” har uppdaterats!`) + imageNotice,
       SAVE_FEEDBACK_MS,
     );
   };
@@ -265,7 +277,7 @@ function AdminRecipes() {
         if (!isActive.current) return [];
         if (result.kind === 'issues') return result.issues;
         if (result.kind === 'saved') {
-          finishSave(result.recipe, !editId);
+          await finishSave(result.recipe, !editId);
           if (!image && data.importedFromUrl) void sourceLoader.load();
         } else if (result.kind === 'pending') {
           setPendingSave(result.pending);
@@ -297,7 +309,7 @@ function AdminRecipes() {
       if (!isActive.current) return;
       const result = checkRecipeSaveResult(pendingSave.expected, snapshot.recipes, snapshot.sources);
       if (result === 'match') {
-        finishSave(pendingSave.expected.recipe, pendingSave.isCreate);
+        await finishSave(pendingSave.expected.recipe, pendingSave.isCreate);
       } else if (result === 'missing' && pendingSave.isCreate && !pendingSave.confirmed) {
         // Ett uttryckligt nytt försök använder samma recept-ID, tidpunkt och eventuellt uppladdad bild.
         setPendingSave(null);
@@ -321,6 +333,18 @@ function AdminRecipes() {
   };
 
   // Bekräfta radering (håller dialogen öppen med felmeddelande om raderingen misslyckas)
+  const confirmDeletedImage = async (recipe: Recipe, currentRecipes?: Recipe[]) => {
+    const path = getRecipeImagePath(recipe.imageUrl);
+    if (!path) return '';
+    try {
+      const recipes = currentRecipes ?? await refreshRecipes();
+      const currentSources = recipes && isActive.current ? await sourceLoader.load() : undefined;
+      if (!recipes || !currentSources || recipes.some(row => row.id === recipe.id) || currentSources.some(source => source.recipeId === recipe.id)) throw new Error('Unconfirmed');
+      await confirmRecipeImageDetachment(path, recipe.id);
+      return '';
+    } catch { return ' Den tidigare bilden behöver granskas i Bildhantering.'; }
+  };
+
   const handleConfirmDelete = async () => {
     if (!deletingRecipe || !operationLock.acquire()) return;
     setIsDeleting(true);
@@ -334,8 +358,10 @@ function AdminRecipes() {
           return;
         }
         if (!currentRecipes.some((recipe) => recipe.id === deletingRecipe.id)) {
+          const imageNotice = await confirmDeletedImage(deletingRecipe, currentRecipes);
+          if (!isActive.current) return;
           setDeletingRecipe(null);
-          showFeedback('Receptet finns inte längre i receptlistan.');
+          showFeedback('Receptet finns inte längre i receptlistan.' + imageNotice);
           void sourceLoader.load();
           return;
         }
@@ -344,8 +370,10 @@ function AdminRecipes() {
       const deletedTitle = deletingRecipe.title;
       await deleteRecipe(deletingRecipe.id);
       if (!isActive.current) return;
+      const imageNotice = await confirmDeletedImage(deletingRecipe);
+      if (!isActive.current) return;
       setDeletingRecipe(null);
-      showFeedback(`Receptet "${deletedTitle}" raderades.`);
+      showFeedback(`Receptet "${deletedTitle}" raderades.` + imageNotice);
       void sourceLoader.load();
     } catch (err) {
       if (isActive.current) setDeleteError(
@@ -501,6 +529,24 @@ function AdminRecipes() {
       )}
 
       {/* Listvy över alla recept */}
+      {view === 'images' && <>
+      <RecipeImageManagement
+        beginOperation={() => {
+          if (!operationLock.acquire()) return false;
+          setIsSubmitting(true);
+          return true;
+        }}
+        endOperation={() => {
+          operationLock.release();
+          if (isActive.current) setIsSubmitting(false);
+        }}
+      />
+      <div className={styles.imageBackRow}>
+        <button type="button" className={styles.resetButton} onClick={handleCancelForm} disabled={isSubmitting}>
+          ← Tillbaka till receptlistan
+        </button>
+      </div>
+      </>}
       {view === 'list' && (
         <>
           <div className={styles.toolbar}>
@@ -512,6 +558,13 @@ function AdminRecipes() {
               <Button ref={importButton} variant="secondary" onClick={handleStartImport}>
                 Importera via länk
               </Button>
+              <Button ref={imageManagementButton} variant="secondary" onClick={() => {
+                if (operationLock.busy) return;
+                returnTarget.current = 'images';
+                resetFormState();
+                setView('images');
+                scrollPageTo(0);
+              }}>Bildhantering</Button>
             </div>
           </div>
 

@@ -4,3 +4,7 @@ project_id = "kingas-recipe-images-install"
 verify_jwt = true
 entrypoint = "./functions/upload-recipe-image/index.ts"
 static_files = ["./functions/upload-recipe-image/vendor/magick.wasm", "./functions/upload-recipe-image/vendor/LICENSE", "./functions/upload-recipe-image/vendor/NOTICE"]
+
+[functions.manage-recipe-images]
+verify_jwt = true
+entrypoint = "./functions/manage-recipe-images/index.ts"

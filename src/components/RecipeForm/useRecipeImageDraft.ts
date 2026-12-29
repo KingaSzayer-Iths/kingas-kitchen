@@ -19,17 +19,19 @@ export function useRecipeImageDraft() {
     setError('');
     try {
       const optimized = await optimizeRecipeImage(file, request.signal);
-      if (request.signal.aborted || currentRequest.current !== request) return;
+      if (request.signal.aborted || currentRequest.current !== request) return false;
       const next = { ...optimized, previewUrl: URL.createObjectURL(optimized.blob) };
       if (currentImage.current) URL.revokeObjectURL(currentImage.current.previewUrl);
       currentImage.current = next;
       setImage(next);
+      return true;
     } catch (failure) {
-      if (request.signal.aborted || currentRequest.current !== request) return;
+      if (request.signal.aborted || currentRequest.current !== request) return false;
       // Exponera enbart egna svenska valideringsmeddelanden, inte webbläsarens interna fel.
       setError(failure instanceof Error && failure.name === 'Error' &&
         /^(Bild|Originalbilden|Animerade bilder|Webbläsaren)/.test(failure.message)
         ? failure.message : 'Bilden kunde inte bearbetas. Välj en annan bild.');
+      return false;
     } finally {
       if (currentRequest.current === request) {
         currentRequest.current = null;

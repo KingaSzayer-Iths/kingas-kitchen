@@ -12,13 +12,18 @@ function formatFileSize(bytes: number) {
 interface RecipeImagePickerProps {
   draft: ReturnType<typeof useRecipeImageDraft>;
   imageAlt: string;
+  canRemove: boolean;
+  changed: boolean;
+  onRemove: () => void;
+  onUndo: () => void;
+  onImageSelected: () => void;
 }
 
-export default function RecipeImagePicker({ draft, imageAlt }: RecipeImagePickerProps) {
+export default function RecipeImagePicker({ draft, imageAlt, canRemove, changed, onRemove, onUndo, onImageSelected }: RecipeImagePickerProps) {
   const id = useId();
   const fileInput = useRef<HTMLInputElement>(null);
   const chooseButton = useRef<HTMLButtonElement>(null);
-  const { image, processing, error, choose, clear } = draft;
+  const { image, processing, error, choose } = draft;
 
   return (
     <div className={styles.picker}>
@@ -32,15 +37,16 @@ export default function RecipeImagePicker({ draft, imageAlt }: RecipeImagePicker
           onChange={event => {
             const file = event.currentTarget.files?.[0];
             event.currentTarget.value = '';
-            if (file) void choose(file);
+            if (file) void choose(file).then(selected => { if (selected) onImageSelected(); });
           }}
         />
         <Button ref={chooseButton} variant="secondary" size="sm" onClick={() => fileInput.current?.click()}
           aria-describedby={`${id}-help ${id}-status${error ? ` ${id}-error` : ''}`}>
           {image || processing ? 'Byt bild' : 'Välj egen bild'}
         </Button>
-        {(image || processing || error) && (
-          <Button variant="secondary" size="sm" onClick={() => { clear(); chooseButton.current?.focus(); }}>Ångra bildval</Button>
+        {canRemove && <Button variant="secondary" size="sm" onClick={() => { onRemove(); chooseButton.current?.focus(); }}>Ta bort bild</Button>}
+        {(changed || processing || error) && (
+          <Button variant="secondary" size="sm" onClick={() => { onUndo(); chooseButton.current?.focus(); }}>Ångra bildändring</Button>
         )}
       </div>
       <p className={styles.helpText} id={`${id}-help`}>JPEG, PNG eller WebP. Högst 20 MB och 50 megapixlar.</p>
