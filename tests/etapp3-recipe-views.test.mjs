@@ -444,6 +444,16 @@ test('Saknad bild renderar en ändlig reservvy utan bildanrop och med tillgängl
   assert.doesNotMatch(html, /<img|src=/);
 });
 
+test('Valfri lokal reservbild visas med egen alternativtext när bildadress saknas', () => {
+  const html = render(modules.Image, { props: {
+    src: '', alt: 'En skål soppa',
+    fallbackSrc: '/images/recipes/recipe-placeholder.png',
+    fallbackAlt: 'Reservbild – receptbilden kunde inte laddas',
+  } });
+  assert.match(html, /src="\/images\/recipes\/recipe-placeholder\.png"/);
+  assert.match(html, /alt="Reservbild – receptbilden kunde inte laddas"/);
+});
+
 test('Mobilens sökförslag tillhör den styrda navigationsytan och desktop behåller overlay-läget', () => {
   const html = render(modules.Header, { props: { searchResetKey: 0 } });
   assert.match(html, /aria-expanded="false" aria-controls="primary-navigation"/);
