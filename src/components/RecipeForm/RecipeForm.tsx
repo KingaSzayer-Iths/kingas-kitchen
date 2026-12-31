@@ -1,6 +1,6 @@
 // src/components/RecipeForm/RecipeForm.tsx
 // Formulär för att skapa och redigera recept med dynamiska ingredienser och instruktioner
-import { useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type FormEvent, type ClipboardEvent } from 'react';
 import { CATEGORIES, findCategoryByValue } from '../../data/categories';
 import { OCCASIONS, findOccasionByValue, matchesOccasionValue } from '../../data/occasions';
 import { recipeTagGroups, recipeTags, type RecipeTagId } from '../../data/tags';
@@ -11,7 +11,9 @@ import type { Recipe, RecipeWriteData, RecipeWriteInput, MainCategory, Occasion,
 import type { RecipeSourcesState } from '../../pages/Admin/recipeSources';
 import { containsPrivateRecipeUrl, getRecipeTagChanges, prepareRecipeForm, type IngredientInput, type RecipeFormIssue, type RecipeFormValues } from './recipeFormData';
 import RecipeImagePicker from './RecipeImagePicker';
+import RecipeImage from '../RecipeImage/RecipeImage';
 import { useRecipeImageDraft } from './useRecipeImageDraft';
+import { getTransferImage, shouldHandleImagePaste, type RecipeImageInput } from '../../utils/recipeImageInput';
 import type { OptimizedRecipeImage } from '../../utils/recipeImageOptimization';
 import { RECIPE_IMAGE_PLACEHOLDER, RECIPE_IMAGE_PLACEHOLDER_ALT } from '../../utils/recipeImageReference';
 import styles from './RecipeForm.module.css';
@@ -238,6 +240,20 @@ export default function RecipeForm({
     setInstructionRows((prev) => prev.filter((_, i) => i !== index));
   };
 
+  async function selectImage(input: RecipeImageInput, fromClipboard = false) {
+    if (submitLock.current || isSubmitting || saveBlocked) return;
+    if (await imageDraft.choose(input, fromClipboard)) {
+      setImageAlt(current => current === RECIPE_IMAGE_PLACEHOLDER_ALT ? '' : current);
+    }
+  }
+
+  function handleImagePaste(event: ClipboardEvent<HTMLFormElement>) {
+    if (event.defaultPrevented || submitLock.current || isSubmitting || saveBlocked ||
+      !shouldHandleImagePaste(event.target, event.clipboardData)) return;
+    event.preventDefault();
+    void selectImage(() => getTransferImage(event.clipboardData));
+  }
+
   // Formulärvalidering och submit
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -290,7 +306,7 @@ export default function RecipeForm({
     .filter(Boolean).join(' ');
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit} noValidate>
+    <form className={styles.form} onSubmit={handleSubmit} onPaste={handleImagePaste} noValidate>
       {errors.length > 0 && (
         <div className={styles.errorBox} role="alert" tabIndex={-1} ref={summaryRef}>
           <strong>Vänligen åtgärda följande fel:</strong>
@@ -400,24 +416,26 @@ export default function RecipeForm({
             </div>
           </div>
 
-          {showImagePreview && !imageDraft.image && (
-            <div className={styles.imagePreviewBox}>
-              <span className={styles.label}>Förhandsgranskning av bild:</span>
-              <img
-                src={imageUrl}
-                alt={imageAlt || 'Förhandsgranskning'}
-                className={styles.previewImage}
-                key={imageUrl}
-                onError={(e) => { e.currentTarget.hidden = true; }}
-              />
-            </div>
-          )}
           <RecipeImagePicker draft={imageDraft} imageAlt={imageAlt}
+            existingPreview={showImagePreview && !imageDraft.image && (
+              <div className={styles.imagePreviewBox}>
+                <span className={styles.label}>Förhandsgranskning av bild:</span>
+                <RecipeImage
+                  src={imageUrl}
+                  alt={imageAlt || 'Förhandsgranskning'}
+                  className={styles.previewImage}
+                  loading="eager"
+                  fallbackSrc={RECIPE_IMAGE_PLACEHOLDER}
+                  fallbackAlt="Reservbild – receptbilden kunde inte laddas"
+                />
+              </div>
+            )}
             canRemove={hasImageDraft || imageUrl !== RECIPE_IMAGE_PLACEHOLDER}
             changed={hasImageDraft || imageUrl !== originalImage.url || imageAlt !== originalImage.alt}
             onRemove={() => { imageDraft.clear(); setImageUrl(RECIPE_IMAGE_PLACEHOLDER); setImageAlt(RECIPE_IMAGE_PLACEHOLDER_ALT); }}
             onUndo={() => { imageDraft.clear(); setImageUrl(originalImage.url); setImageAlt(originalImage.alt); }}
-            onImageSelected={() => setImageAlt(current => current === RECIPE_IMAGE_PLACEHOLDER_ALT ? '' : current)}
+            onSelectImage={selectImage}
+            disabled={isSubmitting || saveBlocked}
           />
         </section>
 

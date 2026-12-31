@@ -8,6 +8,8 @@ interface RecipeImageProps {
   alt: string;
   className?: string;
   fallbackText?: string;
+  fallbackSrc?: string;
+  fallbackAlt?: string;
   loading?: 'lazy' | 'eager';
   width?: string | number;
   height?: string | number;
@@ -23,26 +25,32 @@ function RecipeImageSource({
   alt,
   className = '',
   fallbackText,
+  fallbackSrc,
+  fallbackAlt,
   loading = 'lazy',
   width,
   height,
 }: RecipeImageProps) {
   const [hasError, setHasError] = useState(false);
+  const [fallbackHasError, setFallbackHasError] = useState(false);
+  const showFallback = hasError || !src;
+  const displaySrc = showFallback ? fallbackSrc : src;
+  const displayAlt = showFallback ? fallbackAlt ?? alt : alt;
 
   // Om bilden misslyckas med att ladda eller src saknas, visa fallback-vy
-  if (hasError || !src) {
+  if (!displaySrc || fallbackHasError || (hasError && fallbackSrc === src)) {
     return (
       <div
         className={`${styles.fallback} ${className}`}
-        role={alt ? 'img' : undefined}
-        aria-label={alt || undefined}
-        aria-hidden={alt ? undefined : true}
+        role={displayAlt ? 'img' : undefined}
+        aria-label={displayAlt || undefined}
+        aria-hidden={displayAlt ? undefined : true}
       >
         <span className={styles.fallbackIcon} aria-hidden="true">
           👩‍🍳
         </span>
         <span className={styles.fallbackText}>
-          {fallbackText || alt || 'Kingas Kitchen'}
+          {fallbackText || displayAlt || 'Kingas Kitchen'}
         </span>
       </div>
     );
@@ -50,13 +58,14 @@ function RecipeImageSource({
 
   return (
     <img
-      src={src}
-      alt={alt}
+      key={displaySrc}
+      src={displaySrc}
+      alt={displayAlt}
       className={`${styles.image} ${className}`}
       loading={loading}
       width={width}
       height={height}
-      onError={() => setHasError(true)}
+      onError={() => showFallback ? setFallbackHasError(true) : setHasError(true)}
     />
   );
 }

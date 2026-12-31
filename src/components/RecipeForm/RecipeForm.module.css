@@ -126,9 +126,10 @@
   margin-block-start: var(--space-xs);
 }
 
-.previewImage {
+.imagePreviewBox .previewImage {
   inline-size: 100%;
   max-inline-size: 20rem;
+  block-size: auto;
   aspect-ratio: 16 / 10;
   border-radius: var(--radius-md);
   object-fit: cover;

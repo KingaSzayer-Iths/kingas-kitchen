@@ -1,8 +1,20 @@
+.imageArea,
 .picker {
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
   min-inline-size: 0;
+}
+
+.imageArea {
+  gap: var(--space-md);
+  border-radius: var(--radius-md);
+}
+
+.imageArea[data-dragging='true'] {
+  outline: 1px solid var(--color-primary);
+  outline-offset: var(--space-2xs);
+  background-color: var(--color-subcategory-bg);
 }
 
 .label {
@@ -18,6 +30,32 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-sm);
+}
+
+.dropArea {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.imageArea[data-dragging='true'] .dropArea {
+  border-color: var(--color-primary);
+  background-color: var(--color-subcategory-bg);
+}
+
+.dropHint {
+  display: none;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dropHint {
+    display: block;
+  }
 }
 
 .actions > button {
