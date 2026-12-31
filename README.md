@@ -268,7 +268,7 @@ Det ursprungliga CREATE-anropet fångades inte i Network. Skapandet verifierades
 
 Planerade funktioner och verifierade förbättringar:
 
-- [ ] **Bildlagring i molnet:** Uppladdning av egna receptbilder från dator och mobil via Supabase Storage med behörighetskontroller.
+- [x] **Bildlagring i molnet (Etapp 3D):** Uppladdning av egna receptbilder via Supabase Storage, lokal optimering, urklipp, dra och släpp, säker bildhantering och kontrollerad rensning. Se [samlad slutverifiering](#etapp-3d5--samlad-slutverifiering).
 - [x] **Recepträknare i Admin:** Visa totalt antal recept ovanför tabellen med den befintliga receptlistan som datakälla, utan extra API-anrop.
 - [ ] **Timer och förbättrad matlagningsupplevelse (Etapp 3C):** Timer under ingredienserna, start från svenska tidsangivelser i instruktionerna och flera samtidiga timers. Se [timerkraven i projektplanen](PROJECT_PLAN.md#etapp-3c--timer-och-förbättrad-matlagningsupplevelse).
 - [ ] **Smart inköpslista (Etapp 4B):** Lokal, portionsanpassad inköpslista från ett eller flera recept med egen hantering, sortering, avbockning, utskrift, kopiering och delning. Se [inköpslistans krav i projektplanen](PROJECT_PLAN.md#etapp-4b--smart-inköpslista).
@@ -503,7 +503,39 @@ Implementation och manuell verifiering godkända den 31 december 2026. Admin st�
 - Manuell verifiering: samtliga godkända bildval, förhandsgranskning, filinformation, ångra, reservbild, hjälptext, textinklistrning, Bild-URL, responsivitet på iPhone SE, iPad Mini och laptop samt tangentbordsnavigation och synligt fokus. Inaktiverad underkategori hoppas korrekt över vid Tab. De första testerna utfördes på port 5173 utan receptsparning; kompletterande tester utfördes isolerat på port 5174. Ingen produktionsuppladdning eller receptskrivning. Isolerad testserver och dess separata cache är avvecklade; ordinarie utvecklingsmiljö berördes inte.
 - Urklippsläsning kräver webbläsarstöd, säker kontext och användarens behörighet. Tillgängliga bildrepresentationer varierar mellan webbläsare och operativsystem. Responsiv emulering verifierar layout och tangentbordsstöd; faktisk urklippsåtkomst på fysiska iOS/Safari- och Android/Chrome-enheter återstår att bekräfta. Filväljaren finns kvar som reservlösning. Se [MDN Clipboard API](https://developer.mozilla.org/en-US/docs/Web/API/Clipboard_API) och [WebKit Async Clipboard API](https://webkit.org/blog/10855/async-clipboard-api/).
 
-**Status:** 3D.4B är verifierad inom godkänd omfattning. Lokal Git-checkpoint och push inväntar separat godkännande. Därefter följer 3D.5, samlad slutverifiering av Etapp 3D.
+**Status:** 3D.4B är verifierad inom godkänd omfattning. Lokal Git-checkpoint och push är slutgodkända på `9913934`.
+
+## Etapp 3D.5 – Samlad slutverifiering
+
+Slutverifiering genomförd den 31 december 2026 mot den synkroniserade applikationsversionen `9913934`. Samtliga sex paket i Etapp 3D är verifierade inom den tidigare godkända omfattningen. Genomgången återanvänder dokumenterade isolerade tester, produktionsresultat och manuella godkännanden; den tekniska slutkontrollen kördes samlat på hela den aktuella applikationen.
+
+| Paket | Verifierad funktion och underlag |
+|---|---|
+| 3D.1 | Publik bucket med exakt 1 000 000 byte och enbart WebP, begränsade behörigheter, serverautentisering före bildbearbetning, strikt strukturvalidering och fullständig avkodning. Isolerad Storage-verifiering 28/28 och fem innehållsundersökningar, Edge-kompatibilitet 19/19, server- och Storage-regressioner 78/78 samt godkänd produktionsinstallation, positiv syntetisk uppladdning och byteintegritet, listning, avvisningsfall och rensning. |
+| 3D.2 | JPEG/PNG/WebP, 20 MB och 50 megapixlar före avkodning, statisk WebP högst 1 600 px och 1 MB, proportioner, rotation, transparens och sRGB/ICCP-normalisering. Lokal förhandsgranskning och filinformation, ångra och bevarad originalfil. Tidigare 9/9 optimeringstester, 11/11 syntetiska Chrome-kontroller och godkänd manuell verifiering. |
+| 3D.3 | En gemensam sparknapp, validering före uppladdning, bevarade bildutkast och privat källa, verifierat RPC-resultat, återanvändning av bekräftad identisk uppladdning samt spärr mot osäkra automatiska omkörningar. Tidigare 23/23 sparflödestester, 8/8 Chrome-kontroller och 7/7 manuella moment. Positiv CREATE och UPDATE i produktion godkända med exakt en bilduppladdning; syntetiskt recept borttaget. |
+| 3D.4 | Bildbyte, reservbild och ångra, bildinventering, status, paginering och kontrollerad fysisk rensning. Beständiga serverreservationer, referensskydd, 24 timmars skyddstid och återhämtningsmekanismer. Tidigare 65/65 applikations-/HTTP-tester, 32/32 PostgreSQL-kontroller, 10/10 installationskontroller, 35/35 SQL95/97-kontroller, 7/7 paketsmoketester och 6/6 manuella moment. Godkänd produktionsmigration, funktionsinstallation, 8/8 funktionella produktionskontroller och exakt en verifierad syntetisk bildrensning via Admin. |
+| 3D.4B | Urklipp, filväljare, dra och släpp över hela bildområdet, tydlig hjälptext, neutral reservbild vid laddningsfel med bevarad Bild-URL, samt responsivitet och fokus. Manuellt slutgodkänt; riktade automatiserade och isolerade webbläsarkontroller godkända. |
+| 3D.5 | Samlad kravuppföljning, tekniska regressioner och slutdokumentation enligt nedan. |
+
+### Aktuell teknisk slutkontroll
+
+- En samlad lokal körning av samtliga elva applikationstestsfiler och de två isolerade HTTP-handler-testsfilerna: Node-testkörningen rapporterade 186/186 godkända poster (inklusive två övergripande skriptposter för Etapp 1 och 2), 0 fel, avbrott eller överhoppade tester. Etapp 1 och 2 rapporterade dessutom 28/28 respektive 43/43 egna delkontroller inom dessa skript, motsvarande sammanlagt 255 godkända enskilda fall när skriptposterna ersätts med delkontrollerna. Ingen summering med historiska överlappande testomgångar.
+- `npm run build` genomförde TypeScript (`tsc -b`) och Vite-build framgångsrikt. Vite rapporterade den befintliga varningen för ett större JS-paket (677,97 kB före gzip, 197,69 kB gzip). `npm run lint` passerade med 0 fel och samma 8 tidigare dokumenterade varningar. Whitespacekontroll godkänd.
+- De nya klientfunktionerna från 3D.4B har inga ändringar i `supabase/` eller `tests/storage/` jämfört med verifierade 3D.4 på `5db137c`. Applikations-, test- och serverfilerna är oförändrade från startversionen `9913934`. Inga nya beroenden eller produktionsändringar behövdes i 3D.5.
+
+### Återanvänd verifierad produktionsreferens
+
+Den senast godkända produktionskontrollen från 3D.4 (29 december 2026) bekräftade `upload-recipe-image` version 2 och `manage-recipe-images` version 1 med JWT-verifiering. SQL97 bekräftade de fyra oförändrade referensfingeravtrycken för tidigare policyer, tabell- och kolumnbehörigheter samt recept-RPC. Efter godkänd rensning bekräftade SQL99 och publik bildfrånvaro att det syntetiska objektet var borttaget och dess sökväg förblev spärrad. SQL91 godkänd 10/10 med tom bucket och åtta oförändrade policyer; SQL88 godkänd 13/13 med 15 recept, 6 privata källor, 0 föräldralösa källor och 15 tomma tagglistor. Båda datafingeravtrycken matchade ursprungsreferensen exakt. Detta är tidigare verifierade värden, återanvända utan ny produktionskontakt.
+
+### Kvarstående dokumenterade begränsningar och nästa etapp
+
+- Faktisk urklippsåtkomst på fysiska iOS/Safari- och Android/Chrome-enheter återstår att bekräfta. Filväljaren fungerar som reservlösning. Tidigare godkända manuella kontroller omfattar responsivitet på iPhone SE, iPad Mini och laptop samt tillgängliga kontroller och tangentbordsstöd.
+- Publik bild-URL kan vara åtkomlig före bekräftad receptsparning. Uppladdning och receptskrivning är separata operationer; skyddade överblivna bilder hanteras via bildinventering och verifierad rensning. Automatiserad fysisk rensning ingår inte. Samtidiga redigeringar av övriga receptfält från olika origin, webbläsare eller enheter kan fortfarande konkurrera; serverreservationsskyddet gäller egna bildreferenser och fysisk rensning. Externa omdirigeringar kan inte verifieras av databasen. Privilegierade Dashboard- och servernyckelåtgärder kräver separat samordning.
+- Positiv uppladdning med version 2 och ett faktiskt annat autentiserat konto verifierades inom avgränsade lokala tester; i produktion används den dokumenterade verifieringen av syntetisk bild, simulerad obehörig identitet och faktiska avvisningsfall. Den hostade runtimeversionen och det installerade paketets byteidentitet har inte fastställts separat. Fortsatt bevakning av säkerhetsuppdateringar för Magick WASM, ImageMagick, libwebp och övriga beroenden krävs enligt tidigare granskning.
+- Etapp 5 ska komplettera den automatiserade krypterade receptbackupen med separat backup av egna Storage-bilder och metadata, konsekvent manifest med sökväg, storlek, MIME-typ och SHA-256, samt verifierad koppling till recept och säker återställning av livscykelregistrens beständiga spärrar och eventuella väntande reservationer. Befintliga krav på schemaläggning, versionshistorik, oberoende lagringsplats, återställningskontroller, avisering och Admin-status kvarstår. Ingen automatiserad bildbackup eller ny provåterställning ingår i denna slutverifiering.
+
+**Status:** 3D.5 har passerat samtliga planerade slutkontroller. Slutgodkännande och gemensam dokumentationscheckpoint inväntar projektägarens godkännande. Nästa utvecklingsetapp är 3C – Timer och förbättrad matlagningsupplevelse enligt [projektplanen](PROJECT_PLAN.md#etapp-3c--timer-och-förbättrad-matlagningsupplevelse).
 
 ### Starta lokalt med receptimport
 ```bash
