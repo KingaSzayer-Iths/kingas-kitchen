@@ -39,12 +39,14 @@ export interface Recipe {
   ingredients: Ingredient[];
   instructions: string[];
   servingTips?: string; // Valfritt serveringstips för rätten
+  tips?: string; // Valfria praktiska matlagningsråd
   createdAt: string;
   defaultRating?: number; // Startbetyg mellan 1-5
 }
 
 // Privat skrivdata får aldrig läggas in i den publika receptlistan.
-export type RecipeWriteData = Omit<Recipe, 'id' | 'createdAt'> & {
+export type RecipeWriteData = Omit<Recipe, 'id' | 'createdAt' | 'tips'> & {
+  tips?: string | null; // Utelämnat bevarar, null rensar.
   importedFromUrl?: string;
 };
 

@@ -11,6 +11,7 @@ import IngredientList from '../../components/IngredientList/IngredientList';
 import RecipeActions from '../../components/RecipeActions/RecipeActions';
 import CookingSteps from '../../components/CookingSteps/CookingSteps';
 import RecipeTimerPanel from '../../components/RecipeTimer/RecipeTimerPanel';
+import RecipeTips from '../../components/RecipeTips/RecipeTips';
 import { useRecipeTimers } from '../../components/RecipeTimer/useRecipeTimers';
 import Rating from '../../components/Rating/Rating';
 import RecipeImage from '../../components/RecipeImage/RecipeImage';
@@ -240,6 +241,7 @@ function RecipeContent({ recipe, fetchNotice }: { recipe: Recipe; fetchNotice: R
               <p className={styles.servingTipsText}>{recipe.servingTips}</p>
             </div>
           )}
+          <RecipeTips tips={recipe.tips} />
         </section>
       </div>
 

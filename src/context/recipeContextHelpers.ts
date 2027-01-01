@@ -16,6 +16,7 @@ export function mergeRecipeForUpdate(
     ...changes,
     // Utelämna tagglistan när ändringen gäller andra receptfält.
     tagIds: changes.tagIds,
+    tips: changes.tips,
     id: existing.id,
     createdAt: existing.createdAt,
   };

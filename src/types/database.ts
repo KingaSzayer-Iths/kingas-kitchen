@@ -31,6 +31,7 @@ export type RecipeRow = {
     ingredients: Json;
     instructions: string[];
     serving_tips: string | null;
+    tips: string | null;
     default_rating: number | null;
     created_at: string;
 };
@@ -41,6 +42,7 @@ type OptionalRecipeFields =
     | 'tag_ids'
     | 'is_featured'
     | 'serving_tips'
+    | 'tips'
     | 'default_rating'
     | 'created_at';
 

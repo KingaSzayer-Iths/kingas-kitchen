@@ -246,6 +246,9 @@ function assertRecipeRowStructure(row: unknown): asserts row is RecipeRow {
   ) {
     throw new RecipeValidationError(`Receptet har ogiltig typ för "serving_tips".`);
   }
+  if (row.tips !== undefined && row.tips !== null && typeof row.tips !== 'string') {
+    throw new RecipeValidationError('Receptet har ogiltig typ för "tips".');
+  }
 
   if (
     row.default_rating !== undefined &&
@@ -467,6 +470,9 @@ export function validateRecipeWriteData(
   ) {
     throw new RecipeValidationError('Serveringstips måste anges som text.', 'servingTips');
   }
+  if (recipe.tips !== undefined && recipe.tips !== null && typeof recipe.tips !== 'string') {
+    throw new RecipeValidationError('Tips måste anges som text.', 'tips');
+  }
 
   if (
     recipe.defaultRating !== undefined &&
@@ -500,7 +506,11 @@ export function validateRecipeWriteData(
 }
 
 // Konverterar ett recept från camelCase till snake_case
-export function mapRecipeToRow(recipe: Recipe): RecipeInsert {
+export function normalizeRecipeTips(tips: string | null | undefined): string | null {
+  return tips?.trim() || null;
+}
+
+export function mapRecipeToRow(recipe: RecipeWriteInput): RecipeInsert {
   return {
     id: recipe.id,
     slug: recipe.slug,
@@ -526,6 +536,7 @@ export function mapRecipeToRow(recipe: Recipe): RecipeInsert {
     }),
     instructions: recipe.instructions,
     serving_tips: recipe.servingTips ?? null,
+    ...(recipe.tips === undefined ? {} : { tips: normalizeRecipeTips(recipe.tips) }),
     default_rating: recipe.defaultRating ?? null,
     created_at: recipe.createdAt,
   };
@@ -613,6 +624,7 @@ export function mapRowToRecipe(row: RecipeRow): Recipe {
     ingredients,
     instructions: row.instructions,
     servingTips: row.serving_tips ?? undefined,
+    tips: row.tips ?? undefined,
     defaultRating: row.default_rating ?? undefined,
     createdAt: row.created_at,
   };

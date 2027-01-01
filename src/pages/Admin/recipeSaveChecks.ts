@@ -1,7 +1,7 @@
 import { findRecipeDuplicates, titleAcknowledgement } from '../../utils/recipeImportParser';
 import type { Recipe, RecipeSource, RecipeWriteData } from '../../types/recipe';
 import { checkPublicRecipeFields, type RecipeFormIssue } from '../../components/RecipeForm/recipeFormData';
-import { mapRecipeToRow } from '../../utils/recipeMapper';
+import { mapRecipeToRow, normalizeRecipeTips } from '../../utils/recipeMapper';
 
 export function createRecipeOperationLock() {
   let busy = false;
@@ -36,7 +36,8 @@ export function buildRecipeSaveExpectation(
 ): RecipeSaveExpectation {
   const { importedFromUrl, ...fields } = data;
   return {
-    recipe: { ...fields, id, createdAt, tagIds: fields.tagIds ?? existing?.tagIds ?? [] },
+    recipe: { ...fields, id, createdAt, tagIds: fields.tagIds ?? existing?.tagIds ?? [],
+      tips: normalizeRecipeTips(fields.tips === undefined ? existing?.tips : fields.tips) ?? undefined },
     sourceUrl: importedFromUrl?.trim() || (existing ? getRecipeSourceUrl(sources, id) : undefined),
   };
 }
@@ -51,6 +52,7 @@ function comparableRecipe(recipe: Recipe) {
     createdAt: new Date(createdAt).toISOString().replace(/Z$/, `${subMilliseconds}Z`),
     // Databasen normaliserar taggarnas ordning; jämför hela taggmängden.
     tagIds: [...(tagIds ?? [])].sort(),
+    tips: normalizeRecipeTips(recipe.tips),
   });
 }
 
@@ -90,7 +92,8 @@ export function checkRecipeSave(
   }
 
   const duplicates = findRecipeDuplicates(data, recipes, sources, ownId);
-  const issues = checkPublicRecipeFields(data, [
+  const preservedTips = recipes.find(recipe => recipe.id === ownId)?.tips;
+  const issues = checkPublicRecipeFields({ ...data, tips: data.tips === undefined ? preservedTips : data.tips }, [
     ...sources.map((source) => source.importedFromUrl),
     ...(data.importedFromUrl ? [data.importedFromUrl] : []),
     ...(requestedUrl ? [requestedUrl] : []),

@@ -396,32 +396,40 @@ export function parseIngredientLine(rawLine: string, index: number): Ingredient 
 }
 
 /**
- * Extraherar instruktioner och eventuella serveringstips från Schema.org recipeInstructions.
+ * Extraherar instruktioner och uttryckligt märkta tips från recipeInstructions.
  */
 function parseInstructionsAndTips(
   rawInstructions: unknown
-): { instructions: string[]; servingTips?: string } {
+): { instructions: string[]; servingTips?: string; tips?: string } {
   const instructions: string[] = [];
   const tipCandidates: string[] = [];
+  const practicalTips: string[] = [];
+  const practicalSectionNames = new Set([
+    'tips', 'praktiska tips', 'matlagningstips', 'tillagningstips',
+    'förvaring', 'infrysning', 'förvaring och infrysning',
+  ]);
 
-  const collectFromNode = (node: unknown, inServingSection = false) => {
+  const collectFromNode = (node: unknown, section: 'instructions' | 'serving' | 'tips' = 'instructions') => {
     if (!node) return;
+    const target = section === 'serving' ? tipCandidates : section === 'tips' ? practicalTips : instructions;
 
     if (typeof node === 'string') {
+      if (section === 'tips') {
+        const text = sanitizePracticalTips(node);
+        if (text) target.push(text);
+        return;
+      }
       const lines = node
         .split(/\r?\n+/)
         .map((line) => sanitizePlainText(line))
         .filter(Boolean);
 
-      for (const line of lines) {
-        if (inServingSection) tipCandidates.push(line);
-        else instructions.push(line);
-      }
+      target.push(...lines);
       return;
     }
 
     if (Array.isArray(node)) {
-      node.forEach((item) => collectFromNode(item, inServingSection));
+      node.forEach((item) => collectFromNode(item, section));
       return;
     }
 
@@ -431,15 +439,16 @@ function parseInstructionsAndTips(
 
       if (typeStr.includes('howtosection')) {
         const sectionName = sanitizePlainText(record.name).toLowerCase();
-        const isTipsSection = sectionName.includes('serveringstips');
-        collectFromNode(record.itemListElement ?? record.steps, isTipsSection);
+        const nextSection = sectionName.includes('serveringstips') ? 'serving'
+          : practicalSectionNames.has(sectionName) ? 'tips' : section;
+        collectFromNode(record.itemListElement ?? record.steps, nextSection);
         return;
       }
 
-      const stepText = sanitizePlainText(record.text ?? record.name);
+      const stepText = section === 'tips' ? sanitizePracticalTips(record.text ?? record.name)
+        : sanitizePlainText(record.text ?? record.name);
       if (stepText) {
-        if (inServingSection) tipCandidates.push(stepText);
-        else instructions.push(stepText);
+        target.push(stepText);
       }
     }
   };
@@ -449,7 +458,14 @@ function parseInstructionsAndTips(
   return {
     instructions,
     servingTips: tipCandidates.length > 0 ? tipCandidates.join(' ') : undefined,
+    tips: practicalTips.length > 0 ? practicalTips.join('\n') : undefined,
   };
+}
+
+function sanitizePracticalTips(input: unknown): string {
+  if (typeof input !== 'string') return '';
+  return input.replace(/<br\s*\/?>|<\/(?:p|li|div)\s*>/gi, '\n')
+    .split(/\r?\n/).map(sanitizePlainText).filter(Boolean).join('\n');
 }
 
 /**
@@ -552,13 +568,14 @@ export function buildImportedRecipeDraft(
   if (ingredients.length === 0) missingFields.push('Ingredienser');
 
   // Instruktioner och eventuella serveringstips
-  const { instructions, servingTips: sectionTips } = parseInstructionsAndTips(
+  const { instructions, servingTips: sectionTips, tips: practicalSectionTips } = parseInstructionsAndTips(
     recipeNode.recipeInstructions
   );
   if (instructions.length === 0) missingFields.push('Tillagningsinstruktioner');
 
   const rawTipsField = sanitizePlainText(recipeNode.servingTips ?? recipeNode.recipeNotes);
   const servingTips = rawTipsField || sectionTips || undefined;
+  const tips = sanitizePracticalTips(recipeNode.recipeTips) || sanitizePracticalTips(recipeNode.tips) || practicalSectionTips;
 
   const draft: ImportedRecipeDraft = {
     title,
@@ -573,6 +590,7 @@ export function buildImportedRecipeDraft(
     ingredients,
     instructions,
     servingTips,
+    tips,
     importedFromUrl: finalUrl,
   };
 

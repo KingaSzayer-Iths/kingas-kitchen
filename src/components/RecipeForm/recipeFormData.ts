@@ -1,5 +1,5 @@
 import { normalizeUrlForComparison } from '../../utils/recipeImportParser';
-import { RecipeValidationError, validateRecipeWriteData } from '../../utils/recipeMapper';
+import { normalizeRecipeTips, RecipeValidationError, validateRecipeWriteData } from '../../utils/recipeMapper';
 import type { RecipeTagId } from '../../data/tags';
 import type { Ingredient, MainCategory, RecipeClassification, RecipeWriteData } from '../../types/recipe';
 
@@ -62,10 +62,11 @@ export function checkPublicRecipeFields(
     { field: 'ingredients', label: 'Ingredienslistan', values: data.ingredients.flatMap(({ id, name, unit }) => [id, name, unit]) },
     { field: 'instructions', label: 'Tillagningsstegen', values: data.instructions },
     { field: 'servingTips', label: 'Serveringstipsen', values: [data.servingTips] },
+    { field: 'tips', label: 'Tipsen', values: [data.tips] },
   ];
 
   return publicFields.flatMap(({ field, label, values }) =>
-    values.some((value) => value !== undefined && containsPrivateUrl(value))
+    values.some((value) => typeof value === 'string' && containsPrivateUrl(value))
       ? [{ field, message: label + ' behöver ändras eftersom fältet innehåller en privat receptkälla.' }]
       : []
   );
@@ -83,6 +84,7 @@ export function prepareRecipeForm(
     savedInstructionIndexes?: ReadonlySet<number>;
     existingClassification?: RecipeClassification;
     hasLocalImage?: boolean;
+    initialTips?: string | null;
   } = {}
 ): { data: RecipeWriteData; issues?: never } | { data?: never; issues: RecipeFormIssue[] } {
   const issues: RecipeFormIssue[] = [];
@@ -123,12 +125,16 @@ export function prepareRecipeForm(
     instructions: values.instructions.map((step) => step.trim())
       .filter((step, index) => step || options.savedInstructionIndexes?.has(index)),
     servingTips: values.servingTips?.trim() || undefined,
+    tips: typeof values.tips === 'string' ? normalizeRecipeTips(values.tips) : values.tips,
   };
 
   issues.push(...checkPublicRecipeFields(data, options.privateUrls ?? []));
   try {
     // Bildadressen tillkommer efter uppladdning. Skrivtjänsten validerar alltid den slutliga adressen.
     validateRecipeWriteData(data, options.existingClassification, options.hasLocalImage);
+    if (options.initialTips !== undefined && normalizeRecipeTips(data.tips) === normalizeRecipeTips(options.initialTips)) {
+      data.tips = undefined;
+    }
     return issues.length > 0 ? { issues } : { data };
   } catch (error) {
     if (!(error instanceof RecipeValidationError)) throw error;

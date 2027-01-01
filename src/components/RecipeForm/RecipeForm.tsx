@@ -85,6 +85,7 @@ export default function RecipeForm({
   const hasImageDraft = Boolean(imageDraft.image || imageDraft.processing);
   const [isFeatured, setIsFeatured] = useState(initialData?.isFeatured || false);
   const [servingTips, setServingTips] = useState(initialData?.servingTips || '');
+  const [tips, setTips] = useState(initialData?.tips ?? '');
 
   // Dynamiska ingredienser
   const [ingredients, setIngredients] = useState<IngredientInput[]>(() =>
@@ -121,7 +122,7 @@ export default function RecipeForm({
     title, slug, description, category, subcategory, occasions: selectedOccasions,
     ...getRecipeTagChanges(initialTagIds, selectedTagIds),
     prepTimeMinutes, cookTimeMinutes, servings, difficulty, imageUrl, imageAlt,
-    isFeatured, ingredients, instructions: instructionRows.map((row) => row.text), servingTips,
+    isFeatured, ingredients, instructions: instructionRows.map((row) => row.text), servingTips, tips,
     defaultRating: isEditing ? initialData?.defaultRating : initialData?.defaultRating ?? 5,
     ...(isImported ? { importedFromUrl: initialData?.importedFromUrl } : {}),
   };
@@ -263,6 +264,7 @@ export default function RecipeForm({
     try {
       const prepared = prepareRecipeForm(values, {
         hasLocalImage: Boolean(chosenImage),
+        initialTips: isEditing ? initialData?.tips ?? null : undefined,
         privateUrls: draftUrls,
         savedIngredientIds: isEditing ? new Set(initialData?.ingredients?.map((row) => row.id)) : undefined,
         savedInstructionIndexes: new Set(instructionRows.flatMap((row, index) => row.saved ? [index] : [])),
@@ -770,8 +772,18 @@ export default function RecipeForm({
           </div>
         </section>
 
+        <section className={styles.section} aria-labelledby="recipe-tips-heading">
+          <h2 id="recipe-tips-heading" className={styles.sectionTitle}>6. Tips (Valfritt)</h2>
+          <div className={styles.fieldGroup}>
+            <label htmlFor="recipe-tips" className={styles.label}>TIPS</label>
+            <textarea id="recipe-tips" className={styles.textarea} value={tips} rows={3}
+              {...fieldError('tips')} onChange={event => setTips(event.target.value)}
+              placeholder="Tillagningsknep, alternativa ingredienser, förvaring eller infrysning..." />
+          </div>
+        </section>
+
         <section className={styles.section} aria-labelledby="recipe-source-heading">
-          <h2 id="recipe-source-heading" className={styles.sectionTitle}>6. Receptkälla (Privat)</h2>
+          <h2 id="recipe-source-heading" className={styles.sectionTitle}>7. Receptkälla (Privat)</h2>
           <div className={styles.fieldGroup}>
             <label htmlFor="recipe-source" className={styles.label}>Källa till originalreceptet</label>
             <textarea
