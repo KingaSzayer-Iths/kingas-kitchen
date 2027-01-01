@@ -271,7 +271,9 @@ Planerade funktioner och verifierade förbättringar:
 - [x] **Bildlagring i molnet (Etapp 3D):** Uppladdning av egna receptbilder via Supabase Storage, lokal optimering, urklipp, dra och släpp, säker bildhantering och kontrollerad rensning. Se [samlad slutverifiering](#etapp-3d5--samlad-slutverifiering).
 - [x] **Recepträknare i Admin:** Visa totalt antal recept ovanför tabellen med den befintliga receptlistan som datakälla, utan extra API-anrop.
 - [x] **Timer och förbättrad matlagningsupplevelse (Etapp 3C):** Timer under ingredienserna, svenska timerförslag, individuella samtidiga timers och kompakt gemensam dialogdesign. Se [slutrapporten](#etapp-3c--timer-och-förbättrad-matlagningsupplevelse).
-- [ ] **Tips och praktiska matlagningsråd (Etapp 3C.1):** Frivilligt receptfält Tips för tillagningsknep, alternativa ingredienser, förvaring och infrysning, separat från Serveringstips. Se [planerade krav](PROJECT_PLAN.md#etapp-3c1--tips-och-praktiska-matlagningsråd-planerat).
+- [x] **Tips och praktiska matlagningsråd (Etapp 3C.1):** Frivilligt receptfält Tips för tillagningsknep, alternativa ingredienser, förvaring och infrysning, separat från Serveringstips. Se [slutrapporten](#etapp-3c1--tips-och-praktiska-matlagningsråd).
+- [ ] **Kompakta avslutade tillagningssteg (Etapp 3C.2):** Avklarade instruktioner fälls ihop med bevarad timerfunktion och fullständig utskrift. Se [projektplanen](PROJECT_PLAN.md#etapp-3c2--kompakta-avslutade-tillagningssteg-planerat).
+- [ ] **Ingredienser per tillagningssteg (Etapp 3C.3):** Portionsanpassade ingredienskopplingar med stöd för delmängder och kompakt presentation under instruktionerna. Se [projektplanen](PROJECT_PLAN.md#etapp-3c3--ingredienser-per-tillagningssteg-planerat).
 - [ ] **Smart inköpslista (Etapp 4B):** Lokal, portionsanpassad inköpslista från ett eller flera recept med egen hantering, sortering, avbockning, utskrift, kopiering och delning. Se [inköpslistans krav i projektplanen](PROJECT_PLAN.md#etapp-4b--smart-inköpslista).
 - [ ] **Personliga kockanteckningar:** Möjlighet att spara egna tips och anpassningar per recept.
 - [ ] **Integritet, GDPR, cookies och användarvillkor (Etapp 5):** Granska faktisk webbläsarlagring, personuppgiftsbehandling och externa tjänster inför offentlig publicering. Utred samtycke, radering av lokalt sparade uppgifter och policydokument med tillgängliga länkar i footern. Se [integritetskraven i projektplanen](PROJECT_PLAN.md#etapp-5--integritet-gdpr-cookies-och-användarvillkor).
@@ -559,7 +561,30 @@ Tidigare godkända server- och produktionsresultat från Etapp 3D återanvänds.
 
 **Dokumenterade begränsningar:** regelbaserade tidförslag omfattar tydliga tillagnings- och väntemoment, med manuell timer som reservväg. Tiden begränsas till 99:59:59. Timers finns under receptsidans livslängd; omladdning eller navigering bort från receptet avslutar den lokala timerhanteringen. Webbläsare och operativsystem kan fördröja eller blockera ljud i bakgrund, vid låst skärm eller viloläge. Responsiv emulering och isolerade webbläsartester verifierar inte fysisk iOS-/Android-hårdvara eller låst skärm separat. Den tidigare ljudobservationen identifierades manuellt som en annan timer på datorn.
 
-**Status:** Etapp 3C är färdigimplementerad och samtliga slutkontroller godkända inom testad omfattning. Slutrapport och Git-checkpoint inväntar projektägarens godkännande. Nästa paket är [3C.1 – Tips och praktiska matlagningsråd](PROJECT_PLAN.md#etapp-3c1--tips-och-praktiska-matlagningsråd-planerat), före Etapp 4. Endast planeringen av 3C.1 ingår här.
+**Status:** Etapp 3C är färdigimplementerad och samtliga slutkontroller godkända inom testad omfattning. Paket 3C.1 redovisas nedan.
+
+## Etapp 3C.1 – Tips och praktiska matlagningsråd
+
+Ett frivilligt tipsfält för tillagningsknep, alternativa ingredienser, förvaring och infrysning har införts i Admin och på receptdetaljsidan. Tips är separat från Serveringstips och privata receptkällor. I Admin visas sektionsrubriken **6. Tips (Valfritt)** och etiketten **TIPS**. Tipstextens radbrytningar bevaras. Den temaanpassade gröna tipssektionen är kompakt, har glödlampsikon och plus/minus, är öppen från början och kan fällas ihop med mus eller tangentbord. Tomma tipsfält visas inte. Utskriften inkluderar hela tipstexten oavsett öppet eller ihopfällt läge.
+
+Den additiva produktionsmigrationen [20270101120000_add_recipe_tips.sql](supabase/migrations/20270101120000_add_recipe_tips.sql) lägger till en nullable textkolumn och uppdaterar befintliga CREATE-/UPDATE-RPC:er med serverbaserad validering. Utelämnat tipsfält vid UPDATE bevarar tidigare värde; null eller blank text rensar det. Receptimporten läser uttryckliga praktiska tips försiktigt med bevarade Serveringstips och separata källor.
+
+| Verifiering | Resultat |
+| --- | --- |
+| Automatiserade applikations- och regressionstester | 158/158 enskilda fall, inklusive 6 nya tipstester |
+| Isolerad PostgreSQL 17.12 | 20/20, inklusive atomisk återgång och bevarade bildregister |
+| Manuella isolerade kontroller | 5/5, inklusive redigering, sparning, rensning, import, utskrift, mörkt tema, mobil, iPad, laptop och tangentbordsstöd |
+| Riktad Adminrubrik och etikett | Godkänd |
+| TypeScript, Vite-build och whitespace | Godkända; befintlig paketstorleksvarning |
+| Lint | 0 fel, 8 befintliga varningar |
+| SQL88, SQL100 och krypterad SQL101-export | 13/13, 22/22 och 4/4 tidigare säkerhetsfingeravtryck samt byteexakt verifierad registermetadata 3/3 |
+| SQL102, SQL103, SQL103A och SQL104 | Migration godkänd; 31/31 sammanfattningskontroller, 3/3 nya/installerade RPC-funktionskroppar, 3/3 ACL-/policyfingeravtryck, 3/3 livscykelfingeravtryck, exakt historisk RPC-hash efter CRLF-diagnostik samt 13/13 dataintegritetskontroller |
+
+Produktionsresultaten den 1 januari 2027 bekräftar 15 ursprungliga recept och 6 privata receptkällor, 0 föräldralösa källor och båda ursprungliga datafingeravtrycken oförändrade. Alla 15 tipsfält är NULL, 15 tagglistor är tomma, bucketen är tom och den permanent spärrade bildsökvägen är bevarad. Den avgränsade AES256-krypterade metadataexporten är verifierad och förvaras utanför Git. SQL103A förklarade den avvikande historiska rekonstruktionshashen genom CRLF i alla tre tidigare RPC-funktionskroppar. Fullständigt [återställningsunderlag och verifieringsrapport](supabase/storage/recipe-tips-recovery.md) bevaras inför Etapp 5.
+
+Produktionsverifieringen omfattar migrationen och skrivskyddade kontroller; funktionella sparflöden är testade isolerat med syntetiska data. Inga separata produktionsskrivningar med tips eller offentlig publicering ingår. Fullständig automatiserad backup och provåterställning återstår till Etapp 5. Isolerad testmiljö på port 5174 och egen Vite-cache är avvecklade, medan port 5173 är bevarad. Samtliga isolerade Docker- och GnuPG-resurser avvecklades enligt respektive kontroll.
+
+**Status:** Etapp 3C.1 är verifierad inom godkänd omfattning och SQL104:s fullständiga JSON-resultat har jämförts exakt mot SQL88 (13/13). Slutrapport, Git-checkpoint och push är godkända av projektägaren. Nästa paket är [3C.2 – Kompakta avslutade tillagningssteg](PROJECT_PLAN.md#etapp-3c2--kompakta-avslutade-tillagningssteg-planerat).
 
 ### Starta lokalt med receptimport
 ```bash

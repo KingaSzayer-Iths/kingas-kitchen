@@ -465,10 +465,12 @@ Samlad slutverifiering av Etapp 3B genomfördes den 26 december 2026 med återan
 2. Etapp 3D – Egna receptbilder och Supabase Storage.
 3. Etapp 3C – Timer och förbättrad matlagningsupplevelse.
 4. Etapp 3C.1 – Tips och praktiska matlagningsråd.
-5. Etapp 4 – Enligt befintlig projektplan.
-6. Etapp 4B – Smart inköpslista.
-7. Etapp 5 – Tester, dokumentation, automatiska backuper samt integritet, GDPR, cookies och användarvillkor.
-8. Etapp 6 – Flerspråkighet på svenska, polska och engelska.
+5. Etapp 3C.2 – Kompakta avslutade tillagningssteg.
+6. Etapp 3C.3 – Ingredienser per tillagningssteg.
+7. Etapp 4 – Enligt befintlig projektplan.
+8. Etapp 4B – Smart inköpslista.
+9. Etapp 5 – Tester, dokumentation, automatiska backuper samt integritet, GDPR, cookies och användarvillkor.
+10. Etapp 6 – Flerspråkighet på svenska, polska och engelska.
 
 Tagg-ID:n ska förbli stabila och åtskilda från visningsetiketter. Varje kommande etapp planeras och godkänns separat.
 
@@ -767,19 +769,52 @@ Godkänd design och användarupplevelse:
 - Isolerad testserver på port 5174, separat Vite-cache och tillfälliga webbläsarprofiler avvecklade. Port 5173 lämnad orörd. Ingen ny produktionskontroll eller produktionsändring, databasändring eller något nytt beroende.
 - **Status:** implementation och verifiering godkända inom testad omfattning. Slutrapport och Git-checkpoint inväntar godkännande. Se [slutrapporten](README.md#etapp-3c--timer-och-förbättrad-matlagningsupplevelse).
 
-### Etapp 3C.1 – Tips och praktiska matlagningsråd (planerat)
+### Etapp 3C.1 – Tips och praktiska matlagningsråd (verifierat)
 
 Godkänd målbild för nästa separata förbättringspaket efter Etapp 3C och före Etapp 4:
 
 - Ett frivilligt receptfält Tips, separat från befintliga Serveringstips, för tillagningsknep, alternativa ingredienser, förvaring och infrysning.
-- Ett frivilligt textfält Tips i Admin direkt efter Serveringstips. Tips visas på receptdetaljsidan efter Serveringstips.
+- Ett frivilligt textfält i Admin direkt efter Serveringstips och före Receptkälla, med sektionsrubriken 6. Tips (Valfritt) och fältetiketten TIPS. Tips visas på receptdetaljsidan efter Serveringstips. Radbrytningar bevaras.
 - Ljusgrön, temaanpassad bakgrund, rundade hörn och en liten glödlampsikon. Plus och minus utan ramar till höger. Texten är synlig från början och kan fällas ihop.
 - Hela tipsraden ska vara klickbar med en semantisk kontroll, tydligt tillgängligt öppet/stängt tillstånd, tangentbordsnavigation och synligt fokus.
 - Ingen tipssektion visas när receptet saknar tips. Hela tipstexten visas vid utskrift oavsett öppet eller ihopfällt läge.
 - Responsiv, kompakt design enligt befintliga designprinciper.
 - Utvärdera nödvändig databasstruktur, recepttyper, datakonvertering, validering, RPC-sparfunktioner och eventuell receptimport i detaljplaneringen. Befintliga recept, privata receptkällor och säkerhetsregler ska bevaras.
 
-Endast planering är godkänd. Genomförandeplan, eventuell migration, implementation och verifiering godkänns separat före arbetets start.
+Implementation är godkänd. En nullable textkolumn, bakåtkompatibla CREATE-/UPDATE-RPC:er och försiktig import av uttryckliga praktiska tips bevarar äldre recept och separata Serveringstips. Utelämnat tipsfält vid UPDATE bevarar befintligt värde; null eller tom text rensar det. Produktionsmigrationen genomfördes efter separat godkännande och verifierad återställningsberedskap.
+
+Samtliga fem manuella testmoment är godkända i isolerad miljö. Verifieringen omfattar tipssektionens design, placering och radbrytningar, tomma tipsfält utan tom yta, redigering, sparning, återöppning och rensning, syntetisk receptimport med åtskilda Serveringstips, Tips och privat Receptkälla, mobil, iPad och laptop, tangentbordsnavigation med Enter och mellanslag, synligt fokus, mörkt tema samt utskrift av hela tipstexten även i ihopfällt läge med dolda interaktiva kontroller.
+
+Aktuella produktionsförkontroller den 1 januari 2027 är godkända: SQL88 13/13, SQL100 22/22 och 4/4 tidigare säkerhets- och RPC-fingeravtryck. Den avgränsade SQL101-exporten av bildlivscykelregistrets fullständiga metadata är krypterad med AES256 utanför Git, byteexakt verifierad efter dekryptering och matchar samtliga tre SQL100-fingeravtryck. Tillfällig GnuPG-miljö är avvecklad. Den historiska backupen och senare migrationsunderlag tillsammans med SQL101 godkändes som tillräcklig återställningsberedskap inom migrationens omfattning. [Återställningsunderlag och verifieringsrapport](supabase/storage/recipe-tips-recovery.md). Fullständig automatiserad backup och provåterställning kvarstår i Etapp 5.
+
+- Produktionsmigration SQL102 genomfördes framgångsrikt. SQL103 godkänd 31/31, tre exakt matchande RPC-funktionskroppar, oförändrade ACL-/policyfingeravtryck 3/3 och bildlivscykelfingeravtryck 3/3. SQL103A bekräftade exakt historiskt RPC-fingeravtryck med CRLF i samtliga tre tidigare funktionskroppar och förklarade därmed den ursprungliga rekonstruktionsavvikelsen. SQL104:s fullständiga JSON-resultat är granskat och godkänt 13/13 med båda tidigare SHA-256-fingeravtrycken exakt matchande. Samtliga 15 ursprungliga recept, 6 privata källor, 0 föräldralösa källor, tomma tagglistor och NULL tips är bevarade. Storage-bucketen är tom och den permanenta sökvägsspärren oförändrad.
+- Automatiserade kontroller: 158/158 applikations- och relevanta regressionstestfall, inklusive sex nya tipstester; 20/20 isolerade PostgreSQL-kontroller; riktade SQL103-kontroller 6/6 och SQL103A-kontroller 4/4, exportvalidering 5/5 och GnuPG-syntetisk krypterings-/dekrypteringskontroll godkända. Riktad kontroll av Adminrubrik och fältetikett godkänd. TypeScript, Vite-build och whitespace godkända, 0 lintfel och 8 befintliga varningar samt befintlig paketstorleksvarning.
+- Isolerade funktionella skrivtester och manuella kontroller genomfördes med syntetiska recept; produktionens godkända verifiering omfattar migration och skrivskyddade efterkontroller. Ingen separat funktionell produktionsskrivning med tips eller offentlig deploy ingick. Den isolerade manuella testmiljön på port 5174 med tillhörande Vite-cache avvecklades; port 5173 bevarades. Samtliga använda isolerade Docker-testresurser avvecklades med oförändrad ursprunglig inventering.
+- **Status:** Etapp 3C.1 är implementerad och verifierad inom godkänd omfattning. Slutrapport, Git-checkpoint och push är godkända av projektägaren. Nästa separata paket är 3C.2. Se [slutrapporten](README.md#etapp-3c1--tips-och-praktiska-matlagningsråd).
+
+### Etapp 3C.2 – Kompakta avslutade tillagningssteg (planerat)
+
+- När ett tillagningssteg markeras som klart fälls instruktionen automatiskt ihop. Endast grön bock och texten Steg 1, Steg 2 osv. visas.
+- Befintlig beige bakgrund tonas mjukt nedåt mot receptkortets bakgrund med en diskret färgövergång.
+- Klick på ett avslutat steg avmarkerar och öppnar instruktionen igen. Avmarkera alla återöppnar samtliga steg.
+- Redan startade timers fortsätter oberoende av om steget är ihopfällt.
+- Oavslutade steg behåller befintlig design. Alla instruktioner visas vid utskrift.
+- Temaanpassning, responsivitet och tillgänglighet bevaras, utan onödiga animationer eller nya färger.
+
+### Etapp 3C.3 – Ingredienser per tillagningssteg (planerat)
+
+Syftet är att minska behovet av att scrolla mellan ingredienslistan och tillagningsstegen under matlagningen.
+
+- Valfritt antal ingredienser kan kopplas till varje tillagningssteg. De visas diskret under instruktionen med en tunn avdelare.
+- Ingredienserna visas efter varandra, separerade med kommatecken, exempelvis 3 st ägg, 2 dl strösocker, 1 tsk vaniljsocker.
+- Något mindre men tydligt läsbar text, kompakt vertikalt mellanrum och naturlig radbrytning på smala skärmar, helst mellan ingredienserna. Ingen horisontell scrollning.
+- Automatisk portionsomräkning med samma beräkningslogik som ingredienslistan. Stöd för delmängder, exempelvis 100 g av receptets totalt 200 g choklad.
+- Koppling till befintliga ingredienser via Admin, utan onödig duplicering av mängder. Ingen automatisk gissning av ingrediensmängder.
+- Ingen avdelare eller tom yta om steget saknar kopplade ingredienser.
+- Ingredienserna fälls ihop tillsammans med avslutade tillagningssteg. Samtliga kopplade ingredienser visas vid utskrift.
+- Befintlig timerfunktion, färgpalett och formspråk bevaras. Samma funktionalitet på mobil, iPad och laptop.
+
+Teknisk lösning och implementation av 3C.2 respektive 3C.3 planeras och godkänns separat.
 
 ---
 
