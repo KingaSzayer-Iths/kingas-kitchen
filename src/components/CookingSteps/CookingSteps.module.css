@@ -13,6 +13,60 @@
   margin: 0;
 }
 
+.timedCard {
+  position: relative;
+  background-color: var(--checklist-row-bg, var(--color-bg));
+  border-radius: var(--radius-md);
+}
+
+.timedCard .card {
+  background: transparent;
+}
+
+/* Behåll stegets klickyta med en separat, överliggande timerknapp. */
+.timedCard .card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.timerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  padding-inline: calc(var(--space-sm) + 1.5rem + var(--space-sm)) var(--space-sm);
+  padding-block-end: var(--space-sm);
+}
+
+.timerButton {
+  position: relative;
+  z-index: 1;
+  min-block-size: 1.75rem;
+  padding-block: 0.125rem;
+  padding-inline: var(--space-sm);
+  line-height: var(--line-height-tight);
+  box-shadow: none;
+}
+
+@media (any-pointer: coarse) {
+  .timerButton {
+    margin-block: var(--space-xs);
+  }
+
+  .timerButton::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc(-1 * var(--space-xs));
+  }
+}
+
+.timerButton svg {
+  flex: none;
+  font-size: 1rem;
+}
+
 .list {
   display: grid;
   gap: var(--space-sm);
@@ -77,6 +131,18 @@
 }
 
 @media print {
+  .timerActions {
+    display: none !important;
+  }
+
+  .timedCard {
+    background: transparent;
+  }
+
+  .timedCard .card::after {
+    content: none;
+  }
+
   .progress {
     display: none;
   }

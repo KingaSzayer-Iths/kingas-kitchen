@@ -1,9 +1,15 @@
 import { useId, useRef, useState } from 'react';
 import ChecklistReset from '../RecipeChecklist/ChecklistReset';
+import Button from '../Button/Button';
+import TimerIcon from '../RecipeTimer/TimerIcon';
+import { formatTimerDuration, getInstructionTimerSuggestions } from '../../utils/recipeTimerUtils';
 import checklist from '../RecipeChecklist/RecipeChecklist.module.css';
 import styles from './CookingSteps.module.css';
 
-export default function CookingSteps({ instructions }: { instructions: readonly string[] }) {
+export default function CookingSteps({ instructions, onStartTimer }: {
+  instructions: readonly string[];
+  onStartTimer: (source: string, label: string, seconds: number) => void;
+}) {
   const [checked, setChecked] = useState<Set<number>>(() => new Set());
   const listId = useId();
   const listRef = useRef<HTMLOListElement>(null);
@@ -26,8 +32,9 @@ export default function CookingSteps({ instructions }: { instructions: readonly 
         {instructions.map((instruction, index) => {
           const id = `${listId}-${index}`;
           const completed = checked.has(index);
+          const durations = getInstructionTimerSuggestions(instruction);
           return (
-            <li key={index} className={completed ? checklist.completed : undefined}>
+            <li key={index} className={[completed ? checklist.completed : '', durations.length ? styles.timedCard : ''].filter(Boolean).join(' ') || undefined}>
               <label className={styles.card}>
                 <span className={styles.control}>
                   <input type="checkbox" className={checklist.checkbox} checked={completed}
@@ -36,6 +43,19 @@ export default function CookingSteps({ instructions }: { instructions: readonly 
                 </span>
                 <span id={id} className={`${styles.instruction} ${completed ? checklist.checkedText : ''}`}>{instruction}</span>
               </label>
+              {durations.length > 0 && (
+                <div className={styles.timerActions}>
+                  {durations.map((duration, durationIndex) => {
+                    const time = formatTimerDuration(duration.seconds);
+                    const label = `Steg ${index + 1}${durations.length > 1 ? ` (${durationIndex + 1})` : ''} · ${time}`;
+                    return <Button key={duration.offset} variant="secondary" size="sm" className={styles.timerButton}
+                      aria-label={`Starta timer: ${time}, steg ${index + 1}${durations.length > 1 ? `, tid ${durationIndex + 1}` : ''}`}
+                      onClick={() => onStartTimer(`${index}:${duration.offset}:${duration.seconds}`, label, duration.seconds)}>
+                      <TimerIcon name="timer" /> Starta timer: {time}
+                    </Button>;
+                  })}
+                </div>
+              )}
             </li>
           );
         })}

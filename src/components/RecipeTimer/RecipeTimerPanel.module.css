@@ -1,0 +1,155 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-inline-size: 0;
+}
+
+.newButton {
+  align-self: center;
+}
+
+.newButton svg { flex: none; font-size: 1rem; }
+
+.list {
+  display: grid;
+  gap: var(--space-sm);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-inline-size: 0;
+  padding: var(--space-sm);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  font-size: var(--font-size-sm);
+}
+
+.timerName { font-weight: var(--font-weight-semibold); overflow-wrap: anywhere; }
+.state { color: var(--color-text-muted); }
+.done { display: inline-flex; align-items: center; gap: var(--space-2xs); color: var(--color-checklist-line); }
+
+.timeRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+}
+
+.adjust {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-primary);
+  border-radius: var(--radius-full);
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.adjust:hover:not(:disabled) { background: var(--color-subcategory-bg); }
+.adjust:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.time {
+  font-size: clamp(1.35rem, 5vw, 2rem);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--line-height-tight);
+  white-space: nowrap;
+}
+
+.progress {
+  appearance: none;
+  display: block;
+  inline-size: 100%;
+  block-size: 0.3rem;
+  border: 0;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background-color: var(--color-border);
+  color: var(--color-checklist-line);
+  accent-color: var(--color-checklist-line);
+}
+
+.progress::-webkit-progress-bar { background-color: var(--color-border); border-radius: var(--radius-full); }
+.progress::-webkit-progress-value { background-color: var(--color-checklist-line); border-radius: var(--radius-full); }
+.progress::-moz-progress-bar { background-color: var(--color-checklist-line); border-radius: var(--radius-full); }
+
+.actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.newButton,
+.action,
+.textAction {
+  position: relative;
+  min-block-size: 1.75rem;
+  padding-block: 0.125rem;
+  line-height: var(--line-height-tight);
+  box-shadow: none;
+}
+
+.action,
+.textAction {
+  --button-primary-bg: var(--color-admin-action);
+  --button-primary-hover-bg: var(--color-admin-action-hover);
+  padding-inline: var(--space-xs);
+  gap: var(--space-2xs);
+}
+
+.textAction {
+  border-color: transparent;
+  background-color: transparent;
+}
+
+.textAction:hover:not(:disabled) {
+  background-color: transparent;
+  color: var(--color-primary-hover);
+  box-shadow: none;
+}
+
+.action svg,
+.textAction svg { flex: none; font-size: 1rem; }
+
+/* Behåll en större tryckyta på pekskärmar utan att göra knapparna visuellt högre. */
+@media (any-pointer: coarse) {
+  .newButton,
+  .action,
+  .textAction {
+    margin-block: var(--space-xs);
+  }
+
+  .newButton::before,
+  .action::before,
+  .textAction::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc(-1 * var(--space-xs));
+  }
+}
+
+@media print {
+  .panel { display: none !important; }
+}

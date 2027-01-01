@@ -10,6 +10,8 @@ import { canReturnThroughHistory, getRecipeReturnTarget } from '../../utils/reci
 import IngredientList from '../../components/IngredientList/IngredientList';
 import RecipeActions from '../../components/RecipeActions/RecipeActions';
 import CookingSteps from '../../components/CookingSteps/CookingSteps';
+import RecipeTimerPanel from '../../components/RecipeTimer/RecipeTimerPanel';
+import { useRecipeTimers } from '../../components/RecipeTimer/useRecipeTimers';
 import Rating from '../../components/Rating/Rating';
 import RecipeImage from '../../components/RecipeImage/RecipeImage';
 import RecipeTags from '../../components/RecipeTags/RecipeTags';
@@ -81,6 +83,7 @@ export default function RecipeDetailsPage() {
 }
 
 function RecipeContent({ recipe, fetchNotice }: { recipe: Recipe; fetchNotice: ReactNode }) {
+  const timerController = useRecipeTimers();
   const [selectedServings, setServings] = useState(() => getPortionLimits(recipe.servings).initial);
   const servings = Math.min(selectedServings, getPortionLimits(recipe.servings).max);
   const category = findCategoryByValue(recipe.category);
@@ -212,12 +215,15 @@ function RecipeContent({ recipe, fetchNotice }: { recipe: Recipe; fetchNotice: R
       {/* Tvåkolumnslayout: Ingredienser & Gör så här */}
       <div className={styles.contentGrid}>
         {/* Vänster kolumn: Ingredienser med portionsomräkning */}
-        <IngredientList
-          ingredients={recipe.ingredients}
-          baseServings={recipe.servings}
-          servings={servings}
-          onServingsChange={setServings}
-        />
+        <div className={styles.ingredientsColumn}>
+          <IngredientList
+            ingredients={recipe.ingredients}
+            baseServings={recipe.servings}
+            servings={servings}
+            onServingsChange={setServings}
+          />
+          <RecipeTimerPanel controller={timerController} />
+        </div>
 
         {/* Höger kolumn: Gör så här (numrerade steg) */}
         <section className={styles.instructionsSection} aria-labelledby="instructions-heading">
@@ -225,7 +231,7 @@ function RecipeContent({ recipe, fetchNotice }: { recipe: Recipe; fetchNotice: R
             Gör så här
           </h2>
 
-          <CookingSteps instructions={recipe.instructions} />
+          <CookingSteps instructions={recipe.instructions} onStartTimer={timerController.startFromInstruction} />
 
           {/* Valfri sektion: Serveringstips */}
           {recipe.servingTips && recipe.servingTips.trim().length > 0 && (
