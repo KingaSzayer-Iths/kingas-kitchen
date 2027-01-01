@@ -176,6 +176,23 @@ test('Detaljen använder samma kryssrutestil för ingredienser och steg', () => 
   assert.doesNotMatch(html, /Avmarkera alla bockade (ingredienser|steg)/);
 });
 
+test('Timersektionen har ett centrerat tomlägeskommando och separata timerknappar för relevanta tider', () => {
+  const instruction = 'Grädda 25–30 minuter, låt vila 30 sekunder och koka i 5 minuter.';
+  const recipe = { ...recipes[0], instructions: [instruction] };
+  const html = render(modules.Details, { path: '/recept/dillsoppa', state: { ...ready, recipes: [recipe] } });
+  assert.match(html, /<section[^>]*aria-label="Matlagningstimer"/);
+  assert.doesNotMatch(html, />Matlagningstimer<|Inga aktiva timers/);
+  assert.equal((html.match(/\+ Ny timer/g) ?? []).length, 1);
+  const steps = html.match(/<ol\b[^>]*>[\s\S]*?<\/ol>/)?.[0] ?? '';
+  const label = steps.match(/<label\b[^>]*>[\s\S]*?<\/label>/)?.[0] ?? '';
+  assert.ok(label.includes(instruction));
+  assert.doesNotMatch(label, /<button/);
+  assert.match(steps, /Starta timer: 25 min/);
+  assert.match(steps, /Starta timer: 5 min/);
+  assert.doesNotMatch(steps, /Starta timer: 30 sek/);
+  assert.equal((steps.match(/type="checkbox"/g) ?? []).length, 1);
+});
+
 test('Receptutskriften markeras i detaljen och behåller den ordinarie logotypen i sidhuvudet', () => {
   const header = render(modules.Header, { props: { searchResetKey: 0 } });
   const detail = render(modules.Details, { path: '/recept/dillsoppa' });
