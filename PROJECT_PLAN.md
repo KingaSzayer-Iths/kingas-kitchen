@@ -137,6 +137,12 @@ Designen ska kännetecknas av:
 - Diskreta hover- och fokuseffekter.
 - God läsbarhet och färgkontrast.
 
+### Gemensam dialogdesign
+
+- Alla egna dialogrutor använder ett kompakt formspråk med cirka 16 px vertikal och 24 px horisontell padding, cirka 8 px mellan innehållselementen och ovala åtgärdsknappar med cirka 4 px vertikal padding. Utgå från befintliga färg-, typografi-, spacing- och radievariabler.
+- Återanvänd ConfirmDialog för bekräftelser, inklusive radering av recept, bilder, timers och favoriter samt osparade ändringar. Delningsdialogerna behåller sitt innehåll och sin funktion och återanvänder de gemensamma måtten. Behåll färgskillnaden mellan normala och destruktiva åtgärder.
+- Dialogerna ska följa mobile-first, logiska CSS-egenskaper, tillräckliga tryckytor på pekskärmar, tydligt fokus, korrekt tangentbordsnavigation och fokusåterställning. Befintliga bekräftelse- och säkerhetsregler bevaras även i kommande dialoger.
+
 ### Färgpalett
 
 Föreslagna färger:
@@ -458,10 +464,11 @@ Samlad slutverifiering av Etapp 3B genomfördes den 26 december 2026 med återan
 1. Slutför Etapp 3B genom godkännande av slutrapport och gemensam dokumentationscheckpoint.
 2. Etapp 3D – Egna receptbilder och Supabase Storage.
 3. Etapp 3C – Timer och förbättrad matlagningsupplevelse.
-4. Etapp 4 – Enligt befintlig projektplan.
-5. Etapp 4B – Smart inköpslista.
-6. Etapp 5 – Tester, dokumentation, automatiska backuper samt integritet, GDPR, cookies och användarvillkor.
-7. Etapp 6 – Flerspråkighet på svenska, polska och engelska.
+4. Etapp 3C.1 – Tips och praktiska matlagningsråd.
+5. Etapp 4 – Enligt befintlig projektplan.
+6. Etapp 4B – Smart inköpslista.
+7. Etapp 5 – Tester, dokumentation, automatiska backuper samt integritet, GDPR, cookies och användarvillkor.
+8. Etapp 6 – Flerspråkighet på svenska, polska och engelska.
 
 Tagg-ID:n ska förbli stabila och åtskilda från visningsetiketter. Varje kommande etapp planeras och godkänns separat.
 
@@ -658,7 +665,7 @@ Implementationsplanen är genomförd i sex paket med separat godkännande av pro
 - Genomgången bekräftar att 3D.4B inte ändrade `supabase/` eller `tests/storage/` jämfört med 3D.4. Samtliga tidigare praktiska lokala och produktionstester återanvänds enligt deras avgränsningar. Senaste produktionsreferensen är SQL97 samt godkänd SQL99, publik bildfrånvaro, SQL91 10/10 och SQL88 13/13 från den 29 december. 15 recept, 6 privata källor, 0 föräldralösa källor, 15 tomma tagglistor och båda ursprungliga datafingeravtrycken bevarades; åtta Storage-policyer och tom bucket verifierades. Ingen ny produktionskontakt, provåterställning eller tillfällig Docker-miljö behövdes i 3D.5.
 - Dokumenterade begränsningar kvarstår: fysisk urklippsåtkomst på iOS/Android, faktisk annan autentiserad användares API-session i produktion, positiv produktionsuppladdning med version 2, hostad runtimeversion och installerat pakets byteidentitet, fortsatt biblioteksbevakning, publik åtkomst före bekräftad sparning, separata skrivoperationer, samtidiga redigeringar av övriga receptfält, externa omdirigeringar samt separat samordning av privilegierade åtgärder. Ingen automatisk fysisk rensning.
 - Etapp 5 ska inkludera separat krypterad Storage-backup med bildfiler och metadata samt manifest för objektens sökvägar, storlekar, MIME-typer och SHA-256. Provåterställningen ska verifiera kopplingen mellan bildfiler och recept och beakta livscykelregistrens beständiga spärrar och väntande reservationer. Samtliga tidigare backupmål och integritetskrav bevaras. Automatisk backup och fullständig verifierad provåterställning med bilddata återstår till Etapp 5.
-- **Status:** samtliga slutkontroller godkända. Endast gemensam slutdokumentation ingår i denna checkpoint. Inväntar projektägarens slutgodkännande, commit och push. Därefter planeras Etapp 3C – Timer och förbättrad matlagningsupplevelse enligt tidigare godkänd arbetsordning.
+- **Status:** samtliga slutkontroller godkända. Gemensam dokumentationscheckpoint och push slutgodkända på `2203b01` den 31 december 2026. Därefter genomfördes Etapp 3C – Timer och förbättrad matlagningsupplevelse.
 
 Återanvänd befintliga komponenter och funktioner. Nya beroenden, ändringar i produktionsdatabas, Storage, abonnemang eller befintliga receptbilder kräver separat godkännande. Testmiljöer ska använda syntetiska data och vara avgränsade från produktionen.
 
@@ -725,18 +732,54 @@ Ingrediensmängder ska då räknas om när det är tekniskt möjligt.
 
 ### Etapp 3C – Timer och förbättrad matlagningsupplevelse
 
-Planerade funktioner:
+Implementerade och godkända funktioner:
 
-- Timer under ingredienserna.
-- Möjlighet att starta en timer direkt från tidsangivelser i tillagningsinstruktionerna, inklusive automatisk tolkning av svenska tidsangivelser.
-- Flera samtidiga timers.
-- Starta, pausa, återuppta och återställa varje timer.
-- Ljudsignal när en timer är klar.
-- Korrekt nedräkning även vid flikbyte.
-- Responsiv, kompakt och tillgänglig design enligt befintliga designprinciper.
-- Timerkontroller döljs i utskriftsversionen.
+1. Timer under ingredienserna.
+2. Separata ovala timerknappar under tillagningsinstruktioner med relevanta identifierade tillagnings- och väntetider på minst fem minuter, med direktstart och tydlig koppling till steg. Flera kvalificerade tider kan startas separat. Originaltext och checklistefunktion bevaras, inga oavsiktliga dubbletter. Kortare eller andra tidsintervall hanteras med manuell timer.
+3. Automatisk tolkning av svenska tidsangivelser, inklusive sekunder, minuter, timmar, sammansatta tider, ungefärliga tider, decimaler och intervall. Intervall startar på lägre värdet. Temperaturer, portionsantal, ingrediensmängder och otydliga tidsuttryck ska inte skapa timers.
+4. Flera samtidiga, oberoende manuella och receptbaserade timers.
+5. Starta, pausa, återuppta och återställa varje timer. Ny manuell timer är redo med fem minuter; manuella justeringar före start ställer in starttiden. Återställ stoppar nedräkningen och återgår till inställd starttid i redo-läge. Justering under nedräkning eller paus påverkar återstående tid.
+6. Kort, behaglig ljudsignal med tre mjuka toner under knappt en sekund, en gång per avslutad nedräkning. Tyst under nedräkning samt vid start, paus, återställning och justering så länge timern inte går i mål. Grön bock och Klar! vid avslut; timern ligger kvar tills den återställs eller tas bort.
+7. Korrekt nedräkning utifrån sluttid även vid flikbyte så länge receptsidan finns kvar. Bevarande vid omladdning och navigering bort från receptet utvärderas separat. Dokumentera webbläsarnas begränsningar vid bakgrundskörning, låst mobil och viloläge.
+8. Responsiv, kompakt och tillgänglig design med semantiska knappar, tangentbordsstöd, synligt fokus, god färgkontrast och tillräckliga klickytor. Statusannonsering utan uppläsning varje sekund.
+9. Timersektion, timerknappar och förloppsindikatorer döljs vid utskrift. Ursprunglig instruktionstext och kompakt A4-layout bevaras.
+10. Manuell tidsjustering en minut per klick med lila, ramlös minus- och plusknapp på respektive sida om HH:MM:SS. Tiden kan ändras före start, under nedräkning och vid paus; en pågående timer som minskas till noll avslutas. Receptets sparade tid förändras aldrig.
+11. Individuell borttagning med befintlig tillgänglig bekräftelsedialog. Avbryt bevarar timern; Stäng timer avslutar och tar bort enbart vald timer och avbryter eventuell framtida ljudsignal. Andra timers fortsätter.
 
-Återanvänd befintliga komponenter, funktioner och designvariabler där det är lämpligt. Etapp 3C planeras när Etapp 3D är avslutad.
+Godkänd design och användarupplevelse:
+
+- Timersektionen har det tillgängliga namnet Matlagningstimer utan synlig rubrik eller omgivande kort. Befintlig tvåkolumnslayout på laptop och enkolumnslayout på mobil och iPad. Aktiva och avslutade timers visas som separata kompakta temaanpassade kort med rundade hörn.
+- Kompakt tid med moderna tabulära siffror utan överstruken nolla, minus och plus utan ram eller bakgrund i normaltillstånd, samt tunn grön horisontell förloppsindikator på cirka 4–5 px med rundade ändar. Förloppet tar hänsyn till manuella justeringar.
+- Tre knappar på samma rad när utrymmet räcker, i ordningen Återställ, Starta/Pausa, Ta bort med ikon och text bredvid varandra. Återställ och Ta bort har lila ikon och text utan synlig ram eller bakgrund i normaltillstånd; den ovala huvudknappen är grön med vit text. Pausad timer visar Starta. Starta/Pausa, Ny timer och timerknapparna i instruktionerna har cirka 2 px visuell vertikal padding samt större tryckytor på pekskärmar.
+- Starta timer: 25 min (exempel) med timerikon, lila kontur och liten vertikal padding visas endast vid relevanta tillagnings- och väntemoment på minst fem minuter, exempelvis gräddning, kokning, sjudning, jäsning, vila, kylning, frysning och marinering. Befintlig svensk tidstolkning bevaras. Knapparna är självständiga semantiska kontroller och bockar inte av tillagningssteget.
+- En centrerad kompakt oval + Ny timer-knapp med timerikon, lila text och tunn lila kontur på transparent bakgrund placeras under timerkorten. När inga timers finns eller när den sista tas bort återstår endast denna knapp direkt under ingredienskortet.
+- Dialog med rubriken Vill du stänga timern?, texten Nedräkningen avslutas och timern tas bort., Avbryt som diskret konturknapp och Stäng timer som fylld lila knapp. Återanvänd dialogens Escape, tangentbordsnavigation och fokusåterställning med ovala knappar.
+
+Återanvänd befintliga komponenter, funktioner och designvariabler, mobile-first, logiska CSS-egenskaper och korta svenska kodkommentarer. Ingen ny lagring, beroenden, databaskoppling eller produktionsändring. Riktade automatiserade tester och en gemensam isolerad manuell verifiering på iPhone SE, iPad Mini och laptop. Faktiskt ljud i bakgrund och på låst enhet begränsas av webbläsaren/operativsystemet; visuell status och korrekt sluttidsbaserad nedräkning kvarstår vid återgång till fliken.
+
+#### Slutverifiering Etapp 3C
+
+- Samtliga elva timerkrav och den gemensamma kompakta dialogdesignen är manuellt godkända den 1 januari 2027 inom testad omfattning. Verifieringen omfattar det minimalistiska tomläget, timerförslag på minst fem minuter, flera samtidiga timers, start, paus, återställning, plus/minus, förloppsindikator, Klar!, flikbyte, tyst nedräkning, faktisk avslutningssignal med tre toner samt avbruten och bekräftad borttagning. Responsivitet är godkänd på laptop, iPad Mini och iPhone SE i webbläsarens responsiva testmiljö. Tangentbordsnavigation, fokus och utskriftsförhandsgranskning godkända.
+- Gemensam dialogdesign: ConfirmDialog och delningsdialogen återanvänder `dialog.module.css` med 16/24 px dialogpadding, 8 px avstånd och 4 px knapp-padding. Favoritrensningen använder ConfirmDialog med bevarad uttrycklig bekräftelse. Övriga befintliga ConfirmDialog-anrop får samma design. Den manuella verifieringen omfattar timerdialogen, delningsdialogen och favoritrensningsdialogen. Automatisk kontroll verifierade även fokusfälla, Escape, mörkt tema, tryckyta, kopiering, avbryt och bekräftad lokal favoritrensning.
+- Tidigare godkända riktade resultat: ursprunglig implementation 50/50 Node-tester och 12/12 isolerade webbläsarkontroller; minimalistisk design och timerfilter 15/15 och 10/10; kompakta knappar och ljud 13/13 och 8/8; gemensam dialogdesign 8/8 och 11/11. Omgångarna överlappar och ska inte summeras till ett antal unika testfall. Ljudmotorns anrop och avslut testades syntetiskt; faktisk ljudupplevelse godkändes därefter manuellt.
+- Samordnad slutkontroll med alla tolv applikationstestsfiler: 174/174 Node-poster inklusive Etapp 1 och 2:s skriptposter med 28/28 respektive 43/43 enskilda fall, motsvarande 243/243 enskilda applikationstestfall. TypeScript, Vite-build, lint och whitespace godkända (åtta befintliga lintvarningar och befintlig Vite-paketstorleksvarning). De tidigare godkända server- och produktionsresultaten från Etapp 3D återanvänds; server- och databasfiler har inte ändrats.
+- Kvarstående avgränsningar: timerstatus finns endast under receptsidans livslängd; omladdning och navigering bort från receptet avslutar den lokala timerhanteringen. Timerförslag baseras på svensk regelbaserad tolkning; otydliga uttryck och kortare tider hanteras med manuell timer. Tidsvisningen stöder upp till 99:59:59. Ljudet kan fördröjas eller utebli vid låst mobil, viloläge, avbruten ljudkontext eller browserbegränsningar. Fysisk iOS-/Android-enhet och låst skärm har inte verifierats separat.
+- Isolerad testserver på port 5174, separat Vite-cache och tillfälliga webbläsarprofiler avvecklade. Port 5173 lämnad orörd. Ingen ny produktionskontroll eller produktionsändring, databasändring eller något nytt beroende.
+- **Status:** implementation och verifiering godkända inom testad omfattning. Slutrapport och Git-checkpoint inväntar godkännande. Se [slutrapporten](README.md#etapp-3c--timer-och-förbättrad-matlagningsupplevelse).
+
+### Etapp 3C.1 – Tips och praktiska matlagningsråd (planerat)
+
+Godkänd målbild för nästa separata förbättringspaket efter Etapp 3C och före Etapp 4:
+
+- Ett frivilligt receptfält Tips, separat från befintliga Serveringstips, för tillagningsknep, alternativa ingredienser, förvaring och infrysning.
+- Ett frivilligt textfält Tips i Admin direkt efter Serveringstips. Tips visas på receptdetaljsidan efter Serveringstips.
+- Ljusgrön, temaanpassad bakgrund, rundade hörn och en liten glödlampsikon. Plus och minus utan ramar till höger. Texten är synlig från början och kan fällas ihop.
+- Hela tipsraden ska vara klickbar med en semantisk kontroll, tydligt tillgängligt öppet/stängt tillstånd, tangentbordsnavigation och synligt fokus.
+- Ingen tipssektion visas när receptet saknar tips. Hela tipstexten visas vid utskrift oavsett öppet eller ihopfällt läge.
+- Responsiv, kompakt design enligt befintliga designprinciper.
+- Utvärdera nödvändig databasstruktur, recepttyper, datakonvertering, validering, RPC-sparfunktioner och eventuell receptimport i detaljplaneringen. Befintliga recept, privata receptkällor och säkerhetsregler ska bevaras.
+
+Endast planering är godkänd. Genomförandeplan, eventuell migration, implementation och verifiering godkänns separat före arbetets start.
 
 ---
 

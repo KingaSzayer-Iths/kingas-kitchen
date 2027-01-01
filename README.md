@@ -270,7 +270,8 @@ Planerade funktioner och verifierade förbättringar:
 
 - [x] **Bildlagring i molnet (Etapp 3D):** Uppladdning av egna receptbilder via Supabase Storage, lokal optimering, urklipp, dra och släpp, säker bildhantering och kontrollerad rensning. Se [samlad slutverifiering](#etapp-3d5--samlad-slutverifiering).
 - [x] **Recepträknare i Admin:** Visa totalt antal recept ovanför tabellen med den befintliga receptlistan som datakälla, utan extra API-anrop.
-- [ ] **Timer och förbättrad matlagningsupplevelse (Etapp 3C):** Timer under ingredienserna, start från svenska tidsangivelser i instruktionerna och flera samtidiga timers. Se [timerkraven i projektplanen](PROJECT_PLAN.md#etapp-3c--timer-och-förbättrad-matlagningsupplevelse).
+- [x] **Timer och förbättrad matlagningsupplevelse (Etapp 3C):** Timer under ingredienserna, svenska timerförslag, individuella samtidiga timers och kompakt gemensam dialogdesign. Se [slutrapporten](#etapp-3c--timer-och-förbättrad-matlagningsupplevelse).
+- [ ] **Tips och praktiska matlagningsråd (Etapp 3C.1):** Frivilligt receptfält Tips för tillagningsknep, alternativa ingredienser, förvaring och infrysning, separat från Serveringstips. Se [planerade krav](PROJECT_PLAN.md#etapp-3c1--tips-och-praktiska-matlagningsråd-planerat).
 - [ ] **Smart inköpslista (Etapp 4B):** Lokal, portionsanpassad inköpslista från ett eller flera recept med egen hantering, sortering, avbockning, utskrift, kopiering och delning. Se [inköpslistans krav i projektplanen](PROJECT_PLAN.md#etapp-4b--smart-inköpslista).
 - [ ] **Personliga kockanteckningar:** Möjlighet att spara egna tips och anpassningar per recept.
 - [ ] **Integritet, GDPR, cookies och användarvillkor (Etapp 5):** Granska faktisk webbläsarlagring, personuppgiftsbehandling och externa tjänster inför offentlig publicering. Utred samtycke, radering av lokalt sparade uppgifter och policydokument med tillgängliga länkar i footern. Se [integritetskraven i projektplanen](PROJECT_PLAN.md#etapp-5--integritet-gdpr-cookies-och-användarvillkor).
@@ -535,7 +536,30 @@ Den senast godkända produktionskontrollen från 3D.4 (29 december 2026) bekräf
 - Positiv uppladdning med version 2 och ett faktiskt annat autentiserat konto verifierades inom avgränsade lokala tester; i produktion används den dokumenterade verifieringen av syntetisk bild, simulerad obehörig identitet och faktiska avvisningsfall. Den hostade runtimeversionen och det installerade paketets byteidentitet har inte fastställts separat. Fortsatt bevakning av säkerhetsuppdateringar för Magick WASM, ImageMagick, libwebp och övriga beroenden krävs enligt tidigare granskning.
 - Etapp 5 ska komplettera den automatiserade krypterade receptbackupen med separat backup av egna Storage-bilder och metadata, konsekvent manifest med sökväg, storlek, MIME-typ och SHA-256, samt verifierad koppling till recept och säker återställning av livscykelregistrens beständiga spärrar och eventuella väntande reservationer. Befintliga krav på schemaläggning, versionshistorik, oberoende lagringsplats, återställningskontroller, avisering och Admin-status kvarstår. Ingen automatiserad bildbackup eller ny provåterställning ingår i denna slutverifiering.
 
-**Status:** 3D.5 har passerat samtliga planerade slutkontroller. Slutgodkännande och gemensam dokumentationscheckpoint inväntar projektägarens godkännande. Nästa utvecklingsetapp är 3C – Timer och förbättrad matlagningsupplevelse enligt [projektplanen](PROJECT_PLAN.md#etapp-3c--timer-och-förbättrad-matlagningsupplevelse).
+**Status:** 3D.5 har passerat samtliga planerade slutkontroller. Projektägaren har slutgodkänt Etapp 3D, inklusive dokumentationscheckpoint och push på `2203b01` den 31 december 2026. Därefter genomfördes Etapp 3C.
+
+## Etapp 3C – Timer och förbättrad matlagningsupplevelse
+
+Samtliga elva krav och den gemensamma dialogdesignen är manuellt och automatiserat verifierade inom godkänd omfattning den 1 januari 2027.
+
+- Minimalistisk timersektion under ingredienserna med tillgängligt namn, en centrerad oval + Ny timer-knapp och separata kompakta timerkort. Tomt läge återkommer när sista timern tas bort. Manuell timer börjar på fem minuter utan automatisk start; tiden justeras individuellt med plus och minus, inklusive under pågående eller pausad nedräkning.
+- Regelbaserad svensk tidstolkning av sekunder, minuter, timmar, decimaler, intervall och sammansatta tider. Automatiska timerknappar visas under instruktioner för identifierade relevanta tillagnings- och väntemoment om minst fem minuter; intervall börjar på lägre värdet. Originaltext och checklistefunktion bevaras. Start från ett receptsteg skapar en direktstartad timer med koppling till steget, utan oavsiktliga dubbletter.
+- Samtidiga individuella timers med HH:MM:SS, tabulära siffror, förloppsindikator, Starta/Pausa, Återställ till inställd starttid, Klar! och Ta bort med bekräftelsedialog. Kompakta lila kontroller och grön huvudknapp, 2 px visuell vertikal knapp-padding och utökade tryckytor på pekskärmar. Nedräkningen baseras på sluttid och uppdateras efter flikbyte.
+- Tyst nedräkning och en enda avslutningssignal med tre mjuka toner under knappt en sekund, inklusive när en pågående timer justeras till noll. Borttagning av en timer förhindrar senare signal från den timern; övriga timers fortsätter.
+- Gemensam dialogdesign med 16 px vertikal och 24 px horisontell padding, cirka 8 px avstånd och ovala knappar med 4 px vertikal padding samt större tryckytor. ConfirmDialog används även vid favoritrensning. Delningsdialogerna använder samma mått. Normala och destruktiva åtgärder behåller sina färger och befintliga funktioner. Fokusfälla, Escape, återställning av fokus, bekräftelse och avbryt har bevarats.
+
+| Verifiering | Godkänt resultat |
+|---|---|
+| Aktuell samlad lokal slutkontroll | 174/174 Node-poster över tolv applikationstestsfiler, inklusive Etapp 1 och 2:s skriptposter med 28/28 respektive 43/43 delkontroller. Detta motsvarar 243/243 enskilda applikationstestfall. |
+| Teknik | TypeScript och Vite-build godkända (`npm run build`); lint 0 fel och 8 befintliga varningar; whitespace godkänd. Befintlig paketstorleksvarning från Vite (688,74 kB före gzip, 201,55 kB gzip). |
+| Tidigare riktade tester | 50/50 Node-tester och 12/12 isolerade webbläsarkontroller initialt, 15/15 och 10/10 efter minimalistisk design och förslagsfilter, 13/13 och 8/8 efter knapp- och ljudjustering, 8/8 och 11/11 efter gemensam dialogdesign. Omgångarna överlappar; resultaten summeras inte. |
+| Manuell verifiering | Alla elva timerkrav och gemensam dialogdesign godkända, inklusive flikbyte, faktiskt ljud, samtidig nedräkning, manuell justering, progress, dialoger, tangentbordsnavigation, fokus och utskriftsförhandsgranskning. Laptop, iPad Mini och iPhone SE granskade i webbläsarens responsiva testmiljö. |
+
+Tidigare godkända server- och produktionsresultat från Etapp 3D återanvänds. Inga databas-, Storage-, serverfunktions- eller produktionsändringar och inget nytt beroende. Den syntetiska testmiljön på port 5174, separat Vite-cache och tillfälliga webbläsarprofiler är avvecklade. Port 5173 har lämnats orörd.
+
+**Dokumenterade begränsningar:** regelbaserade tidförslag omfattar tydliga tillagnings- och väntemoment, med manuell timer som reservväg. Tiden begränsas till 99:59:59. Timers finns under receptsidans livslängd; omladdning eller navigering bort från receptet avslutar den lokala timerhanteringen. Webbläsare och operativsystem kan fördröja eller blockera ljud i bakgrund, vid låst skärm eller viloläge. Responsiv emulering och isolerade webbläsartester verifierar inte fysisk iOS-/Android-hårdvara eller låst skärm separat. Den tidigare ljudobservationen identifierades manuellt som en annan timer på datorn.
+
+**Status:** Etapp 3C är färdigimplementerad och samtliga slutkontroller godkända inom testad omfattning. Slutrapport och Git-checkpoint inväntar projektägarens godkännande. Nästa paket är [3C.1 – Tips och praktiska matlagningsråd](PROJECT_PLAN.md#etapp-3c1--tips-och-praktiska-matlagningsråd-planerat), före Etapp 4. Endast planeringen av 3C.1 ingår här.
 
 ### Starta lokalt med receptimport
 ```bash
