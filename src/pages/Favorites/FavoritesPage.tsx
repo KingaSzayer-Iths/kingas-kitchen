@@ -1,6 +1,6 @@
 // src/pages/Favorites/FavoritesPage.tsx
 // Sida som visar alla sparade favoritrecept från localStorage
-import { useMemo } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useRecipes } from '../../context/RecipeContext';
 import { useRecipeInteractions } from '../../context/RecipeInteractionContext';
@@ -8,6 +8,7 @@ import { sortRecipesAlphabetically } from '../../utils/sorting';
 import { getRecipeFetchStatus } from '../../utils/recipeFetchStatus';
 import RecipeCard from '../../components/RecipeCard/RecipeCard';
 import RecipeFetchNotice from '../../components/RecipeFetchNotice/RecipeFetchNotice';
+import ConfirmDialog from '../../components/ConfirmDialog/ConfirmDialog';
 import styles from './FavoritesPage.module.css';
 
 export default function FavoritesPage() {
@@ -16,23 +17,20 @@ export default function FavoritesPage() {
   const { favoriteRecipes, clearFavorites } = useRecipeInteractions();
   const sortedFavorites = useMemo(() => sortRecipesAlphabetically(favoriteRecipes), [favoriteRecipes]);
 
-  const handleClearAll = () => {
-    if (window.confirm('Är du säker på att du vill ta bort alla dina sparade favoriter?')) {
-      clearFavorites();
-    }
-  };
+  const [confirmClear, setConfirmClear] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
   return (
     <div className="container" style={{ paddingBlock: 'var(--space-2xl)' }}>
       <header className={styles.header}>
         <div className={styles.topRow}>
-          <h1 className={styles.title}>Mina favoriter</h1>
+          <h1 ref={headingRef} tabIndex={-1} className={styles.title}>Mina favoriter</h1>
 
           {favoriteRecipes.length > 0 && (
             <button
               type="button"
               className={styles.clearButton}
-              onClick={handleClearAll}
+              onClick={() => setConfirmClear(true)}
               aria-label="Ta bort alla favoriter"
             >
               Rensa alla favoriter
@@ -73,6 +71,12 @@ export default function FavoritesPage() {
           </Link>
         </div>
       )}
+      <ConfirmDialog isOpen={confirmClear} title="Rensa alla favoriter"
+        message="Är du säker på att du vill ta bort alla dina sparade favoriter?"
+        confirmLabel="Rensa alla favoriter" initialFocus="cancel"
+        onCancel={() => setConfirmClear(false)}
+        onConfirm={() => { clearFavorites(); setConfirmClear(false); }}
+        onRestoreFallbackFocus={() => headingRef.current?.focus()} />
     </div>
   );
 }

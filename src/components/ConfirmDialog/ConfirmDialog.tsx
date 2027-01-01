@@ -2,6 +2,7 @@
 // Modaldialog för radering och osparade ändringar.
 import { useEffectEvent, useLayoutEffect, useRef, useId } from 'react';
 import { restoreDialogFocus } from './dialogFocus';
+import dialogStyles from '../../styles/dialog.module.css';
 import styles from './ConfirmDialog.module.css';
 
 interface ConfirmDialogProps {
@@ -88,7 +89,7 @@ export default function ConfirmDialog({
     >
       <div
         ref={panelRef}
-        className={styles.dialog}
+        className={`${styles.dialog} ${dialogStyles.panel}`}
         tabIndex={-1}
         onKeyDown={(event) => {
           if (event.key !== 'Tab') return;
@@ -124,7 +125,7 @@ export default function ConfirmDialog({
 
         <span role="status" className="visually-hidden">{isLoading ? 'Åtgärden pågår.' : ''}</span>
 
-        <div className={styles.actions} aria-busy={isLoading}>
+        <div className={`${styles.actions} ${dialogStyles.actions}`} aria-busy={isLoading}>
           <button
             ref={cancelButtonRef}
             type="button"

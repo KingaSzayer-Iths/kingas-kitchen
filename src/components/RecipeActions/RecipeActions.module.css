@@ -38,11 +38,19 @@
   inline-size: min(30rem, calc(100% - 2rem));
   max-block-size: calc(100dvh - 2rem);
   margin: auto;
-  padding: var(--space-md);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   color: var(--color-text);
   background-color: var(--color-surface);
+}
+
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog h2 {
+  margin-block-end: 0;
 }
 
 .dialog::backdrop {
@@ -52,7 +60,7 @@
 .linkField {
   display: block;
   inline-size: 100%;
-  margin-block: var(--space-xs) var(--space-md);
+  margin-block: 0;
   padding: var(--space-xs);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
@@ -60,12 +68,12 @@
 }
 
 .status {
-  margin-block: var(--space-xs) 0;
+  margin-block: 0;
   overflow-wrap: anywhere;
 }
 
 .status:empty {
-  margin-block: 0;
+  position: absolute;
 }
 
 @media print {

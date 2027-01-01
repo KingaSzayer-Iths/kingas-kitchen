@@ -1,0 +1,31 @@
+/* Gemensamma mått för projektets dialogrutor. */
+.panel {
+  padding-block: var(--space-md);
+  padding-inline: var(--space-lg);
+  gap: var(--space-xs);
+}
+
+.actions {
+  gap: var(--space-xs);
+}
+
+.actions > button {
+  position: relative;
+  min-block-size: 2rem;
+  padding-block: var(--space-2xs);
+  border-radius: var(--radius-full);
+}
+
+/* Större tryckyta utan en högre visuell knapp. */
+@media (any-pointer: coarse) {
+  .actions > button {
+    margin-block: var(--space-xs);
+  }
+
+  .actions > button::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc(-1 * var(--space-xs));
+  }
+}

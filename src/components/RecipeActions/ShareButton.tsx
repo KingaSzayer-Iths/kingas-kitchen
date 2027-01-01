@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { copyShareUrl, sharePublicUrl } from '../../utils/recipeSharing';
+import dialogStyles from '../../styles/dialog.module.css';
 import styles from './RecipeActions.module.css';
 
 export default function ShareButton({ path, title, label }: { path: string; title: string; label: string }) {
@@ -40,13 +41,13 @@ export default function ShareButton({ path, title, label }: { path: string; titl
         </svg>
         {label}
       </button>
-      <dialog ref={dialogRef} className={styles.dialog} aria-labelledby={`${id}-heading`}
+      <dialog ref={dialogRef} className={`${styles.dialog} ${dialogStyles.panel}`} aria-labelledby={`${id}-heading`}
         onClose={() => triggerRef.current?.focus()}>
         <h2 id={`${id}-heading`}>{label}</h2>
         <label htmlFor={`${id}-url`}>Länk att dela</label>
         <input ref={urlRef} id={`${id}-url`} className={styles.linkField} type="url" readOnly value={url}
           onFocus={(event) => event.currentTarget.select()} />
-        <div className={styles.actions}>
+        <div className={`${styles.actions} ${dialogStyles.actions}`}>
           <button type="button" className={styles.action} onClick={() => void copyLink()}>Kopiera länk</button>
           {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (
             <button type="button" className={styles.action} onClick={() => void shareLink()}>Dela via enheten</button>
