@@ -792,7 +792,7 @@ Aktuella produktionsförkontroller den 1 januari 2027 är godkända: SQL88 13/13
 - Isolerade funktionella skrivtester och manuella kontroller genomfördes med syntetiska recept; produktionens godkända verifiering omfattar migration och skrivskyddade efterkontroller. Ingen separat funktionell produktionsskrivning med tips eller offentlig deploy ingick. Den isolerade manuella testmiljön på port 5174 med tillhörande Vite-cache avvecklades; port 5173 bevarades. Samtliga använda isolerade Docker-testresurser avvecklades med oförändrad ursprunglig inventering.
 - **Status:** Etapp 3C.1 är implementerad och verifierad inom godkänd omfattning. Slutrapport, Git-checkpoint och push är godkända av projektägaren. Nästa separata paket är 3C.2. Se [slutrapporten](README.md#etapp-3c1--tips-och-praktiska-matlagningsråd).
 
-### Etapp 3C.2 – Kompakta avslutade tillagningssteg (planerat)
+### Etapp 3C.2 – Kompakta avslutade tillagningssteg (verifierat)
 
 - När ett tillagningssteg markeras som klart fälls instruktionen automatiskt ihop. Endast grön bock och texten Steg 1, Steg 2 osv. visas.
 - Befintlig beige bakgrund tonas mjukt nedåt mot receptkortets bakgrund med en diskret färgövergång.
@@ -800,6 +800,13 @@ Aktuella produktionsförkontroller den 1 januari 2027 är godkända: SQL88 13/13
 - Redan startade timers fortsätter oberoende av om steget är ihopfällt.
 - Oavslutade steg behåller befintlig design. Alla instruktioner visas vid utskrift.
 - Temaanpassning, responsivitet och tillgänglighet bevaras, utan onödiga animationer eller nya färger.
+
+Implementation i befintliga CookingSteps och dess CSS-modul återanvänder checklistans checkbox, stegräknare och återställningsfunktion. Avklarade steg får en grön bock, kompakt sammanfattning och en toning från befintlig bakgrundsfärg till receptkortets yta. Endast skärmläget fäller ihop instruktion och timerknappar. Vid utskrift visas instruktionerna i sin helhet. Timerhanteringen ligger kvar på receptsidan och påverkas inte av stegets status.
+
+- Verifiering den 2 januari 2027: 11/11 automatiserade webbläsarkontroller och 5/5 riktade applikationsregressionstester godkända. TypeScript, Vite-build och whitespace godkända; 0 lintfel, 8 befintliga varningar och befintlig paketstorleksvarning.
+- Samtliga 4/4 manuella testmoment godkända: design, ihopfällning, återöppning, stegräknare, fortsatt nedräkning, Avmarkera alla, tangentbordsstöd, synligt fokus, utskrift, mobil, iPad, laptop samt ljust och mörkt tema.
+- Den isolerade testmiljön på port 5174, egen Vite-cache och separata Chrome-testprofiler är avvecklade. Port 5173 är verifierat bevarad. Endast frontend har ändrats; inga databas- eller produktionsändringar.
+- **Status:** implementation och verifiering godkända inom testad omfattning. Slutrapport och Git-checkpoint inväntar godkännande. Se [slutrapporten](README.md#etapp-3c2--kompakta-avslutade-tillagningssteg).
 
 ### Etapp 3C.3 – Ingredienser per tillagningssteg (planerat)
 
@@ -814,7 +821,7 @@ Syftet är att minska behovet av att scrolla mellan ingredienslistan och tillagn
 - Ingredienserna fälls ihop tillsammans med avslutade tillagningssteg. Samtliga kopplade ingredienser visas vid utskrift.
 - Befintlig timerfunktion, färgpalett och formspråk bevaras. Samma funktionalitet på mobil, iPad och laptop.
 
-Teknisk lösning och implementation av 3C.2 respektive 3C.3 planeras och godkänns separat.
+Teknisk lösning och implementation av 3C.3 planeras och godkänns separat.
 
 ---
 

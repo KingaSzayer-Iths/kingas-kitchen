@@ -272,7 +272,7 @@ Planerade funktioner och verifierade förbättringar:
 - [x] **Recepträknare i Admin:** Visa totalt antal recept ovanför tabellen med den befintliga receptlistan som datakälla, utan extra API-anrop.
 - [x] **Timer och förbättrad matlagningsupplevelse (Etapp 3C):** Timer under ingredienserna, svenska timerförslag, individuella samtidiga timers och kompakt gemensam dialogdesign. Se [slutrapporten](#etapp-3c--timer-och-förbättrad-matlagningsupplevelse).
 - [x] **Tips och praktiska matlagningsråd (Etapp 3C.1):** Frivilligt receptfält Tips för tillagningsknep, alternativa ingredienser, förvaring och infrysning, separat från Serveringstips. Se [slutrapporten](#etapp-3c1--tips-och-praktiska-matlagningsråd).
-- [ ] **Kompakta avslutade tillagningssteg (Etapp 3C.2):** Avklarade instruktioner fälls ihop med bevarad timerfunktion och fullständig utskrift. Se [projektplanen](PROJECT_PLAN.md#etapp-3c2--kompakta-avslutade-tillagningssteg-planerat).
+- [x] **Kompakta avslutade tillagningssteg (Etapp 3C.2):** Avklarade instruktioner fälls ihop med bevarad timerfunktion och fullständig utskrift. Se [slutrapporten](#etapp-3c2--kompakta-avslutade-tillagningssteg).
 - [ ] **Ingredienser per tillagningssteg (Etapp 3C.3):** Portionsanpassade ingredienskopplingar med stöd för delmängder och kompakt presentation under instruktionerna. Se [projektplanen](PROJECT_PLAN.md#etapp-3c3--ingredienser-per-tillagningssteg-planerat).
 - [ ] **Smart inköpslista (Etapp 4B):** Lokal, portionsanpassad inköpslista från ett eller flera recept med egen hantering, sortering, avbockning, utskrift, kopiering och delning. Se [inköpslistans krav i projektplanen](PROJECT_PLAN.md#etapp-4b--smart-inköpslista).
 - [ ] **Personliga kockanteckningar:** Möjlighet att spara egna tips och anpassningar per recept.
@@ -584,7 +584,23 @@ Produktionsresultaten den 1 januari 2027 bekräftar 15 ursprungliga recept och 6
 
 Produktionsverifieringen omfattar migrationen och skrivskyddade kontroller; funktionella sparflöden är testade isolerat med syntetiska data. Inga separata produktionsskrivningar med tips eller offentlig publicering ingår. Fullständig automatiserad backup och provåterställning återstår till Etapp 5. Isolerad testmiljö på port 5174 och egen Vite-cache är avvecklade, medan port 5173 är bevarad. Samtliga isolerade Docker- och GnuPG-resurser avvecklades enligt respektive kontroll.
 
-**Status:** Etapp 3C.1 är verifierad inom godkänd omfattning och SQL104:s fullständiga JSON-resultat har jämförts exakt mot SQL88 (13/13). Slutrapport, Git-checkpoint och push är godkända av projektägaren. Nästa paket är [3C.2 – Kompakta avslutade tillagningssteg](PROJECT_PLAN.md#etapp-3c2--kompakta-avslutade-tillagningssteg-planerat).
+**Status:** Etapp 3C.1 är verifierad inom godkänd omfattning och SQL104:s fullständiga JSON-resultat har jämförts exakt mot SQL88 (13/13). Slutrapport, Git-checkpoint och push är godkända av projektägaren. Paket 3C.2 redovisas nedan.
+
+## Etapp 3C.2 – Kompakta avslutade tillagningssteg
+
+Avslutade tillagningssteg fälls ihop till en kompakt rad med grön bock, stegnummer och en mjuk toning från befintlig bakgrundsfärg till receptkortets yta. Klick eller tangentbord återöppnar steget, medan Avmarkera alla återöppnar samtliga steg och stegräknaren uppdateras. Befintliga checkboxar och timerhantering återanvänds. Startade timers fortsätter när steget är ihopfällt. Oavslutade steg behåller sin design, och utskriften visar alla instruktioner i sin helhet med interaktiva kontroller dolda.
+
+| Verifiering den 2 januari 2027 | Resultat |
+| --- | --- |
+| Riktade automatiserade Chrome-kontroller | 11/11 godkända, inklusive timer, tangentbord, utskrift, responsivitet och tema |
+| Riktade applikationsregressionstester | 5/5 godkända |
+| Manuella kontroller | 4/4 godkända, inklusive design, ihopfällning, återöppning, stegräknare, Avmarkera alla, timers, tangentbord, utskrift, mobil, iPad, laptop samt ljust och mörkt tema |
+| TypeScript, Vite-build och whitespace | Godkända; befintlig paketstorleksvarning |
+| Lint | 0 fel, 8 befintliga varningar |
+
+Webbläsartesterna genomfördes mot den befintliga isolerade syntetiska timermiljön på port 5174, med blockerade produktionsanslutningar. Separata temporära Chrome-profiler, testserver och dess Vite-cache är avvecklade. Port 5173 är bevarad. Inga databasändringar eller produktionskontroller ingick.
+
+**Status:** Etapp 3C.2 är verifierad inom godkänd omfattning. Slutrapport och Git-checkpoint inväntar projektägarens godkännande. Nästa paket är [3C.3 – Ingredienser per tillagningssteg](PROJECT_PLAN.md#etapp-3c3--ingredienser-per-tillagningssteg-planerat).
 
 ### Starta lokalt med receptimport
 ```bash
