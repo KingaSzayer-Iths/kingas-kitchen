@@ -114,6 +114,10 @@
   pointer-events: none;
 }
 
+.completedLabel {
+  display: none;
+}
+
 @media screen {
   .control,
   .instruction {
@@ -127,6 +131,45 @@
 
   .control input:checked + .number {
     visibility: hidden;
+  }
+
+  /* Dölj instruktion och timerknappar enbart på skärmen; timern lever vidare på receptsidan. */
+  .completed .instruction,
+  .completed .timerActions {
+    display: none;
+  }
+
+  .completed.timedCard {
+    background: transparent;
+  }
+
+  .completed .card {
+    align-items: center;
+    gap: var(--space-xs);
+    min-block-size: 2rem;
+    padding-block: calc(var(--space-xs) / 2);
+    background: linear-gradient(to bottom, var(--color-bg), var(--color-surface));
+  }
+
+  .completed .control input:checked {
+    background-color: transparent;
+    border-color: transparent;
+  }
+
+  .completed .control input:checked::after {
+    border-color: var(--color-checklist-line);
+  }
+
+  .completedLabel {
+    display: block;
+    font-weight: var(--font-weight-medium);
+    font-size: var(--font-size-sm);
+  }
+}
+
+@media screen and (any-pointer: coarse) {
+  .completed .card {
+    min-block-size: 2.75rem;
   }
 }
 

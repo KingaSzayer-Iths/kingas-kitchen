@@ -34,14 +34,15 @@ export default function CookingSteps({ instructions, onStartTimer }: {
           const completed = checked.has(index);
           const durations = getInstructionTimerSuggestions(instruction);
           return (
-            <li key={index} className={[completed ? checklist.completed : '', durations.length ? styles.timedCard : ''].filter(Boolean).join(' ') || undefined}>
+            <li key={index} className={[completed ? styles.completed : '', durations.length ? styles.timedCard : ''].filter(Boolean).join(' ') || undefined}>
               <label className={styles.card}>
                 <span className={styles.control}>
                   <input type="checkbox" className={checklist.checkbox} checked={completed}
-                    aria-label={`Steg ${index + 1}`} aria-describedby={id} onChange={() => toggleStep(index)} />
+                    aria-label={`Steg ${index + 1}`} aria-describedby={completed ? undefined : id} onChange={() => toggleStep(index)} />
                   <span className={styles.number} aria-hidden="true">{index + 1}</span>
                 </span>
-                <span id={id} className={`${styles.instruction} ${completed ? checklist.checkedText : ''}`}>{instruction}</span>
+                {completed && <span className={styles.completedLabel} aria-hidden="true">Steg {index + 1}</span>}
+                <span id={id} className={styles.instruction}>{instruction}</span>
               </label>
               {durations.length > 0 && (
                 <div className={styles.timerActions}>
